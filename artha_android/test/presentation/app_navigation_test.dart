@@ -1,0 +1,38 @@
+import 'package:artha_android/app.dart';
+import 'package:artha_android/data/database/app_database.dart';
+import 'package:artha_android/providers/database_providers.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
+void main() {
+  testWidgets(
+    'ArthaApp merender 4 tab navigasi dan membuka form transaksi dari FAB',
+    (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(() async => await db.close());
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: const ArthaApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dashboard'), findsWidgets);
+      expect(find.text('Transaksi'), findsWidgets);
+      expect(find.text('Budget'), findsWidgets);
+      expect(find.text('Dompet'), findsWidgets);
+
+      await tester.tap(find.text('Budget').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Budget Bulan'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Symbols.add_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Catat Transaksi'), findsOneWidget);
+    },
+  );
+}
