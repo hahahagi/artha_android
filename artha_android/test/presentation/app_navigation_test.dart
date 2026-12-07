@@ -1,7 +1,9 @@
 import 'package:artha_android/app.dart';
 import 'package:artha_android/data/database/app_database.dart';
 import 'package:artha_android/providers/database_providers.dart';
+import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -10,7 +12,12 @@ void main() {
   testWidgets(
     'ArthaApp merender 4 tab navigasi dan membuka form transaksi dari FAB',
     (tester) async {
-      final db = AppDatabase(NativeDatabase.memory());
+      final db = AppDatabase(
+        DatabaseConnection(
+          NativeDatabase.memory(),
+          closeStreamsSynchronously: true,
+        ),
+      );
       addTearDown(() async => await db.close());
 
       await tester.pumpWidget(
@@ -33,6 +40,9 @@ void main() {
       await tester.tap(find.byIcon(Symbols.add_rounded));
       await tester.pumpAndSettle();
       expect(find.text('Catat Transaksi'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
     },
   );
 }
