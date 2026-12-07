@@ -195,4 +195,111 @@ void main() {
       expect((await db.select(db.transactions).get()).length, txCountBefore);
     },
   );
+
+  test(
+    'restoreFromJsonString menjaga Biaya Admin dan menolak schema lebih baru atau nama >60 karakter',
+    () async {
+      final walletId =
+          (await db.walletDao.watchActiveWalletsWithBalance().first)
+              .first
+              .wallet
+              .id;
+      final now = DateTime(2026, 12, 7).millisecondsSinceEpoch;
+
+      // JSON valid tanpa kategori sistem Biaya Admin
+      final withoutSystem = jsonEncode({
+        'backup_format_version': 1,
+        'app_schema_version': 1,
+        'exported_at': '2026-12-07T00:00:00Z',
+        'wallets': [
+          {
+            'id': 1,
+            'name': 'Tunai',
+            'type': 'cash',
+            'initial_balance': 100000,
+            'color_hex': '#1F6E58',
+            'icon_name': 'payments',
+            'is_archived': false,
+            'created_at': now,
+          },
+          {
+            'id': 2,
+            'name': 'BCA',
+            'type': 'bank',
+            'initial_balance': 0,
+            'color_hex': '#2B617A',
+            'icon_name': 'account_balance',
+            'is_archived': false,
+            'created_at': now,
+          },
+        ],
+        'categories': [
+          {
+            'id': 1,
+            'name': 'Makan',
+            'type': 'expense',
+            'color_hex': '#EC6280',
+            'icon_name': 'restaurant',
+            'is_system': false,
+            'is_archived': false,
+          },
+        ],
+        'budgets': [],
+        'transactions': [],
+      });
+
+      await backupService.restoreFromJsonString(withoutSystem);
+
+      // Transfer dengan admin fee harus tetap berhasil setelah restore
+      await expectLater(
+        db.transactionDao.recordTransfer(
+          amount: 25000,
+          sourceWalletId: 1,
+          destinationWalletId: 2,
+          adminFee: 2500,
+          transactionDate: now,
+        ),
+        completes,
+      );
+
+      // Schema versi lebih baru harus ditolak dengan BackupValidationException
+      final newerSchema = jsonEncode({
+        'backup_format_version': 1,
+        'app_schema_version': 99,
+        'wallets': [],
+        'categories': [],
+        'budgets': [],
+        'transactions': [],
+      });
+      await expectLater(
+        backupService.restoreFromJsonString(newerSchema),
+        throwsA(isA<BackupValidationException>()),
+      );
+
+      // Nama > 60 karakter ditolak saat validasi in-memory
+      final longName = jsonEncode({
+        'backup_format_version': 1,
+        'app_schema_version': 1,
+        'wallets': [
+          {
+            'id': walletId,
+            'name': 'A' * 65,
+            'type': 'cash',
+            'initial_balance': 0,
+            'color_hex': '#1F6E58',
+            'icon_name': 'payments',
+            'is_archived': false,
+            'created_at': now,
+          },
+        ],
+        'categories': [],
+        'budgets': [],
+        'transactions': [],
+      });
+      await expectLater(
+        backupService.restoreFromJsonString(longName),
+        throwsA(isA<BackupValidationException>()),
+      );
+    },
+  );
 }

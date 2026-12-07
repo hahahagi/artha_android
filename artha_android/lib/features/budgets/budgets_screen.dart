@@ -49,19 +49,26 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      ArthaMonthPill(
-                        label: period.shortYearLabel,
-                        backgroundColor: tokens.tealSubtle,
-                        foregroundColor: tokens.onTeal,
-                        onPrevious: () => ref
-                            .read(selectedMonthProvider.notifier)
-                            .selectPrevious(),
-                        onNext: () => ref
-                            .read(selectedMonthProvider.notifier)
-                            .selectNext(),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: ArthaMonthPill(
+                            label: period.shortYearLabel,
+                            backgroundColor: tokens.tealSubtle,
+                            foregroundColor: tokens.onTeal,
+                            onPrevious: () => ref
+                                .read(selectedMonthProvider.notifier)
+                                .selectPrevious(),
+                            onNext: () => ref
+                                .read(selectedMonthProvider.notifier)
+                                .selectNext(),
+                          ),
+                        ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       Semantics(
                         button: true,
                         label: 'Tambah budget baru',
@@ -290,11 +297,17 @@ class _TealSegmentButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         onTap: onTap,
         child: Center(
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: selected ? tokens.onAccent : tokens.onTeal,
-              fontWeight: FontWeight.w700,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: selected ? tokens.onAccent : tokens.onTeal,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ),
@@ -475,13 +488,17 @@ class _BudgetTrackCard extends StatelessWidget {
                       color: badgeBg,
                       shape: BoxShape.circle,
                     ),
+                    padding: const EdgeInsets.all(4),
                     alignment: Alignment.center,
-                    child: Text(
-                      '$pct%',
-                      style: textTheme.labelMedium?.copyWith(
-                        color: badgeFg,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: amountFontFeatures,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '$pct%',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: badgeFg,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: amountFontFeatures,
+                        ),
                       ),
                     ),
                   ),
@@ -707,10 +724,16 @@ class _BreakdownSummarySection extends StatelessWidget {
                               color: parseHexColor(item.category.colorHex),
                               value: item.totalAmount.toDouble(),
                               radius: 40,
-                              showTitle: item.percentage >= 0.08,
-                              title: '${(item.percentage * 100).round()}%',
+                              showTitle: item.percentage >= 8.0,
+                              title: '${item.percentage.round()}%',
                               titleStyle: textTheme.labelSmall?.copyWith(
-                                color: Colors.white,
+                                color:
+                                    ThemeData.estimateBrightnessForColor(
+                                          parseHexColor(item.category.colorHex),
+                                        ) ==
+                                        Brightness.light
+                                    ? tokens.onAccent
+                                    : Colors.white,
                                 fontWeight: FontWeight.w700,
                                 fontFeatures: amountFontFeatures,
                               ),
@@ -749,6 +772,7 @@ class _BreakdownSummarySection extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
+                        flex: 3,
                         child: Text(
                           items[i].category.name,
                           maxLines: 1,
@@ -758,19 +782,28 @@ class _BreakdownSummarySection extends StatelessWidget {
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
-                        '${(items[i].percentage * 100).round()}%',
+                        '${items[i].percentage.round()}%',
                         style: textTheme.labelMedium?.copyWith(
                           color: tokens.textSecondary,
                           fontFeatures: amountFontFeatures,
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Text(
-                        formatRupiah(items[i].totalAmount),
-                        style: textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: amountFontFeatures,
+                      const SizedBox(width: 8),
+                      Flexible(
+                        flex: 2,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            formatRupiah(items[i].totalAmount),
+                            softWrap: false,
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: amountFontFeatures,
+                            ),
+                          ),
                         ),
                       ),
                     ],

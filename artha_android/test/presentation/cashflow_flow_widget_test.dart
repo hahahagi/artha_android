@@ -40,7 +40,10 @@ void main() {
         find.byKey(const Key('tx_note_field')),
         'Kopi & makan',
       );
-      await tester.tap(find.byKey(const Key('tx_save_button')));
+      final save1 = find.byKey(const Key('tx_save_button'));
+      await tester.ensureVisible(save1);
+      await tester.pumpAndSettle();
+      await tester.tap(save1);
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Kopi & makan'), findsOneWidget);
@@ -51,7 +54,8 @@ void main() {
       expect(find.textContaining('Kopi & makan'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.runAsync(db.close);
     },
   );
 
@@ -81,7 +85,10 @@ void main() {
         find.byKey(const Key('tx_admin_fee_field')),
         '2500',
       );
-      await tester.tap(find.byKey(const Key('tx_save_button')));
+      final save2 = find.byKey(const Key('tx_save_button'));
+      await tester.ensureVisible(save2);
+      await tester.pumpAndSettle();
+      await tester.tap(save2);
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Termasuk biaya admin'), findsOneWidget);
@@ -102,13 +109,16 @@ void main() {
 
       expect(find.textContaining('Total Terpakai'), findsOneWidget);
 
-      // Verifikasi tab Ringkasan (Donut Chart)
+      // Verifikasi tab Ringkasan (Donut Chart) - persentase harus 100%, bukan 10000%
       await tester.tap(find.text('Ringkasan'));
       await tester.pumpAndSettle();
       expect(find.text('Distribusi Pengeluaran'), findsOneWidget);
+      expect(find.text('100%'), findsOneWidget);
+      expect(find.text('10000%'), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.runAsync(db.close);
     },
   );
 
@@ -157,7 +167,110 @@ void main() {
       expect(minusAmountWidget.style?.color, const Color(0xFFC22E4D));
 
       await tester.pumpWidget(const SizedBox());
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.runAsync(db.close);
+    },
+  );
+
+  testWidgets(
+    'edit transaksi ber-entitas arsip mempertahankan dompet/kategori, detail dompet live, dan 360x800 skala 1.6x bebas overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+        tester.platformDispatcher.clearTextScaleFactorTestValue();
+      });
+
+      final db = _openInMemoryTestDb();
+      addTearDown(() async => await db.close());
+
+      await tester.runAsync(() async {
+        // Tambah transaksi besar (9 digit) memakai GoPay (wallet ke-3) & Belanja (cat ke-3)
+        final wallets =
+            await db.walletDao.watchActiveWalletsWithBalance().first;
+        final gopay = wallets.firstWhere((w) => w.wallet.name == 'GoPay').wallet;
+        final expenseCats =
+            await db.categoryDao.watchActiveCategories(type: 'expense').first;
+        final shoppingCat = expenseCats.firstWhere((c) => c.name == 'Belanja');
+
+        final now = DateTime.now().millisecondsSinceEpoch;
+        await db.transactionDao.recordSingleTransaction(
+          type: 'expense',
+          amount: 125000000,
+          walletId: gopay.id,
+          categoryId: shoppingCat.id,
+          transactionDate: now,
+          note: 'Belanja Elektronik',
+        );
+        // Arsipkan GoPay & Belanja setelah transaksi dibuat
+        await db.walletDao.deleteOrArchiveWallet(gopay.id);
+        await db.categoryDao.deleteOrArchiveCategory(shoppingCat.id);
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: const ArthaApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Kunjungi semua tab untuk memastikan tidak ada RenderFlex overflow pada 360x800 + scale 1.6x
+      await tester.tap(find.text('Budget').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ringkasan'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Dompet').last);
+      await tester.pumpAndSettle();
+
+      // Buka detail dompet Tunai, tambah transaksi Rp 50.000 dari dalam sheet, cek saldo sheet live
+      await tester.tap(find.text('Tunai').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Rp 0'), findsWidgets);
+      await tester.tap(find.text('Catat'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('tx_amount_field')), '50000');
+      final catatSaveFinder = find.byKey(const Key('tx_save_button'));
+      await tester.ensureVisible(catatSaveFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(catatSaveFinder);
+      await tester.pumpAndSettle();
+      expect(find.text('-Rp 50.000'), findsWidgets);
+
+      await tester.tap(find.byTooltip('Tutup').first);
+      await tester.pumpAndSettle();
+
+      // Buka tab Transaksi -> edit transaksi arsip -> hanya ubah catatan -> GoPay & Belanja harus tetap terjaga
+      await tester.tap(find.text('Transaksi').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Belanja Elektronik'));
+      await tester.pumpAndSettle();
+      final editBtnFinder = find.text('Edit');
+      await tester.ensureVisible(editBtnFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(editBtnFinder);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('tx_note_field')),
+        'Belanja Elektronik Revisi',
+      );
+      final editSaveFinder = find.byKey(const Key('tx_save_button'));
+      await tester.ensureVisible(editSaveFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(editSaveFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('GoPay'), findsWidgets);
+      expect(find.textContaining('Belanja'), findsWidgets);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.runAsync(db.close);
     },
   );
 }

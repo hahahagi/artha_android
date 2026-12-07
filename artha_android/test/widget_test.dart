@@ -28,6 +28,7 @@ void main() {
     expect(find.text('Halo, Artha'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.runAsync(db.close);
   });
 }

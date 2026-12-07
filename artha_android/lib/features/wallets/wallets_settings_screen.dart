@@ -8,10 +8,10 @@ import '../../core/utils/currency_formatter.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/backup/json_backup_service.dart';
 import '../../data/database/app_database.dart';
-import '../../data/database/daos/transaction_dao.dart';
 import '../../data/database/daos/wallet_dao.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
+import '../../providers/transaction_providers.dart';
 import '../transactions/transaction_form_sheet.dart';
 import '../transactions/transactions_screen.dart';
 
@@ -78,18 +78,31 @@ class WalletsSettingsScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Daftar Dompet', style: textTheme.titleMedium),
+                    Expanded(
+                      child: Text(
+                        'Daftar Dompet',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleMedium,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     if (walletsAsync.value != null)
-                      Text(
-                        formatRupiah(
-                          walletsAsync.value!.fold<int>(
-                            0,
-                            (sum, w) => sum + w.currentBalance,
+                      Flexible(
+                        flex: 0,
+                        child: Text(
+                          formatRupiah(
+                            walletsAsync.value!.fold<int>(
+                              0,
+                              (sum, w) => sum + w.currentBalance,
+                            ),
                           ),
-                        ),
-                        style: textTheme.labelLarge?.copyWith(
-                          color: tokens.textSecondary,
-                          fontFeatures: amountFontFeatures,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: textTheme.labelLarge?.copyWith(
+                            color: tokens.textSecondary,
+                            fontFeatures: amountFontFeatures,
+                          ),
                         ),
                       ),
                   ],
@@ -422,6 +435,7 @@ class _WalletCardTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 14),
                 Expanded(
+                  flex: 3,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -435,19 +449,28 @@ class _WalletCardTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         walletTypeDisplayLabel(wallet.type),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: textTheme.labelMedium,
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  formatRupiah(item.currentBalance),
-                  softWrap: false,
-                  style: textTheme.titleMedium?.copyWith(
-                    color: isNegative ? tokens.expense : tokens.textPrimary,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: amountFontFeatures,
+                const SizedBox(width: 8),
+                Flexible(
+                  flex: 2,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      formatRupiah(item.currentBalance),
+                      softWrap: false,
+                      style: textTheme.titleMedium?.copyWith(
+                        color: isNegative ? tokens.expense : tokens.textPrimary,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: amountFontFeatures,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -524,8 +547,14 @@ class _WalletDetailSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.arthaColors;
     final textTheme = Theme.of(context).textTheme;
-    final wallet = item.wallet;
-    final isNegative = item.currentBalance < 0;
+    final walletsAsync = ref.watch(activeWalletsProvider);
+    final liveItem =
+        walletsAsync.value
+            ?.where((w) => w.wallet.id == item.wallet.id)
+            .firstOrNull ??
+        item;
+    final wallet = liveItem.wallet;
+    final isNegative = liveItem.currentBalance < 0;
 
     return DraggableScrollableSheet(
       initialChildSize: 0.72,
@@ -592,7 +621,7 @@ class _WalletDetailSheet extends ConsumerWidget {
               ),
               const SizedBox(height: 14),
               Text(
-                formatRupiah(item.currentBalance),
+                formatRupiah(liveItem.currentBalance),
                 style: textTheme.displayMedium?.copyWith(
                   color: isNegative ? tokens.expense : tokens.textPrimary,
                   fontFeatures: amountFontFeatures,
@@ -605,7 +634,6 @@ class _WalletDetailSheet extends ConsumerWidget {
                 children: [
                   FilledButton.icon(
                     onPressed: () {
-                      Navigator.of(sheetCtx).pop();
                       showModalBottomSheet<void>(
                         context: context,
                         isScrollControlled: true,
@@ -682,56 +710,60 @@ class _WalletDetailSheet extends ConsumerWidget {
               const SizedBox(height: 20),
               Text('Mutasi Dompet Ini', style: textTheme.titleMedium),
               const SizedBox(height: 8),
-              StreamBuilder<List<TransactionDetail>>(
-                stream: ref
-                    .read(appDatabaseProvider)
-                    .transactionDao
-                    .watchTransactions(TransactionFilter(walletId: wallet.id)),
-                builder: (context, snapshot) {
-                  if (!snapshot.hasData) {
-                    return const Padding(
-                      padding: EdgeInsets.all(20),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  final txs = snapshot.data!;
-                  if (txs.isEmpty) {
-                    return Container(
-                      padding: const EdgeInsets.all(20),
+              Consumer(
+                builder: (context, innerRef, _) {
+                  final txAsync = innerRef.watch(
+                    walletTransactionsProvider(wallet.id),
+                  );
+                  return txAsync.when(
+                    loading: () => Container(
+                      height: 88,
                       decoration: BoxDecoration(
-                        color: tokens.card,
+                        color: tokens.subtle,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: tokens.borderSubtle),
                       ),
-                      child: Text(
-                        'Belum ada mutasi tercatat untuk dompet ini.',
-                        style: textTheme.bodySmall,
-                      ),
-                    );
-                  }
-                  return Container(
-                    decoration: BoxDecoration(
-                      color: tokens.card,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: tokens.borderSubtle),
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < txs.length; i++) ...[
-                          ArthaTxRow(
-                            detail: txs[i],
-                            onTap: () => showTransactionDetailSheet(
-                              context,
-                              ref,
-                              txs[i],
-                            ),
+                    error: (err, _) => Text('Gagal memuat mutasi: $err'),
+                    data: (txs) {
+                      if (txs.isEmpty) {
+                        return Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: tokens.card,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: tokens.borderSubtle),
                           ),
-                          if (i < txs.length - 1)
-                            Divider(height: 1, color: tokens.borderSubtle),
-                        ],
-                      ],
-                    ),
+                          child: Text(
+                            'Belum ada mutasi tercatat untuk dompet ini.',
+                            style: textTheme.bodySmall,
+                          ),
+                        );
+                      }
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: tokens.card,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: tokens.borderSubtle),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < txs.length; i++) ...[
+                              ArthaTxRow(
+                                detail: txs[i],
+                                onTap: () => showTransactionDetailSheet(
+                                  context,
+                                  innerRef,
+                                  txs[i],
+                                ),
+                              ),
+                              if (i < txs.length - 1)
+                                Divider(height: 1, color: tokens.borderSubtle),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
                   );
                 },
               ),
@@ -1012,12 +1044,18 @@ class _CategoryManagerSheetState extends ConsumerState<_CategoryManagerSheet> {
       maxChildSize: 0.94,
       expand: false,
       builder: (sheetCtx, scrollController) {
-        return Container(
-          decoration: BoxDecoration(
-            color: tokens.canvas,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
+        return ScaffoldMessenger(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: Builder(
+              builder: (sheetScaffoldCtx) => Container(
+                decoration: BoxDecoration(
+                  color: tokens.canvas,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(28),
+                  ),
+                ),
+                child: Column(
             children: [
               const SizedBox(height: 12),
               Center(
@@ -1096,17 +1134,24 @@ class _CategoryManagerSheetState extends ConsumerState<_CategoryManagerSheet> {
               ),
               const SizedBox(height: 8),
               Expanded(
-                child: StreamBuilder<List<Category>>(
-                  stream: db.categoryDao.watchActiveCategories(
-                    type: _selectedType,
-                    includeSystem: true,
-                  ),
-                  builder: (context, snapshot) {
-                    if (!snapshot.hasData) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    final items = snapshot.data!;
-                    return ListView.separated(
+                child: Consumer(
+                  builder: (context, innerRef, _) {
+                    final catsAsync = innerRef.watch(
+                      categoriesByTypeIncludeSystemProvider(_selectedType),
+                    );
+                    return catsAsync.when(
+                      loading: () => Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Container(
+                          height: 120,
+                          decoration: BoxDecoration(
+                            color: tokens.subtle,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                      ),
+                      error: (err, _) => Center(child: Text('Error: $err')),
+                      data: (items) => ListView.separated(
                       controller: scrollController,
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                       itemCount: items.length,
@@ -1162,15 +1207,16 @@ class _CategoryManagerSheetState extends ConsumerState<_CategoryManagerSheet> {
                                       ),
                                       IconButton(
                                         onPressed: () async {
+                                          final messenger =
+                                              ScaffoldMessenger.of(
+                                                sheetScaffoldCtx,
+                                              );
                                           try {
                                             final deleted = await db.categoryDao
                                                 .deleteOrArchiveCategory(
                                                   cat.id,
                                                 );
-                                            if (!context.mounted) return;
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
+                                            messenger.showSnackBar(
                                               SnackBar(
                                                 content: Text(
                                                   deleted
@@ -1180,10 +1226,7 @@ class _CategoryManagerSheetState extends ConsumerState<_CategoryManagerSheet> {
                                               ),
                                             );
                                           } on StateError catch (e) {
-                                            if (!context.mounted) return;
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
+                                            messenger.showSnackBar(
                                               SnackBar(
                                                 content: Text(e.message),
                                               ),
@@ -1202,11 +1245,15 @@ class _CategoryManagerSheetState extends ConsumerState<_CategoryManagerSheet> {
                           ),
                         );
                       },
+                    ),
                     );
                   },
                 ),
               ),
             ],
+          ),
+              ),
+            ),
           ),
         );
       },

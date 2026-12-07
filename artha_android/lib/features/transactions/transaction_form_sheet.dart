@@ -112,8 +112,37 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
           : activeExpenseCategoriesProvider,
     );
 
-    final wallets = walletsAsync.value ?? const <WalletWithBalance>[];
-    final categories = categoriesAsync.value ?? const <Category>[];
+    final activeWallets = walletsAsync.value ?? const <WalletWithBalance>[];
+    final activeCategories = categoriesAsync.value ?? const <Category>[];
+
+    final wallets = List<WalletWithBalance>.from(activeWallets);
+    final categories = List<Category>.from(activeCategories);
+    if (_isEditing) {
+      final existingTx = widget.existing!;
+      if (!wallets.any((w) => w.wallet.id == existingTx.wallet.id)) {
+        wallets.add(
+          WalletWithBalance(
+            wallet: existingTx.wallet,
+            currentBalance: existingTx.wallet.initialBalance,
+          ),
+        );
+      }
+      final destWallet = existingTx.destinationWallet;
+      if (destWallet != null && !wallets.any((w) => w.wallet.id == destWallet.id)) {
+        wallets.add(
+          WalletWithBalance(
+            wallet: destWallet,
+            currentBalance: destWallet.initialBalance,
+          ),
+        );
+      }
+      final existingCat = existingTx.category;
+      if (existingCat != null &&
+          existingCat.type == _mode &&
+          !categories.any((c) => c.id == existingCat.id)) {
+        categories.add(existingCat);
+      }
+    }
 
     _ensureDefaults(wallets, categories);
 
@@ -124,6 +153,9 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
     };
 
     return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.94,
+      ),
       decoration: BoxDecoration(
         color: tokens.canvas,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
@@ -153,14 +185,18 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                SizedBox(
-                  height: 48,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        _isEditing ? 'Edit Transaksi' : 'Catat Transaksi',
-                        style: textTheme.titleMedium?.copyWith(fontSize: 18),
+                      Expanded(
+                        child: Text(
+                          _isEditing ? 'Edit Transaksi' : 'Catat Transaksi',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleMedium?.copyWith(fontSize: 18),
+                        ),
                       ),
                       IconButton(
                         tooltip: 'Tutup',
@@ -346,6 +382,9 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
     List<WalletWithBalance> wallets,
     List<Category> categories,
   ) {
+    if (_isEditing) {
+      return;
+    }
     if (wallets.isNotEmpty) {
       final walletIds = wallets.map((w) => w.wallet.id).toSet();
       if (_sourceWalletId == null || !walletIds.contains(_sourceWalletId)) {
@@ -394,7 +433,11 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(item.wallet.name),
+                    label: Text(
+                      item.wallet.isArchived
+                          ? '${item.wallet.name} (Arsip)'
+                          : item.wallet.name,
+                    ),
                     selected: isSelected,
                     showCheckmark: false,
                     backgroundColor: tokens.subtle,
@@ -438,7 +481,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
           children: categories.map((cat) {
             final isSelected = cat.id == _categoryId;
             return ChoiceChip(
-              label: Text(cat.name),
+              label: Text(cat.isArchived ? '${cat.name} (Arsip)' : cat.name),
               selected: isSelected,
               showCheckmark: false,
               backgroundColor: tokens.subtle,
@@ -802,15 +845,19 @@ class _ModeSegmentedControl extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
             ),
             alignment: Alignment.center,
-            child: Text(
-              label,
-              style: textTheme.labelMedium?.copyWith(
-                color: isActive
-                    ? tokens.actionOnPrimary
-                    : (disabled
-                        ? tokens.textSecondary.withValues(alpha: 0.4)
-                        : tokens.textSecondary),
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: textTheme.labelMedium?.copyWith(
+                  color: isActive
+                      ? tokens.actionOnPrimary
+                      : (disabled
+                          ? tokens.textSecondary.withValues(alpha: 0.4)
+                          : tokens.textSecondary),
+                  fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                ),
               ),
             ),
           ),
@@ -869,7 +916,7 @@ class _TransferWalletBox extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              '$prefix: ${wallet?.name ?? '-'}',
+              '$prefix: ${wallet == null ? '-' : (wallet!.isArchived ? '${wallet!.name} (Arsip)' : wallet!.name)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),

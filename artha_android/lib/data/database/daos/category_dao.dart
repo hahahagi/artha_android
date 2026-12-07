@@ -46,18 +46,51 @@ class CategoryDao extends DatabaseAccessor<AppDatabase>
     if (trimmedName.isEmpty) {
       throw ArgumentError.value(name, 'name', 'Nama kategori wajib diisi');
     }
+    if (trimmedName.length > 60) {
+      throw ArgumentError.value(
+        name,
+        'name',
+        'Nama kategori maksimal 60 karakter',
+      );
+    }
     if (!_allowedTypes.contains(type)) {
       throw ArgumentError.value(type, 'type', 'Tipe kategori tidak valid');
     }
 
-    return into(categories).insert(
-      CategoriesCompanion.insert(
-        name: trimmedName,
-        type: type,
-        colorHex: colorHex,
-        iconName: iconName,
-      ),
-    );
+    return transaction(() async {
+      final existing =
+          await (select(categories)..where(
+                (c) => c.name.equals(trimmedName) & c.type.equals(type),
+              ))
+              .getSingleOrNull();
+      if (existing != null) {
+        if (existing.isArchived && !existing.isSystem) {
+          await (update(categories)..where((c) => c.id.equals(existing.id)))
+              .write(
+                CategoriesCompanion(
+                  colorHex: Value(colorHex),
+                  iconName: Value(iconName),
+                  isArchived: const Value(false),
+                ),
+              );
+          return existing.id;
+        }
+        throw ArgumentError.value(
+          name,
+          'name',
+          'Kategori "$trimmedName" sudah ada',
+        );
+      }
+
+      return into(categories).insert(
+        CategoriesCompanion.insert(
+          name: trimmedName,
+          type: type,
+          colorHex: colorHex,
+          iconName: iconName,
+        ),
+      );
+    });
   }
 
   Future<void> updateCategory(
@@ -70,6 +103,13 @@ class CategoryDao extends DatabaseAccessor<AppDatabase>
     if (trimmedName.isEmpty) {
       throw ArgumentError.value(name, 'name', 'Nama kategori wajib diisi');
     }
+    if (trimmedName.length > 60) {
+      throw ArgumentError.value(
+        name,
+        'name',
+        'Nama kategori maksimal 60 karakter',
+      );
+    }
 
     await transaction(() async {
       final existing = await (select(categories)..where((c) => c.id.equals(id)))
@@ -79,6 +119,22 @@ class CategoryDao extends DatabaseAccessor<AppDatabase>
       }
       if (existing.isSystem) {
         throw StateError('Kategori sistem tidak dapat diubah');
+      }
+
+      final duplicate =
+          await (select(categories)..where(
+                (c) =>
+                    c.name.equals(trimmedName) &
+                    c.type.equals(existing.type) &
+                    c.id.isNotValue(id),
+              ))
+              .getSingleOrNull();
+      if (duplicate != null) {
+        throw ArgumentError.value(
+          name,
+          'name',
+          'Nama kategori "$trimmedName" sudah digunakan',
+        );
       }
 
       await (update(categories)..where((c) => c.id.equals(id))).write(

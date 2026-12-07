@@ -318,6 +318,7 @@ class ArthaTxRow extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
+                flex: 3,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -341,19 +342,28 @@ class ArthaTxRow extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         'Termasuk biaya admin ${formatRupiah(adminFee, nonBreaking: true)}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: textTheme.labelSmall,
                       ),
                     ],
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Text(
-                amountText,
-                softWrap: false,
-                style: textTheme.titleSmall?.copyWith(
-                  color: accentColor,
-                  fontFeatures: amountFontFeatures,
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 2,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    amountText,
+                    softWrap: false,
+                    style: textTheme.titleSmall?.copyWith(
+                      color: accentColor,
+                      fontFeatures: amountFontFeatures,
+                    ),
+                  ),
                 ),
               ),
             ],

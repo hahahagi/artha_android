@@ -67,3 +67,11 @@ final filteredTransactionsProvider = StreamProvider<List<TransactionDetail>>((
   final filter = ref.watch(transactionFilterProvider);
   return db.transactionDao.watchTransactions(filter);
 });
+
+final walletTransactionsProvider =
+    StreamProvider.family<List<TransactionDetail>, int>((ref, walletId) {
+      final db = ref.watch(appDatabaseProvider);
+      return db.transactionDao.watchTransactions(
+        TransactionFilter(walletId: walletId),
+      );
+    });

@@ -111,6 +111,15 @@ class JsonBackupService {
         'Versi format backup ($version) tidak didukung',
       );
     }
+    final appSchemaVersion = _requirePositiveInt(
+      decoded['app_schema_version'],
+      'app_schema_version',
+    );
+    if (appSchemaVersion > _db.schemaVersion) {
+      throw BackupValidationException(
+        'Versi schema backup ($appSchemaVersion) lebih baru dari aplikasi (${_db.schemaVersion})',
+      );
+    }
 
     final rawWallets = _requireList(decoded['wallets'], 'wallets');
     final rawCategories = _requireList(decoded['categories'], 'categories');
@@ -122,6 +131,9 @@ class JsonBackupService {
 
     final parsedCategories = _parseCategories(rawCategories);
     final categoriesById = {for (final c in parsedCategories) c.id: c};
+    final hasSystemAdminFee = parsedCategories.any(
+      (c) => c.name == 'Biaya Admin' && c.type == 'expense' && c.isSystem && !c.isArchived,
+    );
 
     final parsedBudgets = _parseBudgets(rawBudgets, categoriesById);
     final parsedTransactions = _parseTransactions(
@@ -179,6 +191,18 @@ class JsonBackupService {
                   ),
                 )
                 .toList(),
+          );
+        }
+        if (!hasSystemAdminFee) {
+          batch.insert(
+            _db.categories,
+            CategoriesCompanion.insert(
+              name: 'Biaya Admin',
+              type: 'expense',
+              colorHex: '#925B00',
+              iconName: 'receipt_long',
+              isSystem: const Value(true),
+            ),
           );
         }
         if (parsedBudgets.isNotEmpty) {
@@ -305,7 +329,12 @@ class JsonBackupService {
       if (!ids.add(id)) {
         throw BackupValidationException('ID dompet duplikat: $id');
       }
-      final name = _requireNonEmptyString(map['name'], 'wallet.name');
+      final name = _requireNonEmptyString(map['name'], 'wallet.name').trim();
+      if (name.length > 60) {
+        throw const BackupValidationException(
+          'Nama dompet pada backup melebihi 60 karakter',
+        );
+      }
       final type = _requireNonEmptyString(map['type'], 'wallet.type');
       if (!allowedWalletTypes.contains(type)) {
         throw BackupValidationException('Tipe dompet tidak valid: $type');
@@ -338,13 +367,27 @@ class JsonBackupService {
       if (!ids.add(id)) {
         throw BackupValidationException('ID kategori duplikat: $id');
       }
-      final name = _requireNonEmptyString(map['name'], 'category.name');
+      final name = _requireNonEmptyString(map['name'], 'category.name').trim();
+      if (name.length > 60) {
+        throw const BackupValidationException(
+          'Nama kategori pada backup melebihi 60 karakter',
+        );
+      }
       final type = _requireNonEmptyString(map['type'], 'category.type');
       if (!allowedCatTypes.contains(type)) {
         throw BackupValidationException('Tipe kategori tidak valid: $type');
       }
       if (!nameTypeKeys.add('$type:$name')) {
         throw BackupValidationException('Kategori duplikat: $name ($type)');
+      }
+      final isSystem = _requireBool(map['is_system'], 'category.is_system');
+      final isArchived = _requireBool(map['is_archived'], 'category.is_archived');
+      if (name == 'Biaya Admin' &&
+          type == 'expense' &&
+          (!isSystem || isArchived)) {
+        throw const BackupValidationException(
+          'Kategori sistem Biaya Admin harus bertipe sistem dan tidak boleh diarsipkan',
+        );
       }
       result.add(
         Category(
@@ -353,8 +396,8 @@ class JsonBackupService {
           type: type,
           colorHex: _requireNonEmptyString(map['color_hex'], 'category.color_hex'),
           iconName: _requireNonEmptyString(map['icon_name'], 'category.icon_name'),
-          isSystem: _requireBool(map['is_system'], 'category.is_system'),
-          isArchived: _requireBool(map['is_archived'], 'category.is_archived'),
+          isSystem: isSystem,
+          isArchived: isArchived,
         ),
       );
     }

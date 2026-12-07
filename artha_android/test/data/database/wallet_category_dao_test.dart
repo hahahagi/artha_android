@@ -118,4 +118,60 @@ void main() {
       expect((await db.select(db.transactions).get()).length, 1);
     },
   );
+
+  test(
+    'membuat ulang kategori yang diarsipkan mengaktifkan kembali kategori lama, dan nama aktif duplikat ditolak bersih',
+    () async {
+      final walletId =
+          (await db.walletDao.watchActiveWalletsWithBalance().first)
+              .first
+              .wallet
+              .id;
+      final catId = await db.categoryDao.createCategory(
+        name: 'Kopi Spesial',
+        type: 'expense',
+        colorHex: '#EC6280',
+        iconName: 'restaurant',
+      );
+      final now = DateTime(2026, 12, 7).millisecondsSinceEpoch;
+      await db.transactionDao.recordSingleTransaction(
+        type: 'expense',
+        amount: 25000,
+        walletId: walletId,
+        categoryId: catId,
+        transactionDate: now,
+      );
+
+      // Arsipkan kategori terpakai
+      final deleted = await db.categoryDao.deleteOrArchiveCategory(catId);
+      expect(deleted, isFalse);
+
+      // Membuat ulang dengan nama & tipe sama mengaktifkan kembali kategori lama
+      final reactivatedId = await db.categoryDao.createCategory(
+        name: 'Kopi Spesial',
+        type: 'expense',
+        colorHex: '#34796B',
+        iconName: 'category',
+      );
+      expect(reactivatedId, catId);
+
+      final activeCats = await db.categoryDao
+          .watchActiveCategories(type: 'expense')
+          .first;
+      final restored = activeCats.firstWhere((c) => c.id == catId);
+      expect(restored.isArchived, isFalse);
+      expect(restored.colorHex, '#34796B');
+
+      // Membuat nama duplikat saat sudah aktif melempar ArgumentError ramah
+      await expectLater(
+        () => db.categoryDao.createCategory(
+          name: 'Kopi Spesial',
+          type: 'expense',
+          colorHex: '#EC6280',
+          iconName: 'restaurant',
+        ),
+        throwsArgumentError,
+      );
+    },
+  );
 }

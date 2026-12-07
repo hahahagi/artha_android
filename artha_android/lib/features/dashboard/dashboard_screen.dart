@@ -48,23 +48,33 @@ class DashboardScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                height: 56,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text('Halo, Artha', style: textTheme.titleMedium),
-                        const SizedBox(height: 2),
-                        Text(
-                          formatIndonesianShortDate(DateTime.now()),
-                          style: textTheme.labelMedium,
-                        ),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'Halo, Artha',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            formatIndonesianShortDate(DateTime.now()),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.labelMedium,
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     ArthaMonthPill(
                       label: selectedMonth.shortLabel,
                       backgroundColor: tokens.subtle,
@@ -129,7 +139,14 @@ class DashboardScreen extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Transaksi Terakhir', style: textTheme.titleMedium),
+                  Expanded(
+                    child: Text(
+                      'Transaksi Terakhir',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleMedium,
+                    ),
+                  ),
                   TextButton(
                     onPressed: () => context.go('/transactions'),
                     style: TextButton.styleFrom(
@@ -297,16 +314,20 @@ class _BudgetDashCard extends StatelessWidget {
       child: CustomPaint(
         painter: ArthaDashedBorderPainter(color: tokens.borderStrong, radius: 22),
         child: Container(
-          height: 64,
+          constraints: const BoxConstraints(minHeight: 64),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Sisa Budget $monthLongLabel',
-                style: textTheme.bodyMedium?.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
+              Expanded(
+                child: Text(
+                  'Sisa Budget $monthLongLabel',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -349,7 +370,7 @@ class _TrendChartCard extends StatelessWidget {
       0,
       (maxVal, p) => p.totalExpense > maxVal ? p.totalExpense : maxVal,
     );
-    final maxY = maxExpense > 0 ? maxExpense * 1.25 : 100000.0;
+    final maxY = maxExpense > 0 ? maxExpense * 1.38 : 100000.0;
     final spots = [
       for (var i = 0; i < points.length; i++)
         FlSpot(i.toDouble(), points[i].totalExpense.toDouble()),
@@ -398,7 +419,15 @@ class _TrendChartCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Tren Pengeluaran', style: textTheme.titleMedium),
+              Expanded(
+                child: Text(
+                  'Tren Pengeluaran',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -444,6 +473,8 @@ class _TrendChartCard extends StatelessWidget {
                       lineTouchData: LineTouchData(
                         enabled: false,
                         touchTooltipData: LineTouchTooltipData(
+                          fitInsideHorizontally: true,
+                          fitInsideVertically: true,
                           tooltipBorderRadius: BorderRadius.circular(999),
                           tooltipPadding: const EdgeInsets.symmetric(
                             horizontal: 10,
@@ -472,31 +503,39 @@ class _TrendChartCard extends StatelessWidget {
           if (points.isNotEmpty) ...[
             const SizedBox(height: 8),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 for (var i = 0; i < points.length; i++)
-                  i == lastIndex
-                      ? Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: tokens.borderStrong),
-                          ),
-                          child: Text(
-                            points[i].period.shortLabel,
-                            style: textTheme.labelSmall?.copyWith(
-                              color: tokens.textPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        )
-                      : Text(
-                          points[i].period.shortLabel,
-                          style: textTheme.labelSmall,
-                        ),
+                  Expanded(
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: i == lastIndex
+                            ? Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: tokens.borderStrong,
+                                  ),
+                                ),
+                                child: Text(
+                                  points[i].period.shortLabel,
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: tokens.textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              )
+                            : Text(
+                                points[i].period.shortLabel,
+                                style: textTheme.labelSmall,
+                              ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ],

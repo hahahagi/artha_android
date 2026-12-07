@@ -38,6 +38,15 @@ final activeIncomeCategoriesProvider = StreamProvider<List<Category>>((ref) {
   return db.categoryDao.watchActiveCategories(type: 'income');
 });
 
+final categoriesByTypeIncludeSystemProvider =
+    StreamProvider.family<List<Category>, String>((ref, type) {
+      final db = ref.watch(appDatabaseProvider);
+      return db.categoryDao.watchActiveCategories(
+        type: type,
+        includeSystem: true,
+      );
+    });
+
 final monthlySummaryProvider = StreamProvider<MonthlyCashflowSummary>((ref) {
   final db = ref.watch(appDatabaseProvider);
   final period = ref.watch(selectedMonthProvider);
