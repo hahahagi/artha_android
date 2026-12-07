@@ -2103,6 +2103,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final TransactionDao transactionDao = TransactionDao(
     this as AppDatabase,
   );
+  late final BudgetReportDao budgetReportDao = BudgetReportDao(
+    this as AppDatabase,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();

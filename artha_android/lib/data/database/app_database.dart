@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../seed/default_seed_data.dart';
+import 'daos/budget_report_dao.dart';
 import 'daos/category_dao.dart';
 import 'daos/transaction_dao.dart';
 import 'daos/wallet_dao.dart';
@@ -14,7 +15,7 @@ part 'app_database.g.dart';
 
 @DriftDatabase(
   tables: [Wallets, Categories, Transactions, Budgets],
-  daos: [WalletDao, CategoryDao, TransactionDao],
+  daos: [WalletDao, CategoryDao, TransactionDao, BudgetReportDao],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
