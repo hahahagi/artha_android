@@ -1,0 +1,157 @@
+import 'package:drift/drift.dart';
+
+import '../app_database.dart';
+import '../tables/transactions.dart';
+import '../tables/wallets.dart';
+
+part 'wallet_dao.g.dart';
+
+class WalletWithBalance {
+  final Wallet wallet;
+  final int currentBalance;
+
+  const WalletWithBalance({required this.wallet, required this.currentBalance});
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WalletWithBalance &&
+          wallet == other.wallet &&
+          currentBalance == other.currentBalance;
+
+  @override
+  int get hashCode => Object.hash(wallet, currentBalance);
+}
+
+@DriftAccessor(tables: [Wallets, Transactions])
+class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
+  WalletDao(super.db);
+
+  static const Set<String> _allowedTypes = {'cash', 'bank', 'ewallet', 'other'};
+
+  Stream<List<WalletWithBalance>> watchActiveWalletsWithBalance() {
+    return customSelect(
+      '''
+      SELECT w.id, w.name, w.type, w.initial_balance, w.color_hex, w.icon_name,
+             w.is_archived, w.created_at,
+             w.initial_balance + COALESCE(
+               SUM(
+                 CASE
+                   WHEN t.wallet_id = w.id AND t.type = 'income' THEN t.amount
+                   WHEN t.wallet_id = w.id AND t.type IN ('expense', 'transfer') THEN -t.amount
+                   WHEN t.destination_wallet_id = w.id AND t.type = 'transfer' THEN t.amount
+                   ELSE 0
+                 END
+               ),
+               0
+             ) AS current_balance
+      FROM wallets w
+      LEFT JOIN transactions t
+        ON t.wallet_id = w.id OR t.destination_wallet_id = w.id
+      WHERE w.is_archived = 0
+      GROUP BY w.id
+      ORDER BY w.id ASC
+      ''',
+      readsFrom: {wallets, transactions},
+    ).watch().map((rows) {
+      return rows.map((row) {
+        final wallet = Wallet(
+          id: row.read<int>('id'),
+          name: row.read<String>('name'),
+          type: row.read<String>('type'),
+          initialBalance: row.read<int>('initial_balance'),
+          colorHex: row.read<String>('color_hex'),
+          iconName: row.read<String>('icon_name'),
+          isArchived: row.read<bool>('is_archived'),
+          createdAt: row.read<int>('created_at'),
+        );
+        return WalletWithBalance(
+          wallet: wallet,
+          currentBalance: row.read<int>('current_balance'),
+        );
+      }).toList();
+    });
+  }
+
+  Future<int> createWallet({
+    required String name,
+    required String type,
+    required int initialBalance,
+    required String colorHex,
+    required String iconName,
+  }) async {
+    final trimmedName = name.trim();
+    if (trimmedName.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'Nama dompet wajib diisi');
+    }
+    if (!_allowedTypes.contains(type)) {
+      throw ArgumentError.value(type, 'type', 'Tipe dompet tidak valid');
+    }
+
+    return into(wallets).insert(
+      WalletsCompanion.insert(
+        name: trimmedName,
+        type: type,
+        initialBalance: Value(initialBalance),
+        colorHex: colorHex,
+        iconName: iconName,
+        createdAt: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+  }
+
+  Future<void> updateWallet(
+    int id, {
+    required String name,
+    required String type,
+    required int initialBalance,
+    required String colorHex,
+    required String iconName,
+  }) async {
+    final trimmedName = name.trim();
+    if (trimmedName.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'Nama dompet wajib diisi');
+    }
+    if (!_allowedTypes.contains(type)) {
+      throw ArgumentError.value(type, 'type', 'Tipe dompet tidak valid');
+    }
+
+    await (update(wallets)..where((w) => w.id.equals(id))).write(
+      WalletsCompanion(
+        name: Value(trimmedName),
+        type: Value(type),
+        initialBalance: Value(initialBalance),
+        colorHex: Value(colorHex),
+        iconName: Value(iconName),
+      ),
+    );
+  }
+
+  /// Deletes the wallet if it has never been referenced; otherwise soft-archives it.
+  /// Returns `true` when permanently deleted, `false` when archived.
+  Future<bool> deleteOrArchiveWallet(int id) async {
+    return transaction(() async {
+      final refRow = await customSelect(
+        '''
+        SELECT EXISTS(
+          SELECT 1 FROM transactions
+          WHERE wallet_id = ? OR destination_wallet_id = ?
+        ) AS has_refs
+        ''',
+        variables: [Variable.withInt(id), Variable.withInt(id)],
+        readsFrom: {transactions},
+      ).getSingle();
+
+      final hasRefs = refRow.read<int>('has_refs') == 1;
+      if (!hasRefs) {
+        await (delete(wallets)..where((w) => w.id.equals(id))).go();
+        return true;
+      }
+
+      await (update(wallets)..where((w) => w.id.equals(id))).write(
+        const WalletsCompanion(isArchived: Value(true)),
+      );
+      return false;
+    });
+  }
+}

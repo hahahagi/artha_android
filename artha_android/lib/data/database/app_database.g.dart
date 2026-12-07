@@ -2098,6 +2098,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_tx_parent_transfer',
     'CREATE INDEX idx_tx_parent_transfer ON transactions (parent_transfer_id)',
   );
+  late final WalletDao walletDao = WalletDao(this as AppDatabase);
+  late final CategoryDao categoryDao = CategoryDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
