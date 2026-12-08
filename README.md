@@ -7,7 +7,7 @@
 
 Artha adalah aplikasi Android offline-first untuk mencatat arus kas pribadi Multi-Wallet dan mengelola anggaran bulanan langsung di perangkat. Seluruh data disimpan lokal di SQLite tanpa akun dan tanpa server backend.
 
-**Unduh APK:** [artha-v1.0.1.apk](https://github.com/hahahagi/artha_android/releases/download/v1.0.1/artha-v1.0.1.apk) ([daftar semua rilis](https://github.com/hahahagi/artha_android/releases))
+**Unduh APK:** [artha-v1.0.2.apk](https://github.com/hahahagi/artha_android/releases/download/v1.0.2/artha-v1.0.2.apk) ([daftar semua rilis](https://github.com/hahahagi/artha_android/releases))
 
 ## Tampilan Aplikasi
 

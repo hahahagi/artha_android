@@ -52,12 +52,12 @@ class _ArthaBrandSplashOverlayState extends State<_ArthaBrandSplashOverlay>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 550),
     );
     _opacity = Tween<double>(begin: 1, end: 0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.72, 1.0, curve: Curves.easeOutCubic),
+        curve: const Interval(0.55, 1.0, curve: Curves.easeOutCubic),
       ),
     );
     _controller.addStatusListener((status) {

@@ -216,7 +216,7 @@ class WalletsSettingsScreen extends ConsumerWidget {
                       const _SettingsRowTile(
                         leading: ArthaBrandMark(size: 22),
                         title: 'Versi Aplikasi',
-                        subtitle: 'v1.0.1 • DB v1',
+                        subtitle: 'v1.0.2 • DB v1',
                         showChevron: false,
                       ),
                     ],

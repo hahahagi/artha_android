@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,18 +12,33 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
   ThemeModeNotifier([this._initialMode = ThemeMode.system]);
 
   static const _key = 'theme_mode';
+  static const _channel = MethodChannel('id.hagi.artha/theme');
   final ThemeMode _initialMode;
 
   static Future<ThemeMode> loadMode() async {
     try {
       final values = await SharedPreferencesAsync().getAll(allowList: {_key});
-      return ThemeMode.values.firstWhere(
+      final mode = ThemeMode.values.firstWhere(
         (mode) => mode.name == values[_key],
         orElse: () => ThemeMode.system,
       );
+      unawaited(_syncNativeNightMode(mode));
+      return mode;
     } on PlatformException catch (error) {
       debugPrint('Gagal membaca tema: $error');
       return ThemeMode.system;
+    }
+  }
+
+  static Future<void> _syncNativeNightMode(ThemeMode mode) async {
+    try {
+      await _channel.invokeMethod<void>('setApplicationNightMode', {
+        'mode': mode.name,
+      });
+    } on MissingPluginException {
+      // Abaikan pada unit/widget test tanpa host Android.
+    } on PlatformException catch (error) {
+      debugPrint('Gagal menyelaraskan tema native: $error');
     }
   }
 
@@ -30,6 +47,7 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 
   Future<void> setMode(ThemeMode mode) async {
     await SharedPreferencesAsync().setString(_key, mode.name);
+    unawaited(_syncNativeNightMode(mode));
     state = mode;
   }
 }
