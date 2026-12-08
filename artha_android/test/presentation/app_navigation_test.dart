@@ -1,4 +1,5 @@
 import 'package:artha_android/app.dart';
+import 'package:artha_android/core/widgets/artha_widgets.dart';
 import 'package:artha_android/data/database/app_database.dart';
 import 'package:artha_android/providers/database_providers.dart';
 import 'package:drift/drift.dart';
@@ -32,6 +33,17 @@ void main() {
       expect(find.text('Transaksi'), findsWidgets);
       expect(find.text('Budget'), findsWidgets);
       expect(find.text('Dompet'), findsWidgets);
+      expect(find.byType(ArthaBrandMark), findsOneWidget);
+
+      await tester.tap(find.text('Dompet').last);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Versi Aplikasi'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Versi Aplikasi'), findsOneWidget);
+      expect(find.byType(ArthaBrandMark), findsOneWidget);
 
       await tester.tap(find.text('Budget').last);
       await tester.pumpAndSettle();

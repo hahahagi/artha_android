@@ -53,6 +53,18 @@ class DashboardScreen extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: tokens.subtle,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: tokens.borderSubtle),
+                      ),
+                      alignment: Alignment.center,
+                      child: const ArthaBrandMark(size: 22),
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

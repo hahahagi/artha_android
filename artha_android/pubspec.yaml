@@ -60,6 +60,11 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/icon/splash_mark.png
+    - assets/icon/splash_mark_dark.png
+    - assets/icon/artha_mark.svg
+
   fonts:
     - family: Plus Jakarta Sans
       fonts:

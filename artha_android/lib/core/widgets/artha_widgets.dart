@@ -469,3 +469,27 @@ String walletTypeDisplayLabel(String type) {
       return 'Lainnya';
   }
 }
+
+/// Adaptive light/dark A-arch brand mark exported from Artha Brand Identity System.
+class ArthaBrandMark extends StatelessWidget {
+  final double size;
+
+  const ArthaBrandMark({super.key, this.size = 24});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final assetPath = isDark
+        ? 'assets/icon/splash_mark_dark.png'
+        : 'assets/icon/splash_mark.png';
+
+    return Image.asset(
+      assetPath,
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      semanticLabel: 'Logo Artha',
+    );
+  }
+}

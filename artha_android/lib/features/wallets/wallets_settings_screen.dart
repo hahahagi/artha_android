@@ -191,7 +191,7 @@ class WalletsSettingsScreen extends ConsumerWidget {
                       ),
                       Divider(height: 1, color: tokens.borderSubtle),
                       const _SettingsRowTile(
-                        icon: Symbols.info_rounded,
+                        leading: ArthaBrandMark(size: 22),
                         title: 'Versi Aplikasi',
                         subtitle: 'v1.0 • DB v1',
                         showChevron: false,
@@ -483,19 +483,21 @@ class _WalletCardTile extends StatelessWidget {
 }
 
 class _SettingsRowTile extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
+  final Widget? leading;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
   final bool showChevron;
 
   const _SettingsRowTile({
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.title,
     required this.subtitle,
     this.onTap,
     this.showChevron = true,
-  });
+  }) : assert(icon != null || leading != null);
 
   @override
   Widget build(BuildContext context) {
@@ -510,7 +512,7 @@ class _SettingsRowTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
-              Icon(icon, size: 22, color: tokens.textPrimary),
+              leading ?? Icon(icon!, size: 22, color: tokens.textPrimary),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
