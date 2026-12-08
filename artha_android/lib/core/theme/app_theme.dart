@@ -1,14 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Enforces aligned tabular figures on all Rupiah amounts and percentages (`DESIGN.md` §3).
 const List<FontFeature> amountFontFeatures = [FontFeature.tabularFigures()];
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
-  @override
-  ThemeMode build() => ThemeMode.system;
+  ThemeModeNotifier([this._initialMode = ThemeMode.system]);
 
-  void setMode(ThemeMode mode) => state = mode;
+  static const _key = 'theme_mode';
+  final ThemeMode _initialMode;
+
+  static Future<ThemeMode> loadMode() async {
+    try {
+      final values = await SharedPreferencesAsync().getAll(allowList: {_key});
+      return ThemeMode.values.firstWhere(
+        (mode) => mode.name == values[_key],
+        orElse: () => ThemeMode.system,
+      );
+    } on PlatformException catch (error) {
+      debugPrint('Gagal membaca tema: $error');
+      return ThemeMode.system;
+    }
+  }
+
+  @override
+  ThemeMode build() => _initialMode;
+
+  Future<void> setMode(ThemeMode mode) async {
+    await SharedPreferencesAsync().setString(_key, mode.name);
+    state = mode;
+  }
 }
 
 final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
@@ -261,6 +284,22 @@ class AppTheme {
         letterSpacing: -1.0,
         color: tokens.textPrimary,
         fontFeatures: amountFontFeatures,
+      ),
+      headlineLarge: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 26,
+        height: 32 / 26,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.4,
+        color: tokens.textPrimary,
+      ),
+      headlineMedium: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 22,
+        height: 28 / 22,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+        color: tokens.textPrimary,
       ),
       headlineSmall: TextStyle(
         fontFamily: fontFamily,

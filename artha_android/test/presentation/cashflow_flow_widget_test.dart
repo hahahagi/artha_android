@@ -1,9 +1,11 @@
 import 'package:artha_android/app.dart';
+import 'package:artha_android/core/utils/currency_formatter.dart';
 import 'package:artha_android/data/database/app_database.dart';
 import 'package:artha_android/providers/database_providers.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -267,6 +269,156 @@ void main() {
 
       expect(find.textContaining('GoPay'), findsWidgets);
       expect(find.textContaining('Belanja'), findsWidgets);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.runAsync(db.close);
+    },
+  );
+
+  test(
+    'RupiahInputFormatter memformat pemisah ribuan dan mendukung saldo minus',
+    () {
+      const posFormatter = RupiahInputFormatter();
+      expect(
+        posFormatter
+            .formatEditUpdate(
+              const TextEditingValue(text: '0'),
+              const TextEditingValue(text: '050000'),
+            )
+            .text,
+        '50.000',
+      );
+      expect(
+        posFormatter
+            .formatEditUpdate(
+              TextEditingValue.empty,
+              const TextEditingValue(text: '12750000'),
+            )
+            .text,
+        '12.750.000',
+      );
+
+      const negFormatter = RupiahInputFormatter(allowNegative: true);
+      expect(
+        negFormatter
+            .formatEditUpdate(
+              TextEditingValue.empty,
+              const TextEditingValue(text: '-'),
+            )
+            .text,
+        '-',
+      );
+      expect(
+        negFormatter
+            .formatEditUpdate(
+              const TextEditingValue(text: '-'),
+              const TextEditingValue(text: '-80000'),
+            )
+            .text,
+        '-80.000',
+      );
+    },
+  );
+
+  testWidgets(
+    '360x800: judul header utuh, saldo dompet ber-titik ribuan, dan Filter Dompet bebas overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final db = _openInMemoryTestDb();
+      addTearDown(() async => await db.close());
+
+      await tester.runAsync(() async {
+        await db.walletDao.createWallet(
+          name: 'Seabank',
+          type: 'bank',
+          initialBalance: 751452,
+          colorHex: '#2B617A',
+          iconName: 'account_balance',
+        );
+        await db.walletDao.createWallet(
+          name: 'Jago',
+          type: 'bank',
+          initialBalance: 104727,
+          colorHex: '#F0AE31',
+          iconName: 'account_balance',
+        );
+        await db.walletDao.createWallet(
+          name: 'Ganesha',
+          type: 'bank',
+          initialBalance: 25411,
+          colorHex: '#E06B85',
+          iconName: 'account_balance',
+        );
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: const ArthaApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Cek judul Dompet & Pengaturan utuh + input ribuan saldo awal dompet
+      await tester.tap(find.text('Dompet').last);
+      await tester.pumpAndSettle();
+
+      final walletTitleFinder = find.text('Dompet & Pengaturan');
+      expect(walletTitleFinder, findsOneWidget);
+      final walletTitleRender = tester.renderObject<RenderParagraph>(
+        walletTitleFinder,
+      );
+      expect(walletTitleRender.didExceedMaxLines, isFalse);
+
+      await tester.tap(find.byKey(const Key('wallet_add_button')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('wallet_name_field')),
+        'Mandiri',
+      );
+      await tester.enterText(
+        find.byKey(const Key('wallet_balance_field')),
+        '050000',
+      );
+      await tester.pump();
+
+      final balanceField = tester.widget<TextField>(
+        find.byKey(const Key('wallet_balance_field')),
+      );
+      expect(balanceField.controller?.text, '50.000');
+
+      await tester.tap(find.byTooltip('Tutup'));
+      await tester.pumpAndSettle();
+
+      // 2. Cek judul Riwayat Transaksi utuh + Filter Dompet dengan 6 dompet bebas overflow
+      await tester.tap(find.text('Transaksi').last);
+      await tester.pumpAndSettle();
+
+      final txTitleFinder = find.text('Riwayat Transaksi');
+      expect(txTitleFinder, findsOneWidget);
+      final txTitleRender = tester.renderObject<RenderParagraph>(txTitleFinder);
+      expect(txTitleRender.didExceedMaxLines, isFalse);
+
+      await tester.tap(find.text('Semua Dompet'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Filter Dompet'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Ganesha').last,
+        120,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Ganesha'), findsWidgets);
+      await tester.tap(find.text('Ganesha').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Ganesha'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 1));

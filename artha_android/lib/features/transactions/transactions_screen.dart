@@ -80,32 +80,50 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            'Riwayat Transaksi',
+                            'ARTHA • CATATAN',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: textTheme.headlineMedium?.copyWith(
-                              color: tokens.onAccent,
+                            style: textTheme.labelSmall?.copyWith(
+                              color: tokens.onAccent.withValues(alpha: 0.78),
                               fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        ArthaMonthPill(
-                          label: filter.period?.shortYearLabel ?? 'Semua',
-                          backgroundColor: tokens.onAccent.withValues(
-                            alpha: 0.14,
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 210),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: ArthaMonthPill(
+                              label: filter.period?.shortYearLabel ?? 'Semua',
+                              backgroundColor: tokens.onAccent.withValues(
+                                alpha: 0.14,
+                              ),
+                              foregroundColor: tokens.onAccent,
+                              onPrevious: () => ref
+                                  .read(transactionFilterProvider.notifier)
+                                  .previousMonth(),
+                              onNext: () => ref
+                                  .read(transactionFilterProvider.notifier)
+                                  .nextMonth(),
+                            ),
                           ),
-                          foregroundColor: tokens.onAccent,
-                          onPrevious: () => ref
-                              .read(transactionFilterProvider.notifier)
-                              .previousMonth(),
-                          onNext: () => ref
-                              .read(transactionFilterProvider.notifier)
-                              .nextMonth(),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Riwayat Transaksi',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.headlineMedium?.copyWith(
+                        color: tokens.onAccent,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     Container(
                       height: 44,
                       decoration: BoxDecoration(
@@ -419,65 +437,89 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final tokens = context.arthaColors;
     final chosen = await showModalBottomSheet<int?>(
       context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
       backgroundColor: tokens.canvas,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheetCtx) {
+        final maxSheetHeight = MediaQuery.sizeOf(sheetCtx).height * 0.72;
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 32,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: tokens.borderStrong.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(999),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxSheetHeight),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 32,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: tokens.borderStrong.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Filter Dompet',
-                  style: Theme.of(sheetCtx).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 10),
-                ListTile(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Filter Dompet',
+                    style: Theme.of(sheetCtx).textTheme.titleMedium,
                   ),
-                  leading: Icon(
-                    Symbols.account_balance_wallet_rounded,
-                    color: tokens.textPrimary,
-                  ),
-                  title: const Text('Semua Dompet'),
-                  trailing: selectedWalletId == null
-                      ? Icon(Symbols.check_rounded, color: tokens.income)
-                      : null,
-                  onTap: () => Navigator.of(sheetCtx).pop(-1),
-                ),
-                for (final item in wallets)
-                  ListTile(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                  const SizedBox(height: 10),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ListTile(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            leading: Icon(
+                              Symbols.account_balance_wallet_rounded,
+                              color: tokens.textPrimary,
+                            ),
+                            title: const Text('Semua Dompet'),
+                            trailing: selectedWalletId == null
+                                ? Icon(
+                                    Symbols.check_rounded,
+                                    color: tokens.income,
+                                  )
+                                : null,
+                            onTap: () => Navigator.of(sheetCtx).pop(-1),
+                          ),
+                          for (final item in wallets)
+                            ListTile(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              leading: Icon(
+                                resolveArthaIcon(item.wallet.iconName),
+                                color: parseHexColor(item.wallet.colorHex),
+                              ),
+                              title: Text(item.wallet.name),
+                              subtitle: Text(
+                                walletTypeDisplayLabel(item.wallet.type),
+                              ),
+                              trailing: selectedWalletId == item.wallet.id
+                                  ? Icon(
+                                      Symbols.check_rounded,
+                                      color: tokens.income,
+                                    )
+                                  : null,
+                              onTap: () =>
+                                  Navigator.of(sheetCtx).pop(item.wallet.id),
+                            ),
+                        ],
+                      ),
                     ),
-                    leading: Icon(
-                      resolveArthaIcon(item.wallet.iconName),
-                      color: parseHexColor(item.wallet.colorHex),
-                    ),
-                    title: Text(item.wallet.name),
-                    subtitle: Text(walletTypeDisplayLabel(item.wallet.type)),
-                    trailing: selectedWalletId == item.wallet.id
-                        ? Icon(Symbols.check_rounded, color: tokens.income)
-                        : null,
-                    onTap: () => Navigator.of(sheetCtx).pop(item.wallet.id),
                   ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -625,6 +667,7 @@ Future<void> showTransactionDetailSheet(
 
   await showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: tokens.canvas,
     shape: const RoundedRectangleBorder(
@@ -743,6 +786,7 @@ Future<void> showTransactionDetailSheet(
                         Navigator.of(sheetCtx).pop();
                         await showModalBottomSheet<void>(
                           context: context,
+                          useRootNavigator: true,
                           isScrollControlled: true,
                           backgroundColor: Colors.transparent,
                           builder: (_) =>

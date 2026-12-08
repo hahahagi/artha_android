@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -11,28 +10,6 @@ import '../../data/database/daos/transaction_dao.dart';
 import '../../data/database/daos/wallet_dao.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
-
-class _RupiahInputFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.isEmpty) {
-      return const TextEditingValue();
-    }
-    final amount = int.tryParse(digits);
-    if (amount == null) {
-      return oldValue;
-    }
-    final formatted = formatRupiah(amount, withSymbol: false);
-    return TextEditingValue(
-      text: formatted,
-      selection: TextSelection.collapsed(offset: formatted.length),
-    );
-  }
-}
 
 class TransactionFormSheet extends ConsumerStatefulWidget {
   final TransactionDetail? existing;
@@ -248,7 +225,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                           controller: _amountController,
                           autofocus: !_isEditing,
                           keyboardType: TextInputType.number,
-                          inputFormatters: [_RupiahInputFormatter()],
+                          inputFormatters: const [RupiahInputFormatter()],
                           style: textTheme.displaySmall?.copyWith(
                             fontSize: 34,
                             height: 40 / 34,
@@ -610,7 +587,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
               controller: _adminFeeController,
               textAlign: TextAlign.right,
               keyboardType: TextInputType.number,
-              inputFormatters: [_RupiahInputFormatter()],
+              inputFormatters: const [RupiahInputFormatter()],
               style: textTheme.titleSmall?.copyWith(
                 fontFeatures: amountFontFeatures,
               ),
@@ -639,35 +616,49 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   }) async {
     final chosen = await showModalBottomSheet<int>(
       context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
       builder: (ctx) {
         final tokens = ctx.arthaColors;
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  isSource ? 'Pilih Dompet Asal' : 'Pilih Dompet Tujuan',
-                  style: Theme.of(ctx).textTheme.titleMedium,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    isSource ? 'Pilih Dompet Asal' : 'Pilih Dompet Tujuan',
+                    style: Theme.of(ctx).textTheme.titleMedium,
+                  ),
                 ),
-              ),
-              ...wallets.map((w) {
-                return ListTile(
-                  leading: Icon(
-                    resolveArthaIcon(w.wallet.iconName),
-                    color: tokens.textPrimary,
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: wallets.map((w) {
+                        return ListTile(
+                          leading: Icon(
+                            resolveArthaIcon(w.wallet.iconName),
+                            color: tokens.textPrimary,
+                          ),
+                          title: Text(w.wallet.name),
+                          subtitle: Text(walletTypeDisplayLabel(w.wallet.type)),
+                          trailing: Text(
+                            formatRupiah(w.currentBalance),
+                            style: Theme.of(ctx).textTheme.titleSmall,
+                          ),
+                          onTap: () => Navigator.of(ctx).pop(w.wallet.id),
+                        );
+                      }).toList(),
+                    ),
                   ),
-                  title: Text(w.wallet.name),
-                  subtitle: Text(walletTypeDisplayLabel(w.wallet.type)),
-                  trailing: Text(
-                    formatRupiah(w.currentBalance),
-                    style: Theme.of(ctx).textTheme.titleSmall,
-                  ),
-                  onTap: () => Navigator.of(ctx).pop(w.wallet.id),
-                );
-              }),
-            ],
+                ),
+              ],
+            ),
           ),
         );
       },

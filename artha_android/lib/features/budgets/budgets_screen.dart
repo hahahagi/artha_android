@@ -1,6 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -263,6 +262,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
   }) async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => _BudgetFormSheet(
@@ -950,7 +950,7 @@ class _BudgetFormSheetState extends ConsumerState<_BudgetFormSheet> {
                 key: const Key('budget_limit_field'),
                 controller: _limitController,
                 keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                inputFormatters: const [RupiahInputFormatter()],
                 style: textTheme.headlineMedium?.copyWith(
                   fontFeatures: amountFontFeatures,
                 ),
@@ -959,21 +959,6 @@ class _BudgetFormSheetState extends ConsumerState<_BudgetFormSheet> {
                   hintText: '500.000',
                   errorText: _errorText,
                 ),
-                onChanged: (value) {
-                  final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
-                  if (digits.isEmpty) return;
-                  final parsed = int.tryParse(digits);
-                  if (parsed == null) return;
-                  final formatted = formatRupiah(parsed, withSymbol: false);
-                  if (formatted != value) {
-                    _limitController.value = TextEditingValue(
-                      text: formatted,
-                      selection: TextSelection.collapsed(
-                        offset: formatted.length,
-                      ),
-                    );
-                  }
-                },
               ),
               const SizedBox(height: 20),
               if (isEditing) ...[

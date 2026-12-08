@@ -73,6 +73,7 @@ class ArthaShellScaffold extends StatelessWidget {
         onPressed: () {
           showModalBottomSheet<void>(
             context: context,
+            useRootNavigator: true,
             isScrollControlled: true,
             backgroundColor: Colors.transparent,
             builder: (_) => const TransactionFormSheet(),
