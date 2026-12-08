@@ -50,8 +50,8 @@ class TransactionFilterNotifier extends Notifier<TransactionFilter> {
     }
   }
 
-  void resetAll() {
-    state = TransactionFilter(period: MonthPeriod.current());
+  void resetAll({MonthPeriod? period}) {
+    state = TransactionFilter(period: period ?? MonthPeriod.current());
   }
 }
 

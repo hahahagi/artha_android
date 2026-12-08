@@ -111,8 +111,8 @@ Seluruh pasangan teks dan latar belakang berikut dirancang memenuhi standar kont
 - `radius/full`: `999dp` (segmented control, tombol CTA utama, chip filter, search bar)
 
 ### Ikonografi
-- **Paket Flutter:** `material_symbols_icons: ^4.2960.0` (Apache-2.0), varian tunggal **Rounded** (`Symbols.<nama>_rounded`).
-- **Ukuran baku:** `24dp` untuk navigasi/AppBar/FAB, `20dp` untuk badge lingkaran kategori/dompet (`40 x 40dp`). Gunakan `fill: 1` pada ikon tab aktif dan `fill: 0` pada tab non-aktif.
+- **Sumber Ikon:** Material Icons bawaan Flutter (`Icons.<nama>_rounded`, serta varian `_outlined` untuk tab navigasi non-aktif), menggunakan font statis `MaterialIcons-Regular.otf` agar kompatibel penuh dengan icon tree-shaking saat release build.
+- **Ukuran baku:** `24dp` untuk navigasi/AppBar/FAB, `20dp` untuk badge lingkaran kategori/dompet (`40 x 40dp`). Gunakan varian terisi (`_rounded`) pada ikon tab aktif dan `_outlined` pada tab non-aktif.
 
 ---
 

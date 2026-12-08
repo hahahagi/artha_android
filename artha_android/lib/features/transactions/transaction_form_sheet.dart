@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -179,7 +178,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                         tooltip: 'Tutup',
                         onPressed: () => Navigator.of(context).pop(),
                         icon: Icon(
-                          Symbols.close_rounded,
+                          Icons.close_rounded,
                           color: tokens.textPrimary,
                         ),
                       ),
@@ -273,7 +272,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Symbols.calendar_today_rounded,
+                              Icons.calendar_today_rounded,
                               size: 18,
                               color: tokens.textSecondary,
                             ),
@@ -533,7 +532,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                 ),
                 alignment: Alignment.center,
                 child: Icon(
-                  Symbols.swap_horiz_rounded,
+                  Icons.swap_horiz_rounded,
                   size: 20,
                   color: tokens.onAccent,
                 ),

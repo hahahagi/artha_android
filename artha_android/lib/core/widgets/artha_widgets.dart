@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../data/database/daos/transaction_dao.dart';
 import '../theme/app_theme.dart';
@@ -20,33 +19,33 @@ Color parseHexColor(String hex, {Color fallback = const Color(0xFF34796B)}) {
 IconData resolveArthaIcon(String iconName) {
   switch (iconName) {
     case 'payments':
-      return Symbols.payments_rounded;
+      return Icons.payments_rounded;
     case 'account_balance':
-      return Symbols.account_balance_rounded;
+      return Icons.account_balance_rounded;
     case 'account_balance_wallet':
-      return Symbols.account_balance_wallet_rounded;
+      return Icons.account_balance_wallet_rounded;
     case 'restaurant':
-      return Symbols.restaurant_rounded;
+      return Icons.restaurant_rounded;
     case 'directions_car':
-      return Symbols.directions_car_rounded;
+      return Icons.directions_car_rounded;
     case 'shopping_bag':
-      return Symbols.shopping_bag_rounded;
+      return Icons.shopping_bag_rounded;
     case 'receipt':
-      return Symbols.receipt_rounded;
+      return Icons.receipt_rounded;
     case 'movie':
-      return Symbols.movie_rounded;
+      return Icons.movie_rounded;
     case 'category':
-      return Symbols.category_rounded;
+      return Icons.category_rounded;
     case 'receipt_long':
-      return Symbols.receipt_long_rounded;
+      return Icons.receipt_long_rounded;
     case 'south_west':
-      return Symbols.south_west_rounded;
+      return Icons.south_west_rounded;
     case 'redeem':
-      return Symbols.redeem_rounded;
+      return Icons.redeem_rounded;
     case 'savings':
-      return Symbols.savings_rounded;
+      return Icons.savings_rounded;
     default:
-      return Symbols.label_rounded;
+      return Icons.label_rounded;
   }
 }
 
@@ -118,7 +117,7 @@ class ArthaMonthPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           _MonthArrowButton(
-            icon: Symbols.chevron_left_rounded,
+            icon: Icons.chevron_left_rounded,
             color: foregroundColor,
             tooltip: 'Bulan sebelumnya',
             onTap: onPrevious,
@@ -134,7 +133,7 @@ class ArthaMonthPill extends StatelessWidget {
             ),
           ),
           _MonthArrowButton(
-            icon: Symbols.chevron_right_rounded,
+            icon: Icons.chevron_right_rounded,
             color: foregroundColor,
             tooltip: 'Bulan berikutnya',
             onTap: onNext,
@@ -271,7 +270,7 @@ class ArthaTxRow extends StatelessWidget {
     if (isTransfer) {
       accentColor = tokens.transfer;
       containerColor = tokens.transferContainer;
-      iconData = Symbols.swap_horiz_rounded;
+      iconData = Icons.swap_horiz_rounded;
       final destName = detail.destinationWallet?.name ?? '?';
       titleText = '${detail.wallet.name} -> $destName';
       subtitleText = tx.note?.isNotEmpty == true ? tx.note! : 'Transfer saldo';
@@ -382,20 +381,20 @@ class ArthaCategoryMetadata {
 }
 
 const List<ArthaCategoryMetadata> arthaSelectableIcons = [
-  ArthaCategoryMetadata('restaurant', Symbols.restaurant_rounded),
-  ArthaCategoryMetadata('directions_car', Symbols.directions_car_rounded),
-  ArthaCategoryMetadata('shopping_bag', Symbols.shopping_bag_rounded),
-  ArthaCategoryMetadata('receipt', Symbols.receipt_rounded),
-  ArthaCategoryMetadata('movie', Symbols.movie_rounded),
-  ArthaCategoryMetadata('category', Symbols.category_rounded),
-  ArthaCategoryMetadata('payments', Symbols.payments_rounded),
-  ArthaCategoryMetadata('account_balance', Symbols.account_balance_rounded),
+  ArthaCategoryMetadata('restaurant', Icons.restaurant_rounded),
+  ArthaCategoryMetadata('directions_car', Icons.directions_car_rounded),
+  ArthaCategoryMetadata('shopping_bag', Icons.shopping_bag_rounded),
+  ArthaCategoryMetadata('receipt', Icons.receipt_rounded),
+  ArthaCategoryMetadata('movie', Icons.movie_rounded),
+  ArthaCategoryMetadata('category', Icons.category_rounded),
+  ArthaCategoryMetadata('payments', Icons.payments_rounded),
+  ArthaCategoryMetadata('account_balance', Icons.account_balance_rounded),
   ArthaCategoryMetadata(
     'account_balance_wallet',
-    Symbols.account_balance_wallet_rounded,
+    Icons.account_balance_wallet_rounded,
   ),
-  ArthaCategoryMetadata('savings', Symbols.savings_rounded),
-  ArthaCategoryMetadata('redeem', Symbols.redeem_rounded),
+  ArthaCategoryMetadata('savings', Icons.savings_rounded),
+  ArthaCategoryMetadata('redeem', Icons.redeem_rounded),
 ];
 
 const List<String> arthaSelectableColors = [

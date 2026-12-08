@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../features/budgets/budgets_screen.dart';
 import '../../features/dashboard/dashboard_screen.dart';
@@ -79,7 +78,7 @@ class ArthaShellScaffold extends StatelessWidget {
             builder: (_) => const TransactionFormSheet(),
           );
         },
-        child: const Icon(Symbols.add_rounded, size: 24),
+        child: const Icon(Icons.add_rounded, size: 24),
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
@@ -98,26 +97,23 @@ class ArthaShellScaffold extends StatelessWidget {
           },
           destinations: const [
             NavigationDestination(
-              icon: Icon(Symbols.home_rounded, fill: 0),
-              selectedIcon: Icon(Symbols.home_rounded, fill: 1),
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
               label: 'Dashboard',
             ),
             NavigationDestination(
-              icon: Icon(Symbols.receipt_long_rounded, fill: 0),
-              selectedIcon: Icon(Symbols.receipt_long_rounded, fill: 1),
+              icon: Icon(Icons.receipt_long_outlined),
+              selectedIcon: Icon(Icons.receipt_long_rounded),
               label: 'Transaksi',
             ),
             NavigationDestination(
-              icon: Icon(Symbols.bar_chart_rounded, fill: 0),
-              selectedIcon: Icon(Symbols.bar_chart_rounded, fill: 1),
+              icon: Icon(Icons.bar_chart_outlined),
+              selectedIcon: Icon(Icons.bar_chart_rounded),
               label: 'Budget',
             ),
             NavigationDestination(
-              icon: Icon(Symbols.account_balance_wallet_rounded, fill: 0),
-              selectedIcon: Icon(
-                Symbols.account_balance_wallet_rounded,
-                fill: 1,
-              ),
+              icon: Icon(Icons.account_balance_wallet_outlined),
+              selectedIcon: Icon(Icons.account_balance_wallet_rounded),
               label: 'Dompet',
             ),
           ],

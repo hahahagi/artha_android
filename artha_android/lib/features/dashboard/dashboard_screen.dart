@@ -2,7 +2,6 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -11,6 +10,7 @@ import '../../data/database/daos/budget_report_dao.dart';
 import '../../data/database/daos/transaction_dao.dart';
 import '../../providers/budget_providers.dart';
 import '../../providers/dashboard_providers.dart';
+import '../../providers/transaction_providers.dart';
 import '../transactions/transactions_screen.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -119,7 +119,7 @@ class DashboardScreen extends ConsumerWidget {
                         summary.totalIncome,
                         forcePlusSign: true,
                       ),
-                      icon: Symbols.south_west_rounded,
+                      icon: Icons.south_west_rounded,
                       accentColor: tokens.income,
                       containerColor: tokens.incomeContainer,
                     ),
@@ -129,7 +129,7 @@ class DashboardScreen extends ConsumerWidget {
                     child: _KpiCapsuleCard(
                       label: 'Pengeluaran',
                       amountText: formatRupiah(-summary.totalExpense),
-                      icon: Symbols.north_east_rounded,
+                      icon: Icons.north_east_rounded,
                       accentColor: tokens.expense,
                       containerColor: tokens.expenseContainer,
                     ),
@@ -160,7 +160,12 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                   ),
                   TextButton(
-                    onPressed: () => context.go('/transactions'),
+                    onPressed: () {
+                      ref.read(transactionFilterProvider.notifier).resetAll(
+                        period: selectedMonth,
+                      );
+                      context.go('/transactions');
+                    },
                     style: TextButton.styleFrom(
                       foregroundColor: tokens.income,
                       padding: const EdgeInsets.symmetric(horizontal: 8),

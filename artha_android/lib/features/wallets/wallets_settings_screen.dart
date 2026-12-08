@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -187,28 +186,28 @@ class WalletsSettingsScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       _SettingsRowTile(
-                        icon: Symbols.category_rounded,
+                        icon: Icons.category_rounded,
                         title: 'Kelola Kategori',
                         subtitle: 'Tambah, ubah, atau arsipkan kategori',
                         onTap: () => _openCategoryManagerSheet(context),
                       ),
                       Divider(height: 1, color: tokens.borderSubtle),
                       _SettingsRowTile(
-                        icon: Symbols.upload_file_rounded,
+                        icon: Icons.upload_file_rounded,
                         title: 'Ekspor Backup (JSON)',
                         subtitle: 'Simpan salinan penuh seluruh data Artha',
                         onTap: () => _handleExportBackup(context, ref),
                       ),
                       Divider(height: 1, color: tokens.borderSubtle),
                       _SettingsRowTile(
-                        icon: Symbols.restore_rounded,
+                        icon: Icons.restore_rounded,
                         title: 'Pulihkan Backup (JSON)',
                         subtitle: 'Ganti data lokal dari file backup JSON',
                         onTap: () => _handleImportBackup(context, ref),
                       ),
                       Divider(height: 1, color: tokens.borderSubtle),
                       _SettingsRowTile(
-                        icon: Symbols.contrast_rounded,
+                        icon: Icons.contrast_rounded,
                         title: 'Tema Tampilan',
                         subtitle: _themeModeLabel(themeMode),
                         onTap: () => _openThemePickerSheet(context, ref),
@@ -217,7 +216,7 @@ class WalletsSettingsScreen extends ConsumerWidget {
                       const _SettingsRowTile(
                         leading: ArthaBrandMark(size: 22),
                         title: 'Versi Aplikasi',
-                        subtitle: 'v1.0 • DB v1',
+                        subtitle: 'v1.0.1 • DB v1',
                         showChevron: false,
                       ),
                     ],
@@ -334,7 +333,7 @@ class WalletsSettingsScreen extends ConsumerWidget {
                               title: Text(_themeModeLabel(mode)),
                               trailing: current == mode
                                   ? Icon(
-                                      Symbols.check_rounded,
+                                      Icons.check_rounded,
                                       color: tokens.income,
                                     )
                                   : null,
@@ -579,7 +578,7 @@ class _SettingsRowTile extends StatelessWidget {
               ),
               if (showChevron)
                 Icon(
-                  Symbols.chevron_right_rounded,
+                  Icons.chevron_right_rounded,
                   size: 20,
                   color: tokens.textSecondary,
                 ),
@@ -668,7 +667,7 @@ class _WalletDetailSheet extends ConsumerWidget {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(sheetCtx).pop(),
-                    icon: const Icon(Symbols.close_rounded),
+                    icon: const Icon(Icons.close_rounded),
                     tooltip: 'Tutup',
                   ),
                 ],
@@ -697,7 +696,7 @@ class _WalletDetailSheet extends ConsumerWidget {
                             TransactionFormSheet(initialWalletId: wallet.id),
                       );
                     },
-                    icon: const Icon(Symbols.add_rounded, size: 18),
+                    icon: const Icon(Icons.add_rounded, size: 18),
                     label: const Text('Catat'),
                   ),
                   OutlinedButton.icon(
@@ -705,7 +704,7 @@ class _WalletDetailSheet extends ConsumerWidget {
                       Navigator.of(sheetCtx).pop();
                       onEdit();
                     },
-                    icon: const Icon(Symbols.edit_rounded, size: 18),
+                    icon: const Icon(Icons.edit_rounded, size: 18),
                     label: const Text('Edit'),
                   ),
                   OutlinedButton.icon(
@@ -757,7 +756,7 @@ class _WalletDetailSheet extends ConsumerWidget {
                         );
                       }
                     },
-                    icon: const Icon(Symbols.delete_rounded, size: 18),
+                    icon: const Icon(Icons.delete_rounded, size: 18),
                     label: const Text('Hapus'),
                   ),
                 ],
@@ -912,7 +911,7 @@ class _WalletFormSheetState extends ConsumerState<_WalletFormSheet> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Symbols.close_rounded),
+                    icon: const Icon(Icons.close_rounded),
                     tooltip: 'Tutup',
                   ),
                 ],
@@ -1144,12 +1143,12 @@ class _CategoryManagerSheetState extends ConsumerState<_CategoryManagerSheet> {
                         context,
                         type: _selectedType,
                       ),
-                      icon: const Icon(Symbols.add_rounded, size: 18),
+                      icon: const Icon(Icons.add_rounded, size: 18),
                       label: const Text('Kategori'),
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(sheetCtx).pop(),
-                      icon: const Icon(Symbols.close_rounded),
+                      icon: const Icon(Icons.close_rounded),
                       tooltip: 'Tutup',
                     ),
                   ],
@@ -1243,7 +1242,7 @@ class _CategoryManagerSheetState extends ConsumerState<_CategoryManagerSheet> {
                                 : null,
                             trailing: cat.isSystem
                                 ? Icon(
-                                    Symbols.lock_rounded,
+                                    Icons.lock_rounded,
                                     size: 18,
                                     color: tokens.textSecondary,
                                   )
@@ -1257,7 +1256,7 @@ class _CategoryManagerSheetState extends ConsumerState<_CategoryManagerSheet> {
                                           existing: cat,
                                         ),
                                         icon: const Icon(
-                                          Symbols.edit_rounded,
+                                          Icons.edit_rounded,
                                           size: 20,
                                         ),
                                         tooltip: 'Edit kategori',
@@ -1291,7 +1290,7 @@ class _CategoryManagerSheetState extends ConsumerState<_CategoryManagerSheet> {
                                           }
                                         },
                                         icon: Icon(
-                                          Symbols.delete_rounded,
+                                          Icons.delete_rounded,
                                           size: 20,
                                           color: tokens.expense,
                                         ),

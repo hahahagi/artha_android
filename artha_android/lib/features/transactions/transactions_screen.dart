@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -137,7 +136,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       child: Row(
                         children: [
                           Icon(
-                            Symbols.search_rounded,
+                            Icons.search_rounded,
                             size: 20,
                             color: tokens.textSecondary,
                           ),
@@ -170,7 +169,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                                     .setSearchQuery('');
                               },
                               icon: const Icon(
-                                Symbols.close_rounded,
+                                Icons.close_rounded,
                                 size: 18,
                               ),
                               color: tokens.textSecondary,
@@ -198,7 +197,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   _FilterChipPill(
                     label: selectedWalletName,
                     selected: filter.walletId != null,
-                    trailingIcon: Symbols.keyboard_arrow_down_rounded,
+                    trailingIcon: Icons.keyboard_arrow_down_rounded,
                     onTap: () => _openWalletFilterPicker(
                       context,
                       ref,
@@ -295,7 +294,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                               ),
                               alignment: Alignment.center,
                               child: Icon(
-                                Symbols.receipt_long_rounded,
+                                Icons.receipt_long_rounded,
                                 size: 26,
                                 color: tokens.textSecondary,
                               ),
@@ -480,13 +479,13 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                               borderRadius: BorderRadius.circular(16),
                             ),
                             leading: Icon(
-                              Symbols.account_balance_wallet_rounded,
+                              Icons.account_balance_wallet_rounded,
                               color: tokens.textPrimary,
                             ),
                             title: const Text('Semua Dompet'),
                             trailing: selectedWalletId == null
                                 ? Icon(
-                                    Symbols.check_rounded,
+                                    Icons.check_rounded,
                                     color: tokens.income,
                                   )
                                 : null,
@@ -507,7 +506,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                               ),
                               trailing: selectedWalletId == item.wallet.id
                                   ? Icon(
-                                      Symbols.check_rounded,
+                                      Icons.check_rounded,
                                       color: tokens.income,
                                     )
                                   : null,
@@ -722,7 +721,7 @@ Future<void> showTransactionDetailSheet(
                   const SizedBox(width: 8),
                   IconButton(
                     onPressed: () => Navigator.of(sheetCtx).pop(),
-                    icon: const Icon(Symbols.close_rounded),
+                    icon: const Icon(Icons.close_rounded),
                     tooltip: 'Tutup',
                   ),
                 ],
@@ -793,7 +792,7 @@ Future<void> showTransactionDetailSheet(
                               TransactionFormSheet(existing: detail),
                         );
                       },
-                      icon: const Icon(Symbols.edit_rounded, size: 18),
+                      icon: const Icon(Icons.edit_rounded, size: 18),
                       label: const Text('Edit'),
                     ),
                   ),
@@ -842,7 +841,7 @@ Future<void> showTransactionDetailSheet(
                           Navigator.of(sheetCtx).pop();
                         }
                       },
-                      icon: const Icon(Symbols.delete_rounded, size: 18),
+                      icon: const Icon(Icons.delete_rounded, size: 18),
                       label: const Text('Hapus'),
                     ),
                   ),

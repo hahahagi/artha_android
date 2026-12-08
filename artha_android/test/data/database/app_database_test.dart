@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:artha_android/core/utils/currency_formatter.dart';
 import 'package:artha_android/core/utils/month_period.dart';
 import 'package:artha_android/data/database/app_database.dart';
@@ -6,13 +8,18 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late AppDatabase db;
+  late Directory directory;
+  late File file;
 
-  setUp(() {
-    db = AppDatabase(NativeDatabase.memory());
+  setUp(() async {
+    directory = await Directory.systemTemp.createTemp('artha_test_');
+    file = File.fromUri(directory.uri.resolve('artha.sqlite'));
+    db = AppDatabase(NativeDatabase(file));
   });
 
   tearDown(() async {
     await db.close();
+    await directory.delete(recursive: true);
   });
 
   test('formatRupiah dan MonthPeriod menghasilkan nilai akurat', () {
@@ -38,6 +45,49 @@ void main() {
 
     final wallets = await db.select(db.wallets).get();
     expect(wallets.length, greaterThanOrEqualTo(2));
+  });
+
+  test('data keuangan bertahan saat file database dibuka ulang', () async {
+    final wallet = await db.walletDao.createWallet(
+      name: 'Dompet belanja',
+      type: 'cash',
+      initialBalance: 200000,
+      colorHex: '#F0AE31',
+      iconName: 'savings',
+    );
+    final category = await db.categoryDao.createCategory(
+      name: 'Belanja mingguan',
+      type: 'expense',
+      colorHex: '#EC6280',
+      iconName: 'shopping_bag',
+    );
+    const month = MonthPeriod(2026, 12);
+    await db.transactionDao.recordSingleTransaction(
+      type: 'expense',
+      amount: 50000,
+      walletId: wallet,
+      categoryId: category,
+      transactionDate: month.startInclusive().millisecondsSinceEpoch,
+      note: 'Pasar',
+    );
+    await db.budgetReportDao.upsertBudget(
+      categoryId: category,
+      period: month,
+      limitAmount: 100000,
+    );
+    await db.close();
+    db = AppDatabase(NativeDatabase(file));
+
+    final wallets = await db.walletDao.watchActiveWalletsWithBalance().first;
+    final savedWallet = wallets.singleWhere((w) => w.wallet.id == wallet);
+    expect(savedWallet.wallet.name, 'Dompet belanja');
+    expect(savedWallet.currentBalance, 150000);
+    final budget =
+        (await db.budgetReportDao.watchMonthlyBudgets(month).first).single;
+    expect(budget.category.name, 'Belanja mingguan');
+    expect(budget.budget.limitAmount, 100000);
+    expect(budget.spentAmount, 50000);
+    expect((await db.select(db.transactions).getSingle()).note, 'Pasar');
   });
 
   test('CHECK constraint menolak transfer tanpa destinationWalletId', () async {

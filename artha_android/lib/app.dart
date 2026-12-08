@@ -19,6 +19,136 @@ class ArthaApp extends ConsumerWidget {
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
       routerConfig: router,
+      builder: (context, child) {
+        return _ArthaBrandSplashOverlay(
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+    );
+  }
+}
+
+/// Shows Artha's full logo lockup ("artha PERSONAL CASHFLOW") briefly at startup
+/// so Android 12+ devices (whose OS splash crops to an icon circle) still present
+/// the complete brand splash consistently.
+class _ArthaBrandSplashOverlay extends StatefulWidget {
+  final Widget child;
+
+  const _ArthaBrandSplashOverlay({required this.child});
+
+  @override
+  State<_ArthaBrandSplashOverlay> createState() =>
+      _ArthaBrandSplashOverlayState();
+}
+
+class _ArthaBrandSplashOverlayState extends State<_ArthaBrandSplashOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+  bool _dismissed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    _opacity = Tween<double>(begin: 1, end: 0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.72, 1.0, curve: Curves.easeOutCubic),
+      ),
+    );
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted) {
+        setState(() => _dismissed = true);
+      }
+    });
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_dismissed) return widget.child;
+
+    final tokens = context.arthaColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final logoAsset = isDark
+        ? 'assets/icon/splash_mark_dark.png'
+        : 'assets/icon/splash_mark.png';
+
+    return Stack(
+      children: [
+        widget.child,
+        Positioned.fill(
+          child: AnimatedBuilder(
+            animation: _opacity,
+            builder: (context, splashContent) {
+              return IgnorePointer(
+                ignoring: _opacity.value < 1,
+                child: Opacity(opacity: _opacity.value, child: splashContent),
+              );
+            },
+            child: Material(
+              color: tokens.canvas,
+              child: SafeArea(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Image.asset(
+                            logoAsset,
+                            width: 96,
+                            height: 96,
+                            fit: BoxFit.contain,
+                            filterQuality: FilterQuality.medium,
+                            semanticLabel: 'Logo Artha',
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'artha',
+                            style: TextStyle(
+                              fontFamily: AppTheme.fontFamily,
+                              fontSize: 40,
+                              height: 1.05,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -1.4,
+                              color: tokens.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'PERSONAL CASHFLOW',
+                            style: TextStyle(
+                              fontFamily: AppTheme.fontFamily,
+                              fontSize: 12,
+                              height: 1.2,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 3.4,
+                              color: tokens.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

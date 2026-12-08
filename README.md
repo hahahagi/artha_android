@@ -7,7 +7,7 @@
 
 Artha adalah aplikasi Android offline-first untuk mencatat arus kas pribadi Multi-Wallet dan mengelola anggaran bulanan langsung di perangkat. Seluruh data disimpan lokal di SQLite tanpa akun dan tanpa server backend.
 
-**Unduh APK:** [artha-v1.0.0.apk](https://github.com/hahahagi/artha_android/releases/download/v1.0.0/artha-v1.0.0.apk) ([daftar semua rilis](https://github.com/hahahagi/artha_android/releases))
+**Unduh APK:** [artha-v1.0.1.apk](https://github.com/hahahagi/artha_android/releases/download/v1.0.1/artha-v1.0.1.apk) ([daftar semua rilis](https://github.com/hahahagi/artha_android/releases))
 
 ## Tampilan Aplikasi
 
@@ -63,8 +63,8 @@ Seluruh daftar berikut mengacu langsung pada konfigurasi di [`artha_android/pubs
 | State Management | `flutter_riverpod` `^3.3.2` | Provider reaktif untuk stream DAO dan state filter |
 | Navigasi | `go_router` `^17.2.3` | Navigasi 4 tab persisten berbasis `StatefulShellRoute` |
 | Grafik | `fl_chart` `^1.3.2` | Grafik kurva tren pengeluaran 6 bulan dan ringkasan budget |
-| Berkas Backup | `file_picker` `^11.0.3`, `path_provider` `^2.1.5` | Ekspor dan impor berkas backup JSON lewat SAF Android |
-| Format & Ikon | `intl` `^0.20.2`, `material_symbols_icons` `^4.2960.0` | Format mata uang Rupiah, tanggal Indonesia, dan ikon |
+| Berkas & Preferensi | `file_picker` `^11.0.3`, `path_provider` `^2.1.5`, `shared_preferences` `^2.5.3` | Ekspor/impor backup JSON lewat SAF dan simpan preferensi tema |
+| Format & Ikon | `intl` `^0.20.2`, Material Icons (bawaan Flutter) | Format mata uang Rupiah, tanggal Indonesia, dan ikon statis |
 
 ### Catatan Arsitektur Utama
 

@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 AppDatabase _openInMemoryTestDb() {
   return AppDatabase(
@@ -34,7 +33,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Symbols.add_rounded));
+      await tester.tap(find.byIcon(Icons.add_rounded));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byKey(const Key('tx_amount_field')), '50000');
@@ -76,7 +75,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Catat transfer antar dompet dengan biaya admin
-      await tester.tap(find.byIcon(Symbols.add_rounded));
+      await tester.tap(find.byIcon(Icons.add_rounded));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Transfer'));

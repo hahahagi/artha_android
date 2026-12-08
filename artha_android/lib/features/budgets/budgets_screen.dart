@@ -1,7 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -352,7 +351,7 @@ class _EmptyBudgetCard extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: Icon(
-              Symbols.track_changes_rounded,
+              Icons.track_changes_rounded,
               size: 28,
               color: tokens.expense,
             ),
@@ -667,7 +666,7 @@ class _BreakdownSummarySection extends StatelessWidget {
             child: Column(
               children: [
                 Icon(
-                  Symbols.pie_chart_rounded,
+                  Icons.pie_chart_rounded,
                   size: 36,
                   color: tokens.textSecondary,
                 ),
@@ -909,7 +908,7 @@ class _BudgetFormSheetState extends ConsumerState<_BudgetFormSheet> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Symbols.close_rounded),
+                    icon: const Icon(Icons.close_rounded),
                     tooltip: 'Tutup',
                   ),
                 ],
@@ -982,7 +981,7 @@ class _BudgetFormSheetState extends ConsumerState<_BudgetFormSheet> {
                                   Navigator.of(context).pop();
                                 }
                               },
-                        icon: const Icon(Symbols.delete_rounded, size: 18),
+                        icon: const Icon(Icons.delete_rounded, size: 18),
                         label: const Text('Hapus'),
                       ),
                     ),
