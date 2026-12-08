@@ -154,4 +154,4 @@ Hasil build akan tersedia di `artha_android/build/app/outputs/flutter-apk/app-re
 ## Catatan Desain & Lisensi
 
 - Dokumentasi warna, tipografi, komponen, dan aturan tampilan Warm Retro (terang) serta Pine Night (gelap) tersedia di [`docs/design/DESIGN.md`](./docs/design/DESIGN.md). Berkas sumber desain antarmuka dan aset brand berada di [`artha-android-ui.figcraft`](./artha-android-ui.figcraft).
-- Repositori ini belum menyertakan berkas `LICENSE`. Tambahkan berkas lisensi di root repositori jika proyek ini nantinya akan didistribusikan ke publik.
+- Dirilis di bawah lisensi MIT. Detail lengkap tersedia di [`LICENSE`](./LICENSE).
