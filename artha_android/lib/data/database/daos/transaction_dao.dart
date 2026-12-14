@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../../core/utils/month_period.dart';
 import '../app_database.dart';
 import '../tables/categories.dart';
+import '../tables/debts.dart';
 import '../tables/transactions.dart';
 import '../tables/wallets.dart';
 
@@ -58,6 +59,7 @@ class TransactionDetail {
   final Wallet? destinationWallet;
   final Category? category;
   final Transaction? linkedAdminFee;
+  final Debt? debt;
 
   const TransactionDetail({
     required this.transaction,
@@ -65,6 +67,7 @@ class TransactionDetail {
     this.destinationWallet,
     this.category,
     this.linkedAdminFee,
+    this.debt,
   });
 
   @override
@@ -75,14 +78,21 @@ class TransactionDetail {
           wallet == other.wallet &&
           destinationWallet == other.destinationWallet &&
           category == other.category &&
-          linkedAdminFee == other.linkedAdminFee;
+          linkedAdminFee == other.linkedAdminFee &&
+          debt == other.debt;
 
   @override
-  int get hashCode =>
-      Object.hash(transaction, wallet, destinationWallet, category, linkedAdminFee);
+  int get hashCode => Object.hash(
+    transaction,
+    wallet,
+    destinationWallet,
+    category,
+    linkedAdminFee,
+    debt,
+  );
 }
 
-@DriftAccessor(tables: [Transactions, Wallets, Categories])
+@DriftAccessor(tables: [Transactions, Wallets, Categories, Debts])
 class TransactionDao extends DatabaseAccessor<AppDatabase>
     with _$TransactionDaoMixin {
   TransactionDao(super.db);
@@ -137,6 +147,11 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
       }
       if (existing.type == 'transfer') {
         throw StateError('Gunakan updateTransfer untuk mengubah transaksi transfer');
+      }
+      if (existing.debtId != null) {
+        throw StateError(
+          'Transaksi terkait utang/piutang tidak dapat diubah langsung; kelola dari menu Utang & Piutang.',
+        );
       }
       await _assertCategoryMatchesType(categoryId, type);
 
@@ -254,6 +269,16 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
 
   Future<void> deleteTransaction(int id) async {
     await transaction(() async {
+      final existing = await (select(transactions)..where((t) => t.id.equals(id)))
+          .getSingleOrNull();
+      if (existing == null) {
+        return;
+      }
+      if (existing.debtEntryKind == 'disbursement') {
+        throw StateError(
+          'Transaksi pencairan utang/piutang tidak dapat dihapus langsung. Kelola dari detail Utang & Piutang.',
+        );
+      }
       await (delete(transactions)..where((t) => t.id.equals(id))).go();
     });
   }
@@ -294,9 +319,11 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
         "(LOWER(COALESCE(t.note, '')) LIKE ? ESCAPE '\\' OR "
         "LOWER(COALESCE(c.name, '')) LIKE ? ESCAPE '\\' OR "
         "LOWER(sw.name) LIKE ? ESCAPE '\\' OR "
-        "LOWER(COALESCE(dw.name, '')) LIKE ? ESCAPE '\\')",
+        "LOWER(COALESCE(dw.name, '')) LIKE ? ESCAPE '\\' OR "
+        "LOWER(COALESCE(d.party_name, '')) LIKE ? ESCAPE '\\')",
       );
       variables.addAll([
+        Variable.withString(pattern),
         Variable.withString(pattern),
         Variable.withString(pattern),
         Variable.withString(pattern),
@@ -309,6 +336,7 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
         t.id AS tx_id, t.type AS tx_type, t.amount AS tx_amount,
         t.wallet_id AS tx_wallet_id, t.destination_wallet_id AS tx_dest_wallet_id,
         t.category_id AS tx_category_id, t.parent_transfer_id AS tx_parent_transfer_id,
+        t.debt_id AS tx_debt_id, t.debt_entry_kind AS tx_debt_entry_kind,
         t.transaction_date AS tx_transaction_date, t.note AS tx_note,
         t.created_at AS tx_created_at, t.updated_at AS tx_updated_at,
         sw.id AS sw_id, sw.name AS sw_name, sw.type AS sw_type,
@@ -325,13 +353,21 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
         fee.id AS fee_id, fee.type AS fee_type, fee.amount AS fee_amount,
         fee.wallet_id AS fee_wallet_id, fee.destination_wallet_id AS fee_dest_wallet_id,
         fee.category_id AS fee_category_id, fee.parent_transfer_id AS fee_parent_transfer_id,
+        fee.debt_id AS fee_debt_id, fee.debt_entry_kind AS fee_debt_entry_kind,
         fee.transaction_date AS fee_transaction_date, fee.note AS fee_note,
-        fee.created_at AS fee_created_at, fee.updated_at AS fee_updated_at
+        fee.created_at AS fee_created_at, fee.updated_at AS fee_updated_at,
+        d.id AS debt_id, d.direction AS debt_direction, d.party_name AS debt_party_name,
+        d.total_amount AS debt_total_amount, d.installment_count AS debt_installment_count,
+        d.due_date AS debt_due_date, d.payment_counts_as_expense AS debt_payment_counts_as_expense,
+        d.note AS debt_note, d.closed_at AS debt_closed_at,
+        d.is_archived AS debt_is_archived, d.created_at AS debt_created_at,
+        d.updated_at AS debt_updated_at
       FROM transactions t
       INNER JOIN wallets sw ON sw.id = t.wallet_id
       LEFT JOIN wallets dw ON dw.id = t.destination_wallet_id
       LEFT JOIN categories c ON c.id = t.category_id
       LEFT JOIN transactions fee ON fee.parent_transfer_id = t.id
+      LEFT JOIN debts d ON d.id = t.debt_id
       WHERE ${clauses.join(' AND ')}
       ORDER BY t.transaction_date DESC, t.id DESC
     ''';
@@ -339,7 +375,7 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
     return customSelect(
       sql,
       variables: variables,
-      readsFrom: {transactions, wallets, categories},
+      readsFrom: {transactions, wallets, categories, debts},
     ).watch().map((rows) {
       return rows.map((row) {
         final tx = _readTransaction(row, 'tx_');
@@ -353,12 +389,16 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
         final feeTx = row.readNullable<int>('fee_id') != null
             ? _readTransaction(row, 'fee_')
             : null;
+        final debt = row.readNullable<int>('debt_id') != null
+            ? _readDebt(row)
+            : null;
         return TransactionDetail(
           transaction: tx,
           wallet: wallet,
           destinationWallet: destWallet,
           category: category,
           linkedAdminFee: feeTx,
+          debt: debt,
         );
       }).toList();
     });
@@ -469,6 +509,8 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
       destinationWalletId: row.readNullable<int>('${prefix}dest_wallet_id'),
       categoryId: row.readNullable<int>('${prefix}category_id'),
       parentTransferId: row.readNullable<int>('${prefix}parent_transfer_id'),
+      debtId: row.readNullable<int>('${prefix}debt_id'),
+      debtEntryKind: row.readNullable<String>('${prefix}debt_entry_kind'),
       transactionDate: row.read<int>('${prefix}transaction_date'),
       note: row.readNullable<String>('${prefix}note'),
       createdAt: row.read<int>('${prefix}created_at'),
@@ -498,6 +540,23 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
       iconName: row.read<String>('cat_icon_name'),
       isSystem: row.read<bool>('cat_is_system'),
       isArchived: row.read<bool>('cat_is_archived'),
+    );
+  }
+
+  Debt _readDebt(QueryRow row) {
+    return Debt(
+      id: row.read<int>('debt_id'),
+      direction: row.read<String>('debt_direction'),
+      partyName: row.read<String>('debt_party_name'),
+      totalAmount: row.read<int>('debt_total_amount'),
+      installmentCount: row.readNullable<int>('debt_installment_count'),
+      dueDate: row.readNullable<int>('debt_due_date'),
+      paymentCountsAsExpense: row.read<bool>('debt_payment_counts_as_expense'),
+      note: row.readNullable<String>('debt_note'),
+      closedAt: row.readNullable<int>('debt_closed_at'),
+      isArchived: row.read<bool>('debt_is_archived'),
+      createdAt: row.read<int>('debt_created_at'),
+      updatedAt: row.read<int>('debt_updated_at'),
     );
   }
 }

@@ -37,8 +37,8 @@ class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
              w.initial_balance + COALESCE(
                SUM(
                  CASE
-                   WHEN t.wallet_id = w.id AND t.type = 'income' THEN t.amount
-                   WHEN t.wallet_id = w.id AND t.type IN ('expense', 'transfer') THEN -t.amount
+                   WHEN t.wallet_id = w.id AND t.type IN ('income', 'debt_in') THEN t.amount
+                   WHEN t.wallet_id = w.id AND t.type IN ('expense', 'transfer', 'debt_out') THEN -t.amount
                    WHEN t.destination_wallet_id = w.id AND t.type = 'transfer' THEN t.amount
                    ELSE 0
                  END

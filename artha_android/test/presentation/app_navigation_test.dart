@@ -85,6 +85,7 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Versi Aplikasi'), findsOneWidget);
+      expect(find.text('v1.1.0 • DB v2'), findsOneWidget);
       expect(find.byType(ArthaBrandMark), findsOneWidget);
 
       await tester.tap(find.text('Budget').last);

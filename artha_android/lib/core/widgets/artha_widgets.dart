@@ -259,6 +259,7 @@ class ArthaTxRow extends StatelessWidget {
     final tx = detail.transaction;
     final isTransfer = tx.type == 'transfer';
     final isIncome = tx.type == 'income';
+    final isDebtTx = tx.type == 'debt_in' || tx.type == 'debt_out';
 
     final Color accentColor;
     final Color containerColor;
@@ -266,6 +267,7 @@ class ArthaTxRow extends StatelessWidget {
     final String titleText;
     final String subtitleText;
     final String amountText;
+    String? badgeLabel;
 
     if (isTransfer) {
       accentColor = tokens.transfer;
@@ -275,6 +277,28 @@ class ArthaTxRow extends StatelessWidget {
       titleText = '${detail.wallet.name} -> $destName';
       subtitleText = tx.note?.isNotEmpty == true ? tx.note! : 'Transfer saldo';
       amountText = formatRupiah(tx.amount);
+    } else if (isDebtTx) {
+      final isDebtIn = tx.type == 'debt_in';
+      accentColor = tokens.transfer;
+      containerColor = tokens.transferContainer;
+      iconData = isDebtIn
+          ? Icons.south_west_rounded
+          : Icons.north_east_rounded;
+      badgeLabel = detail.debt?.direction == 'receivable'
+          ? 'Piutang'
+          : (detail.debt?.direction == 'payable'
+                ? 'Utang'
+                : (isDebtIn ? 'Utang' : 'Piutang'));
+      titleText = detail.debt?.partyName ?? badgeLabel;
+      final kindLabel = tx.debtEntryKind == 'disbursement'
+          ? 'Pencairan'
+          : 'Pembayaran';
+      subtitleText = tx.note?.isNotEmpty == true
+          ? '${detail.wallet.name} • $kindLabel • ${tx.note}'
+          : '${detail.wallet.name} • $kindLabel';
+      amountText = isDebtIn
+          ? formatRupiah(tx.amount, forcePlusSign: true)
+          : formatRupiah(-tx.amount);
     } else if (isIncome) {
       accentColor = tokens.income;
       containerColor = tokens.incomeContainer;
@@ -289,9 +313,9 @@ class ArthaTxRow extends StatelessWidget {
       containerColor = tokens.expenseContainer;
       iconData = resolveArthaIcon(detail.category?.iconName ?? 'restaurant');
       titleText = detail.category?.name ?? 'Pengeluaran';
-      subtitleText = tx.note?.isNotEmpty == true
-          ? '${detail.wallet.name} • ${tx.note}'
-          : detail.wallet.name;
+      final partyPart = detail.debt != null ? ' • ${detail.debt!.partyName}' : '';
+      final notePart = tx.note?.isNotEmpty == true ? ' • ${tx.note}' : '';
+      subtitleText = '${detail.wallet.name}$partyPart$notePart';
       amountText = formatRupiah(-tx.amount);
     }
 
@@ -322,14 +346,50 @@ class ArthaTxRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      titleText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+                    if (badgeLabel == null)
+                      Text(
+                        titleText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      )
+                    else
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            titleText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: containerColor,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              badgeLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.labelSmall?.copyWith(
+                                color: accentColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
                     const SizedBox(height: 2),
                     Text(
                       subtitleText,

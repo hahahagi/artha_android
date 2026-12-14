@@ -967,6 +967,733 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
   }
 }
 
+class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DebtsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _directionMeta = const VerificationMeta(
+    'direction',
+  );
+  @override
+  late final GeneratedColumn<String> direction = GeneratedColumn<String>(
+    'direction',
+    aliasedName,
+    false,
+    check: () => direction.isIn(const ['payable', 'receivable']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _partyNameMeta = const VerificationMeta(
+    'partyName',
+  );
+  @override
+  late final GeneratedColumn<String> partyName = GeneratedColumn<String>(
+    'party_name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(minTextLength: 1),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _totalAmountMeta = const VerificationMeta(
+    'totalAmount',
+  );
+  @override
+  late final GeneratedColumn<int> totalAmount = GeneratedColumn<int>(
+    'total_amount',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(totalAmount).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _installmentCountMeta = const VerificationMeta(
+    'installmentCount',
+  );
+  @override
+  late final GeneratedColumn<int> installmentCount = GeneratedColumn<int>(
+    'installment_count',
+    aliasedName,
+    true,
+    check: () =>
+        installmentCount.isNull() |
+        ComparableExpr(installmentCount).isBiggerOrEqualValue(1),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dueDateMeta = const VerificationMeta(
+    'dueDate',
+  );
+  @override
+  late final GeneratedColumn<int> dueDate = GeneratedColumn<int>(
+    'due_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paymentCountsAsExpenseMeta =
+      const VerificationMeta('paymentCountsAsExpense');
+  @override
+  late final GeneratedColumn<bool> paymentCountsAsExpense =
+      GeneratedColumn<bool>(
+        'payment_counts_as_expense',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("payment_counts_as_expense" IN (0, 1))',
+        ),
+        defaultValue: const Constant(false),
+      );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _closedAtMeta = const VerificationMeta(
+    'closedAt',
+  );
+  @override
+  late final GeneratedColumn<int> closedAt = GeneratedColumn<int>(
+    'closed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isArchivedMeta = const VerificationMeta(
+    'isArchived',
+  );
+  @override
+  late final GeneratedColumn<bool> isArchived = GeneratedColumn<bool>(
+    'is_archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    direction,
+    partyName,
+    totalAmount,
+    installmentCount,
+    dueDate,
+    paymentCountsAsExpense,
+    note,
+    closedAt,
+    isArchived,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'debts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Debt> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('direction')) {
+      context.handle(
+        _directionMeta,
+        direction.isAcceptableOrUnknown(data['direction']!, _directionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_directionMeta);
+    }
+    if (data.containsKey('party_name')) {
+      context.handle(
+        _partyNameMeta,
+        partyName.isAcceptableOrUnknown(data['party_name']!, _partyNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_partyNameMeta);
+    }
+    if (data.containsKey('total_amount')) {
+      context.handle(
+        _totalAmountMeta,
+        totalAmount.isAcceptableOrUnknown(
+          data['total_amount']!,
+          _totalAmountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_totalAmountMeta);
+    }
+    if (data.containsKey('installment_count')) {
+      context.handle(
+        _installmentCountMeta,
+        installmentCount.isAcceptableOrUnknown(
+          data['installment_count']!,
+          _installmentCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('due_date')) {
+      context.handle(
+        _dueDateMeta,
+        dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta),
+      );
+    }
+    if (data.containsKey('payment_counts_as_expense')) {
+      context.handle(
+        _paymentCountsAsExpenseMeta,
+        paymentCountsAsExpense.isAcceptableOrUnknown(
+          data['payment_counts_as_expense']!,
+          _paymentCountsAsExpenseMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('closed_at')) {
+      context.handle(
+        _closedAtMeta,
+        closedAt.isAcceptableOrUnknown(data['closed_at']!, _closedAtMeta),
+      );
+    }
+    if (data.containsKey('is_archived')) {
+      context.handle(
+        _isArchivedMeta,
+        isArchived.isAcceptableOrUnknown(data['is_archived']!, _isArchivedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Debt map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Debt(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      direction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}direction'],
+      )!,
+      partyName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}party_name'],
+      )!,
+      totalAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_amount'],
+      )!,
+      installmentCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}installment_count'],
+      ),
+      dueDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_date'],
+      ),
+      paymentCountsAsExpense: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}payment_counts_as_expense'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      closedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}closed_at'],
+      ),
+      isArchived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_archived'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DebtsTable createAlias(String alias) {
+    return $DebtsTable(attachedDatabase, alias);
+  }
+}
+
+class Debt extends DataClass implements Insertable<Debt> {
+  final int id;
+  final String direction;
+  final String partyName;
+  final int totalAmount;
+  final int? installmentCount;
+  final int? dueDate;
+  final bool paymentCountsAsExpense;
+  final String? note;
+  final int? closedAt;
+  final bool isArchived;
+  final int createdAt;
+  final int updatedAt;
+  const Debt({
+    required this.id,
+    required this.direction,
+    required this.partyName,
+    required this.totalAmount,
+    this.installmentCount,
+    this.dueDate,
+    required this.paymentCountsAsExpense,
+    this.note,
+    this.closedAt,
+    required this.isArchived,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['direction'] = Variable<String>(direction);
+    map['party_name'] = Variable<String>(partyName);
+    map['total_amount'] = Variable<int>(totalAmount);
+    if (!nullToAbsent || installmentCount != null) {
+      map['installment_count'] = Variable<int>(installmentCount);
+    }
+    if (!nullToAbsent || dueDate != null) {
+      map['due_date'] = Variable<int>(dueDate);
+    }
+    map['payment_counts_as_expense'] = Variable<bool>(paymentCountsAsExpense);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || closedAt != null) {
+      map['closed_at'] = Variable<int>(closedAt);
+    }
+    map['is_archived'] = Variable<bool>(isArchived);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  DebtsCompanion toCompanion(bool nullToAbsent) {
+    return DebtsCompanion(
+      id: Value(id),
+      direction: Value(direction),
+      partyName: Value(partyName),
+      totalAmount: Value(totalAmount),
+      installmentCount: installmentCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(installmentCount),
+      dueDate: dueDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDate),
+      paymentCountsAsExpense: Value(paymentCountsAsExpense),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      closedAt: closedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closedAt),
+      isArchived: Value(isArchived),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory Debt.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Debt(
+      id: serializer.fromJson<int>(json['id']),
+      direction: serializer.fromJson<String>(json['direction']),
+      partyName: serializer.fromJson<String>(json['partyName']),
+      totalAmount: serializer.fromJson<int>(json['totalAmount']),
+      installmentCount: serializer.fromJson<int?>(json['installmentCount']),
+      dueDate: serializer.fromJson<int?>(json['dueDate']),
+      paymentCountsAsExpense: serializer.fromJson<bool>(
+        json['paymentCountsAsExpense'],
+      ),
+      note: serializer.fromJson<String?>(json['note']),
+      closedAt: serializer.fromJson<int?>(json['closedAt']),
+      isArchived: serializer.fromJson<bool>(json['isArchived']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'direction': serializer.toJson<String>(direction),
+      'partyName': serializer.toJson<String>(partyName),
+      'totalAmount': serializer.toJson<int>(totalAmount),
+      'installmentCount': serializer.toJson<int?>(installmentCount),
+      'dueDate': serializer.toJson<int?>(dueDate),
+      'paymentCountsAsExpense': serializer.toJson<bool>(paymentCountsAsExpense),
+      'note': serializer.toJson<String?>(note),
+      'closedAt': serializer.toJson<int?>(closedAt),
+      'isArchived': serializer.toJson<bool>(isArchived),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  Debt copyWith({
+    int? id,
+    String? direction,
+    String? partyName,
+    int? totalAmount,
+    Value<int?> installmentCount = const Value.absent(),
+    Value<int?> dueDate = const Value.absent(),
+    bool? paymentCountsAsExpense,
+    Value<String?> note = const Value.absent(),
+    Value<int?> closedAt = const Value.absent(),
+    bool? isArchived,
+    int? createdAt,
+    int? updatedAt,
+  }) => Debt(
+    id: id ?? this.id,
+    direction: direction ?? this.direction,
+    partyName: partyName ?? this.partyName,
+    totalAmount: totalAmount ?? this.totalAmount,
+    installmentCount: installmentCount.present
+        ? installmentCount.value
+        : this.installmentCount,
+    dueDate: dueDate.present ? dueDate.value : this.dueDate,
+    paymentCountsAsExpense:
+        paymentCountsAsExpense ?? this.paymentCountsAsExpense,
+    note: note.present ? note.value : this.note,
+    closedAt: closedAt.present ? closedAt.value : this.closedAt,
+    isArchived: isArchived ?? this.isArchived,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  Debt copyWithCompanion(DebtsCompanion data) {
+    return Debt(
+      id: data.id.present ? data.id.value : this.id,
+      direction: data.direction.present ? data.direction.value : this.direction,
+      partyName: data.partyName.present ? data.partyName.value : this.partyName,
+      totalAmount: data.totalAmount.present
+          ? data.totalAmount.value
+          : this.totalAmount,
+      installmentCount: data.installmentCount.present
+          ? data.installmentCount.value
+          : this.installmentCount,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+      paymentCountsAsExpense: data.paymentCountsAsExpense.present
+          ? data.paymentCountsAsExpense.value
+          : this.paymentCountsAsExpense,
+      note: data.note.present ? data.note.value : this.note,
+      closedAt: data.closedAt.present ? data.closedAt.value : this.closedAt,
+      isArchived: data.isArchived.present
+          ? data.isArchived.value
+          : this.isArchived,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Debt(')
+          ..write('id: $id, ')
+          ..write('direction: $direction, ')
+          ..write('partyName: $partyName, ')
+          ..write('totalAmount: $totalAmount, ')
+          ..write('installmentCount: $installmentCount, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('paymentCountsAsExpense: $paymentCountsAsExpense, ')
+          ..write('note: $note, ')
+          ..write('closedAt: $closedAt, ')
+          ..write('isArchived: $isArchived, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    direction,
+    partyName,
+    totalAmount,
+    installmentCount,
+    dueDate,
+    paymentCountsAsExpense,
+    note,
+    closedAt,
+    isArchived,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Debt &&
+          other.id == this.id &&
+          other.direction == this.direction &&
+          other.partyName == this.partyName &&
+          other.totalAmount == this.totalAmount &&
+          other.installmentCount == this.installmentCount &&
+          other.dueDate == this.dueDate &&
+          other.paymentCountsAsExpense == this.paymentCountsAsExpense &&
+          other.note == this.note &&
+          other.closedAt == this.closedAt &&
+          other.isArchived == this.isArchived &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class DebtsCompanion extends UpdateCompanion<Debt> {
+  final Value<int> id;
+  final Value<String> direction;
+  final Value<String> partyName;
+  final Value<int> totalAmount;
+  final Value<int?> installmentCount;
+  final Value<int?> dueDate;
+  final Value<bool> paymentCountsAsExpense;
+  final Value<String?> note;
+  final Value<int?> closedAt;
+  final Value<bool> isArchived;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  const DebtsCompanion({
+    this.id = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.partyName = const Value.absent(),
+    this.totalAmount = const Value.absent(),
+    this.installmentCount = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.paymentCountsAsExpense = const Value.absent(),
+    this.note = const Value.absent(),
+    this.closedAt = const Value.absent(),
+    this.isArchived = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  DebtsCompanion.insert({
+    this.id = const Value.absent(),
+    required String direction,
+    required String partyName,
+    required int totalAmount,
+    this.installmentCount = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.paymentCountsAsExpense = const Value.absent(),
+    this.note = const Value.absent(),
+    this.closedAt = const Value.absent(),
+    this.isArchived = const Value.absent(),
+    required int createdAt,
+    required int updatedAt,
+  }) : direction = Value(direction),
+       partyName = Value(partyName),
+       totalAmount = Value(totalAmount),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<Debt> custom({
+    Expression<int>? id,
+    Expression<String>? direction,
+    Expression<String>? partyName,
+    Expression<int>? totalAmount,
+    Expression<int>? installmentCount,
+    Expression<int>? dueDate,
+    Expression<bool>? paymentCountsAsExpense,
+    Expression<String>? note,
+    Expression<int>? closedAt,
+    Expression<bool>? isArchived,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (direction != null) 'direction': direction,
+      if (partyName != null) 'party_name': partyName,
+      if (totalAmount != null) 'total_amount': totalAmount,
+      if (installmentCount != null) 'installment_count': installmentCount,
+      if (dueDate != null) 'due_date': dueDate,
+      if (paymentCountsAsExpense != null)
+        'payment_counts_as_expense': paymentCountsAsExpense,
+      if (note != null) 'note': note,
+      if (closedAt != null) 'closed_at': closedAt,
+      if (isArchived != null) 'is_archived': isArchived,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  DebtsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? direction,
+    Value<String>? partyName,
+    Value<int>? totalAmount,
+    Value<int?>? installmentCount,
+    Value<int?>? dueDate,
+    Value<bool>? paymentCountsAsExpense,
+    Value<String?>? note,
+    Value<int?>? closedAt,
+    Value<bool>? isArchived,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+  }) {
+    return DebtsCompanion(
+      id: id ?? this.id,
+      direction: direction ?? this.direction,
+      partyName: partyName ?? this.partyName,
+      totalAmount: totalAmount ?? this.totalAmount,
+      installmentCount: installmentCount ?? this.installmentCount,
+      dueDate: dueDate ?? this.dueDate,
+      paymentCountsAsExpense:
+          paymentCountsAsExpense ?? this.paymentCountsAsExpense,
+      note: note ?? this.note,
+      closedAt: closedAt ?? this.closedAt,
+      isArchived: isArchived ?? this.isArchived,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (direction.present) {
+      map['direction'] = Variable<String>(direction.value);
+    }
+    if (partyName.present) {
+      map['party_name'] = Variable<String>(partyName.value);
+    }
+    if (totalAmount.present) {
+      map['total_amount'] = Variable<int>(totalAmount.value);
+    }
+    if (installmentCount.present) {
+      map['installment_count'] = Variable<int>(installmentCount.value);
+    }
+    if (dueDate.present) {
+      map['due_date'] = Variable<int>(dueDate.value);
+    }
+    if (paymentCountsAsExpense.present) {
+      map['payment_counts_as_expense'] = Variable<bool>(
+        paymentCountsAsExpense.value,
+      );
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (closedAt.present) {
+      map['closed_at'] = Variable<int>(closedAt.value);
+    }
+    if (isArchived.present) {
+      map['is_archived'] = Variable<bool>(isArchived.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DebtsCompanion(')
+          ..write('id: $id, ')
+          ..write('direction: $direction, ')
+          ..write('partyName: $partyName, ')
+          ..write('totalAmount: $totalAmount, ')
+          ..write('installmentCount: $installmentCount, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('paymentCountsAsExpense: $paymentCountsAsExpense, ')
+          ..write('note: $note, ')
+          ..write('closedAt: $closedAt, ')
+          ..write('isArchived: $isArchived, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $TransactionsTable extends Transactions
     with TableInfo<$TransactionsTable, Transaction> {
   @override
@@ -992,7 +1719,13 @@ class $TransactionsTable extends Transactions
     'type',
     aliasedName,
     false,
-    check: () => type.isIn(const ['income', 'expense', 'transfer']),
+    check: () => type.isIn(const [
+      'income',
+      'expense',
+      'transfer',
+      'debt_in',
+      'debt_out',
+    ]),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
@@ -1061,6 +1794,32 @@ class $TransactionsTable extends Transactions
       'REFERENCES transactions (id) ON DELETE CASCADE',
     ),
   );
+  static const VerificationMeta _debtIdMeta = const VerificationMeta('debtId');
+  @override
+  late final GeneratedColumn<int> debtId = GeneratedColumn<int>(
+    'debt_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES debts (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _debtEntryKindMeta = const VerificationMeta(
+    'debtEntryKind',
+  );
+  @override
+  late final GeneratedColumn<String> debtEntryKind = GeneratedColumn<String>(
+    'debt_entry_kind',
+    aliasedName,
+    true,
+    check: () =>
+        debtEntryKind.isNull() |
+        debtEntryKind.isIn(const ['disbursement', 'payment']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _transactionDateMeta = const VerificationMeta(
     'transactionDate',
   );
@@ -1112,6 +1871,8 @@ class $TransactionsTable extends Transactions
     destinationWalletId,
     categoryId,
     parentTransferId,
+    debtId,
+    debtEntryKind,
     transactionDate,
     note,
     createdAt,
@@ -1177,6 +1938,21 @@ class $TransactionsTable extends Transactions
         parentTransferId.isAcceptableOrUnknown(
           data['parent_transfer_id']!,
           _parentTransferIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('debt_id')) {
+      context.handle(
+        _debtIdMeta,
+        debtId.isAcceptableOrUnknown(data['debt_id']!, _debtIdMeta),
+      );
+    }
+    if (data.containsKey('debt_entry_kind')) {
+      context.handle(
+        _debtEntryKindMeta,
+        debtEntryKind.isAcceptableOrUnknown(
+          data['debt_entry_kind']!,
+          _debtEntryKindMeta,
         ),
       );
     }
@@ -1250,6 +2026,14 @@ class $TransactionsTable extends Transactions
         DriftSqlType.int,
         data['${effectivePrefix}parent_transfer_id'],
       ),
+      debtId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}debt_id'],
+      ),
+      debtEntryKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}debt_entry_kind'],
+      ),
       transactionDate: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}transaction_date'],
@@ -1283,6 +2067,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   final int? destinationWalletId;
   final int? categoryId;
   final int? parentTransferId;
+  final int? debtId;
+  final String? debtEntryKind;
   final int transactionDate;
   final String? note;
   final int createdAt;
@@ -1295,6 +2081,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     this.destinationWalletId,
     this.categoryId,
     this.parentTransferId,
+    this.debtId,
+    this.debtEntryKind,
     required this.transactionDate,
     this.note,
     required this.createdAt,
@@ -1315,6 +2103,12 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     }
     if (!nullToAbsent || parentTransferId != null) {
       map['parent_transfer_id'] = Variable<int>(parentTransferId);
+    }
+    if (!nullToAbsent || debtId != null) {
+      map['debt_id'] = Variable<int>(debtId);
+    }
+    if (!nullToAbsent || debtEntryKind != null) {
+      map['debt_entry_kind'] = Variable<String>(debtEntryKind);
     }
     map['transaction_date'] = Variable<int>(transactionDate);
     if (!nullToAbsent || note != null) {
@@ -1340,6 +2134,12 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       parentTransferId: parentTransferId == null && nullToAbsent
           ? const Value.absent()
           : Value(parentTransferId),
+      debtId: debtId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(debtId),
+      debtEntryKind: debtEntryKind == null && nullToAbsent
+          ? const Value.absent()
+          : Value(debtEntryKind),
       transactionDate: Value(transactionDate),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       createdAt: Value(createdAt),
@@ -1362,6 +2162,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       ),
       categoryId: serializer.fromJson<int?>(json['categoryId']),
       parentTransferId: serializer.fromJson<int?>(json['parentTransferId']),
+      debtId: serializer.fromJson<int?>(json['debtId']),
+      debtEntryKind: serializer.fromJson<String?>(json['debtEntryKind']),
       transactionDate: serializer.fromJson<int>(json['transactionDate']),
       note: serializer.fromJson<String?>(json['note']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
@@ -1379,6 +2181,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'destinationWalletId': serializer.toJson<int?>(destinationWalletId),
       'categoryId': serializer.toJson<int?>(categoryId),
       'parentTransferId': serializer.toJson<int?>(parentTransferId),
+      'debtId': serializer.toJson<int?>(debtId),
+      'debtEntryKind': serializer.toJson<String?>(debtEntryKind),
       'transactionDate': serializer.toJson<int>(transactionDate),
       'note': serializer.toJson<String?>(note),
       'createdAt': serializer.toJson<int>(createdAt),
@@ -1394,6 +2198,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     Value<int?> destinationWalletId = const Value.absent(),
     Value<int?> categoryId = const Value.absent(),
     Value<int?> parentTransferId = const Value.absent(),
+    Value<int?> debtId = const Value.absent(),
+    Value<String?> debtEntryKind = const Value.absent(),
     int? transactionDate,
     Value<String?> note = const Value.absent(),
     int? createdAt,
@@ -1410,6 +2216,10 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     parentTransferId: parentTransferId.present
         ? parentTransferId.value
         : this.parentTransferId,
+    debtId: debtId.present ? debtId.value : this.debtId,
+    debtEntryKind: debtEntryKind.present
+        ? debtEntryKind.value
+        : this.debtEntryKind,
     transactionDate: transactionDate ?? this.transactionDate,
     note: note.present ? note.value : this.note,
     createdAt: createdAt ?? this.createdAt,
@@ -1430,6 +2240,10 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       parentTransferId: data.parentTransferId.present
           ? data.parentTransferId.value
           : this.parentTransferId,
+      debtId: data.debtId.present ? data.debtId.value : this.debtId,
+      debtEntryKind: data.debtEntryKind.present
+          ? data.debtEntryKind.value
+          : this.debtEntryKind,
       transactionDate: data.transactionDate.present
           ? data.transactionDate.value
           : this.transactionDate,
@@ -1449,6 +2263,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('destinationWalletId: $destinationWalletId, ')
           ..write('categoryId: $categoryId, ')
           ..write('parentTransferId: $parentTransferId, ')
+          ..write('debtId: $debtId, ')
+          ..write('debtEntryKind: $debtEntryKind, ')
           ..write('transactionDate: $transactionDate, ')
           ..write('note: $note, ')
           ..write('createdAt: $createdAt, ')
@@ -1466,6 +2282,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     destinationWalletId,
     categoryId,
     parentTransferId,
+    debtId,
+    debtEntryKind,
     transactionDate,
     note,
     createdAt,
@@ -1482,6 +2300,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.destinationWalletId == this.destinationWalletId &&
           other.categoryId == this.categoryId &&
           other.parentTransferId == this.parentTransferId &&
+          other.debtId == this.debtId &&
+          other.debtEntryKind == this.debtEntryKind &&
           other.transactionDate == this.transactionDate &&
           other.note == this.note &&
           other.createdAt == this.createdAt &&
@@ -1496,6 +2316,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<int?> destinationWalletId;
   final Value<int?> categoryId;
   final Value<int?> parentTransferId;
+  final Value<int?> debtId;
+  final Value<String?> debtEntryKind;
   final Value<int> transactionDate;
   final Value<String?> note;
   final Value<int> createdAt;
@@ -1508,6 +2330,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.destinationWalletId = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.parentTransferId = const Value.absent(),
+    this.debtId = const Value.absent(),
+    this.debtEntryKind = const Value.absent(),
     this.transactionDate = const Value.absent(),
     this.note = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -1521,6 +2345,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.destinationWalletId = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.parentTransferId = const Value.absent(),
+    this.debtId = const Value.absent(),
+    this.debtEntryKind = const Value.absent(),
     required int transactionDate,
     this.note = const Value.absent(),
     required int createdAt,
@@ -1539,6 +2365,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<int>? destinationWalletId,
     Expression<int>? categoryId,
     Expression<int>? parentTransferId,
+    Expression<int>? debtId,
+    Expression<String>? debtEntryKind,
     Expression<int>? transactionDate,
     Expression<String>? note,
     Expression<int>? createdAt,
@@ -1553,6 +2381,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
         'destination_wallet_id': destinationWalletId,
       if (categoryId != null) 'category_id': categoryId,
       if (parentTransferId != null) 'parent_transfer_id': parentTransferId,
+      if (debtId != null) 'debt_id': debtId,
+      if (debtEntryKind != null) 'debt_entry_kind': debtEntryKind,
       if (transactionDate != null) 'transaction_date': transactionDate,
       if (note != null) 'note': note,
       if (createdAt != null) 'created_at': createdAt,
@@ -1568,6 +2398,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Value<int?>? destinationWalletId,
     Value<int?>? categoryId,
     Value<int?>? parentTransferId,
+    Value<int?>? debtId,
+    Value<String?>? debtEntryKind,
     Value<int>? transactionDate,
     Value<String?>? note,
     Value<int>? createdAt,
@@ -1581,6 +2413,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       destinationWalletId: destinationWalletId ?? this.destinationWalletId,
       categoryId: categoryId ?? this.categoryId,
       parentTransferId: parentTransferId ?? this.parentTransferId,
+      debtId: debtId ?? this.debtId,
+      debtEntryKind: debtEntryKind ?? this.debtEntryKind,
       transactionDate: transactionDate ?? this.transactionDate,
       note: note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
@@ -1612,6 +2446,12 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     if (parentTransferId.present) {
       map['parent_transfer_id'] = Variable<int>(parentTransferId.value);
     }
+    if (debtId.present) {
+      map['debt_id'] = Variable<int>(debtId.value);
+    }
+    if (debtEntryKind.present) {
+      map['debt_entry_kind'] = Variable<String>(debtEntryKind.value);
+    }
     if (transactionDate.present) {
       map['transaction_date'] = Variable<int>(transactionDate.value);
     }
@@ -1637,6 +2477,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('destinationWalletId: $destinationWalletId, ')
           ..write('categoryId: $categoryId, ')
           ..write('parentTransferId: $parentTransferId, ')
+          ..write('debtId: $debtId, ')
+          ..write('debtEntryKind: $debtEntryKind, ')
           ..write('transactionDate: $transactionDate, ')
           ..write('note: $note, ')
           ..write('createdAt: $createdAt, ')
@@ -2076,6 +2918,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $WalletsTable wallets = $WalletsTable(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
+  late final $DebtsTable debts = $DebtsTable(this);
   late final $TransactionsTable transactions = $TransactionsTable(this);
   late final $BudgetsTable budgets = $BudgetsTable(this);
   late final Index idxTxDateType = Index(
@@ -2098,6 +2941,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_tx_parent_transfer',
     'CREATE INDEX idx_tx_parent_transfer ON transactions (parent_transfer_id)',
   );
+  late final Index idxTxDebt = Index(
+    'idx_tx_debt',
+    'CREATE INDEX idx_tx_debt ON transactions (debt_id, debt_entry_kind)',
+  );
+  late final Index idxDebtsActive = Index(
+    'idx_debts_active',
+    'CREATE INDEX idx_debts_active ON debts (is_archived, closed_at, direction)',
+  );
   late final WalletDao walletDao = WalletDao(this as AppDatabase);
   late final CategoryDao categoryDao = CategoryDao(this as AppDatabase);
   late final TransactionDao transactionDao = TransactionDao(
@@ -2106,6 +2957,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final BudgetReportDao budgetReportDao = BudgetReportDao(
     this as AppDatabase,
   );
+  late final DebtDao debtDao = DebtDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2113,6 +2965,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     wallets,
     categories,
+    debts,
     transactions,
     budgets,
     idxTxDateType,
@@ -2120,6 +2973,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxTxDestWallet,
     idxTxCategoryDate,
     idxTxParentTransfer,
+    idxTxDebt,
+    idxDebtsActive,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3029,6 +3884,434 @@ typedef $$CategoriesTableProcessedTableManager =
       Category,
       PrefetchHooks Function({bool transactionsRefs, bool budgetsRefs})
     >;
+typedef $$DebtsTableCreateCompanionBuilder =
+    DebtsCompanion Function({
+      Value<int> id,
+      required String direction,
+      required String partyName,
+      required int totalAmount,
+      Value<int?> installmentCount,
+      Value<int?> dueDate,
+      Value<bool> paymentCountsAsExpense,
+      Value<String?> note,
+      Value<int?> closedAt,
+      Value<bool> isArchived,
+      required int createdAt,
+      required int updatedAt,
+    });
+typedef $$DebtsTableUpdateCompanionBuilder =
+    DebtsCompanion Function({
+      Value<int> id,
+      Value<String> direction,
+      Value<String> partyName,
+      Value<int> totalAmount,
+      Value<int?> installmentCount,
+      Value<int?> dueDate,
+      Value<bool> paymentCountsAsExpense,
+      Value<String?> note,
+      Value<int?> closedAt,
+      Value<bool> isArchived,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+    });
+
+final class $$DebtsTableReferences
+    extends BaseReferences<_$AppDatabase, $DebtsTable, Debt> {
+  $$DebtsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$TransactionsTable, List<Transaction>>
+  _transactionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.transactions,
+    aliasName: $_aliasNameGenerator(db.debts.id, db.transactions.debtId),
+  );
+
+  $$TransactionsTableProcessedTableManager get transactionsRefs {
+    final manager = $$TransactionsTableTableManager(
+      $_db,
+      $_db.transactions,
+    ).filter((f) => f.debtId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_transactionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$DebtsTableFilterComposer extends Composer<_$AppDatabase, $DebtsTable> {
+  $$DebtsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get partyName => $composableBuilder(
+    column: $table.partyName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalAmount => $composableBuilder(
+    column: $table.totalAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get installmentCount => $composableBuilder(
+    column: $table.installmentCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get paymentCountsAsExpense => $composableBuilder(
+    column: $table.paymentCountsAsExpense,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get closedAt => $composableBuilder(
+    column: $table.closedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> transactionsRefs(
+    Expression<bool> Function($$TransactionsTableFilterComposer f) f,
+  ) {
+    final $$TransactionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.debtId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableFilterComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$DebtsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DebtsTable> {
+  $$DebtsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get partyName => $composableBuilder(
+    column: $table.partyName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalAmount => $composableBuilder(
+    column: $table.totalAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get installmentCount => $composableBuilder(
+    column: $table.installmentCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get paymentCountsAsExpense => $composableBuilder(
+    column: $table.paymentCountsAsExpense,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get closedAt => $composableBuilder(
+    column: $table.closedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DebtsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DebtsTable> {
+  $$DebtsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
+
+  GeneratedColumn<String> get partyName =>
+      $composableBuilder(column: $table.partyName, builder: (column) => column);
+
+  GeneratedColumn<int> get totalAmount => $composableBuilder(
+    column: $table.totalAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get installmentCount => $composableBuilder(
+    column: $table.installmentCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get dueDate =>
+      $composableBuilder(column: $table.dueDate, builder: (column) => column);
+
+  GeneratedColumn<bool> get paymentCountsAsExpense => $composableBuilder(
+    column: $table.paymentCountsAsExpense,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get closedAt =>
+      $composableBuilder(column: $table.closedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> transactionsRefs<T extends Object>(
+    Expression<T> Function($$TransactionsTableAnnotationComposer a) f,
+  ) {
+    final $$TransactionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.debtId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$DebtsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DebtsTable,
+          Debt,
+          $$DebtsTableFilterComposer,
+          $$DebtsTableOrderingComposer,
+          $$DebtsTableAnnotationComposer,
+          $$DebtsTableCreateCompanionBuilder,
+          $$DebtsTableUpdateCompanionBuilder,
+          (Debt, $$DebtsTableReferences),
+          Debt,
+          PrefetchHooks Function({bool transactionsRefs})
+        > {
+  $$DebtsTableTableManager(_$AppDatabase db, $DebtsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DebtsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DebtsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DebtsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> direction = const Value.absent(),
+                Value<String> partyName = const Value.absent(),
+                Value<int> totalAmount = const Value.absent(),
+                Value<int?> installmentCount = const Value.absent(),
+                Value<int?> dueDate = const Value.absent(),
+                Value<bool> paymentCountsAsExpense = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int?> closedAt = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+              }) => DebtsCompanion(
+                id: id,
+                direction: direction,
+                partyName: partyName,
+                totalAmount: totalAmount,
+                installmentCount: installmentCount,
+                dueDate: dueDate,
+                paymentCountsAsExpense: paymentCountsAsExpense,
+                note: note,
+                closedAt: closedAt,
+                isArchived: isArchived,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String direction,
+                required String partyName,
+                required int totalAmount,
+                Value<int?> installmentCount = const Value.absent(),
+                Value<int?> dueDate = const Value.absent(),
+                Value<bool> paymentCountsAsExpense = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int?> closedAt = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
+                required int createdAt,
+                required int updatedAt,
+              }) => DebtsCompanion.insert(
+                id: id,
+                direction: direction,
+                partyName: partyName,
+                totalAmount: totalAmount,
+                installmentCount: installmentCount,
+                dueDate: dueDate,
+                paymentCountsAsExpense: paymentCountsAsExpense,
+                note: note,
+                closedAt: closedAt,
+                isArchived: isArchived,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) =>
+                    (e.readTable(table), $$DebtsTableReferences(db, table, e)),
+              )
+              .toList(),
+          prefetchHooksCallback: ({transactionsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (transactionsRefs) db.transactions],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (transactionsRefs)
+                    await $_getPrefetchedData<Debt, $DebtsTable, Transaction>(
+                      currentTable: table,
+                      referencedTable: $$DebtsTableReferences
+                          ._transactionsRefsTable(db),
+                      managerFromTypedResult: (p0) => $$DebtsTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).transactionsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.debtId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DebtsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DebtsTable,
+      Debt,
+      $$DebtsTableFilterComposer,
+      $$DebtsTableOrderingComposer,
+      $$DebtsTableAnnotationComposer,
+      $$DebtsTableCreateCompanionBuilder,
+      $$DebtsTableUpdateCompanionBuilder,
+      (Debt, $$DebtsTableReferences),
+      Debt,
+      PrefetchHooks Function({bool transactionsRefs})
+    >;
 typedef $$TransactionsTableCreateCompanionBuilder =
     TransactionsCompanion Function({
       Value<int> id,
@@ -3038,6 +4321,8 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<int?> destinationWalletId,
       Value<int?> categoryId,
       Value<int?> parentTransferId,
+      Value<int?> debtId,
+      Value<String?> debtEntryKind,
       required int transactionDate,
       Value<String?> note,
       required int createdAt,
@@ -3052,6 +4337,8 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<int?> destinationWalletId,
       Value<int?> categoryId,
       Value<int?> parentTransferId,
+      Value<int?> debtId,
+      Value<String?> debtEntryKind,
       Value<int> transactionDate,
       Value<String?> note,
       Value<int> createdAt,
@@ -3143,6 +4430,24 @@ final class $$TransactionsTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static $DebtsTable _debtIdTable(_$AppDatabase db) => db.debts.createAlias(
+    $_aliasNameGenerator(db.transactions.debtId, db.debts.id),
+  );
+
+  $$DebtsTableProcessedTableManager? get debtId {
+    final $_column = $_itemColumn<int>('debt_id');
+    if ($_column == null) return null;
+    final manager = $$DebtsTableTableManager(
+      $_db,
+      $_db.debts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_debtIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 }
 
 class $$TransactionsTableFilterComposer
@@ -3166,6 +4471,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<int> get amount => $composableBuilder(
     column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get debtEntryKind => $composableBuilder(
+    column: $table.debtEntryKind,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3280,6 +4590,29 @@ class $$TransactionsTableFilterComposer
     );
     return composer;
   }
+
+  $$DebtsTableFilterComposer get debtId {
+    final $$DebtsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.debtId,
+      referencedTable: $db.debts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DebtsTableFilterComposer(
+            $db: $db,
+            $table: $db.debts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$TransactionsTableOrderingComposer
@@ -3303,6 +4636,11 @@ class $$TransactionsTableOrderingComposer
 
   ColumnOrderings<int> get amount => $composableBuilder(
     column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get debtEntryKind => $composableBuilder(
+    column: $table.debtEntryKind,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3417,6 +4755,29 @@ class $$TransactionsTableOrderingComposer
     );
     return composer;
   }
+
+  $$DebtsTableOrderingComposer get debtId {
+    final $$DebtsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.debtId,
+      referencedTable: $db.debts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DebtsTableOrderingComposer(
+            $db: $db,
+            $table: $db.debts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$TransactionsTableAnnotationComposer
@@ -3436,6 +4797,11 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<int> get amount =>
       $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get debtEntryKind => $composableBuilder(
+    column: $table.debtEntryKind,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get transactionDate => $composableBuilder(
     column: $table.transactionDate,
@@ -3542,6 +4908,29 @@ class $$TransactionsTableAnnotationComposer
     );
     return composer;
   }
+
+  $$DebtsTableAnnotationComposer get debtId {
+    final $$DebtsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.debtId,
+      referencedTable: $db.debts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DebtsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.debts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$TransactionsTableTableManager
@@ -3562,6 +4951,7 @@ class $$TransactionsTableTableManager
             bool destinationWalletId,
             bool categoryId,
             bool parentTransferId,
+            bool debtId,
           })
         > {
   $$TransactionsTableTableManager(_$AppDatabase db, $TransactionsTable table)
@@ -3584,6 +4974,8 @@ class $$TransactionsTableTableManager
                 Value<int?> destinationWalletId = const Value.absent(),
                 Value<int?> categoryId = const Value.absent(),
                 Value<int?> parentTransferId = const Value.absent(),
+                Value<int?> debtId = const Value.absent(),
+                Value<String?> debtEntryKind = const Value.absent(),
                 Value<int> transactionDate = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
@@ -3596,6 +4988,8 @@ class $$TransactionsTableTableManager
                 destinationWalletId: destinationWalletId,
                 categoryId: categoryId,
                 parentTransferId: parentTransferId,
+                debtId: debtId,
+                debtEntryKind: debtEntryKind,
                 transactionDate: transactionDate,
                 note: note,
                 createdAt: createdAt,
@@ -3610,6 +5004,8 @@ class $$TransactionsTableTableManager
                 Value<int?> destinationWalletId = const Value.absent(),
                 Value<int?> categoryId = const Value.absent(),
                 Value<int?> parentTransferId = const Value.absent(),
+                Value<int?> debtId = const Value.absent(),
+                Value<String?> debtEntryKind = const Value.absent(),
                 required int transactionDate,
                 Value<String?> note = const Value.absent(),
                 required int createdAt,
@@ -3622,6 +5018,8 @@ class $$TransactionsTableTableManager
                 destinationWalletId: destinationWalletId,
                 categoryId: categoryId,
                 parentTransferId: parentTransferId,
+                debtId: debtId,
+                debtEntryKind: debtEntryKind,
                 transactionDate: transactionDate,
                 note: note,
                 createdAt: createdAt,
@@ -3641,6 +5039,7 @@ class $$TransactionsTableTableManager
                 destinationWalletId = false,
                 categoryId = false,
                 parentTransferId = false,
+                debtId = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -3721,6 +5120,21 @@ class $$TransactionsTableTableManager
                                   )
                                   as T;
                         }
+                        if (debtId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.debtId,
+                                    referencedTable:
+                                        $$TransactionsTableReferences
+                                            ._debtIdTable(db),
+                                    referencedColumn:
+                                        $$TransactionsTableReferences
+                                            ._debtIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
 
                         return state;
                       },
@@ -3750,6 +5164,7 @@ typedef $$TransactionsTableProcessedTableManager =
         bool destinationWalletId,
         bool categoryId,
         bool parentTransferId,
+        bool debtId,
       })
     >;
 typedef $$BudgetsTableCreateCompanionBuilder =
@@ -4096,6 +5511,8 @@ class $AppDatabaseManager {
       $$WalletsTableTableManager(_db, _db.wallets);
   $$CategoriesTableTableManager get categories =>
       $$CategoriesTableTableManager(_db, _db.categories);
+  $$DebtsTableTableManager get debts =>
+      $$DebtsTableTableManager(_db, _db.debts);
   $$TransactionsTableTableManager get transactions =>
       $$TransactionsTableTableManager(_db, _db.transactions);
   $$BudgetsTableTableManager get budgets =>

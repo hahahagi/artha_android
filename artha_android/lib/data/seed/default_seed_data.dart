@@ -2,6 +2,16 @@ import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
 
+CategoriesCompanion installmentDebtCategoryCompanion() {
+  return CategoriesCompanion.insert(
+    name: 'Cicilan & Utang',
+    type: 'expense',
+    colorHex: '#C22E4D',
+    iconName: 'receipt_long',
+    isSystem: const Value(false),
+  );
+}
+
 Future<void> seedDefaultData(AppDatabase db) async {
   final now = DateTime.now().millisecondsSinceEpoch;
 
@@ -70,6 +80,7 @@ Future<void> seedDefaultData(AppDatabase db) async {
         colorHex: '#6C7360',
         iconName: 'category',
       ),
+      installmentDebtCategoryCompanion(),
       CategoriesCompanion.insert(
         name: 'Biaya Admin',
         type: 'expense',

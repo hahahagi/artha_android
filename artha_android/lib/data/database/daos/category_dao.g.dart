@@ -6,6 +6,7 @@ part of 'category_dao.dart';
 mixin _$CategoryDaoMixin on DatabaseAccessor<AppDatabase> {
   $CategoriesTable get categories => attachedDatabase.categories;
   $WalletsTable get wallets => attachedDatabase.wallets;
+  $DebtsTable get debts => attachedDatabase.debts;
   $TransactionsTable get transactions => attachedDatabase.transactions;
   $BudgetsTable get budgets => attachedDatabase.budgets;
 }

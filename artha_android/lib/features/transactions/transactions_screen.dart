@@ -639,20 +639,29 @@ Future<void> showTransactionDetailSheet(
   final date = DateTime.fromMillisecondsSinceEpoch(tx.transactionDate);
   final isTransfer = tx.type == 'transfer';
   final isIncome = tx.type == 'income';
+  final isDebtTx = tx.type == 'debt_in' || tx.type == 'debt_out';
+  final isDebtIn = tx.type == 'debt_in';
+  final String debtLabel = detail.debt?.direction == 'receivable'
+      ? 'Piutang'
+      : (detail.debt?.direction == 'payable'
+            ? 'Utang'
+            : (isDebtIn ? 'Utang' : 'Piutang'));
 
   final String typeLabel = isTransfer
       ? 'Transfer Antar Dompet'
+      : isDebtTx
+      ? debtLabel
       : isIncome
       ? 'Pemasukan'
       : 'Pengeluaran';
 
-  final Color accentColor = isTransfer
+  final Color accentColor = (isTransfer || isDebtTx)
       ? tokens.transfer
       : isIncome
       ? tokens.income
       : tokens.expense;
 
-  final Color containerColor = isTransfer
+  final Color containerColor = (isTransfer || isDebtTx)
       ? tokens.transferContainer
       : isIncome
       ? tokens.incomeContainer
@@ -660,7 +669,7 @@ Future<void> showTransactionDetailSheet(
 
   final String formattedAmount = isTransfer
       ? formatRupiah(tx.amount)
-      : isIncome
+      : (isIncome || isDebtIn)
       ? formatRupiah(tx.amount, forcePlusSign: true)
       : formatRupiah(-tx.amount);
 
@@ -750,11 +759,25 @@ Future<void> showTransactionDetailSheet(
                           ? '${detail.wallet.name} -> ${detail.destinationWallet?.name ?? '?'}'
                           : detail.wallet.name,
                     ),
-                    if (!isTransfer) ...[
+                    if (!isTransfer && !isDebtTx) ...[
                       const SizedBox(height: 10),
                       _DetailInfoRow(
                         label: 'Kategori',
                         value: detail.category?.name ?? '-',
+                      ),
+                    ],
+                    if (detail.debt != null) ...[
+                      const SizedBox(height: 10),
+                      _DetailInfoRow(
+                        label: 'Pihak',
+                        value: detail.debt!.partyName,
+                      ),
+                      const SizedBox(height: 10),
+                      _DetailInfoRow(
+                        label: 'Jenis Catatan',
+                        value: tx.debtEntryKind == 'disbursement'
+                            ? 'Pencairan Awal'
+                            : 'Pembayaran / Cicilan',
                       ),
                     ],
                     if (detail.linkedAdminFee != null) ...[
@@ -779,24 +802,26 @@ Future<void> showTransactionDetailSheet(
               const SizedBox(height: 20),
               Row(
                 children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () async {
-                        Navigator.of(sheetCtx).pop();
-                        await showModalBottomSheet<void>(
-                          context: context,
-                          useRootNavigator: true,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (_) =>
-                              TransactionFormSheet(existing: detail),
-                        );
-                      },
-                      icon: const Icon(Icons.edit_rounded, size: 18),
-                      label: const Text('Edit'),
+                  if (tx.debtId == null) ...[
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          Navigator.of(sheetCtx).pop();
+                          await showModalBottomSheet<void>(
+                            context: context,
+                            useRootNavigator: true,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) =>
+                                TransactionFormSheet(existing: detail),
+                          );
+                        },
+                        icon: const Icon(Icons.edit_rounded, size: 18),
+                        label: const Text('Edit'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
@@ -833,12 +858,31 @@ Future<void> showTransactionDetailSheet(
                         );
 
                         if (confirmed != true) return;
-                        await ref
-                            .read(appDatabaseProvider)
-                            .transactionDao
-                            .deleteTransaction(tx.id);
-                        if (sheetCtx.mounted) {
-                          Navigator.of(sheetCtx).pop();
+                        try {
+                          await ref
+                              .read(appDatabaseProvider)
+                              .transactionDao
+                              .deleteTransaction(tx.id);
+                          if (sheetCtx.mounted) {
+                            Navigator.of(sheetCtx).pop();
+                          }
+                        } catch (e) {
+                          if (sheetCtx.mounted) {
+                            Navigator.of(sheetCtx).pop();
+                          }
+                          if (context.mounted) {
+                            final isDisbursement =
+                                tx.debtEntryKind == 'disbursement';
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  isDisbursement
+                                      ? 'Pencairan awal tidak dapat dihapus langsung. Hapus atau arsipkan catatan utang di tab Dompet > Utang.'
+                                      : 'Gagal menghapus transaksi: $e',
+                                ),
+                              ),
+                            );
+                          }
                         }
                       },
                       icon: const Icon(Icons.delete_rounded, size: 18),

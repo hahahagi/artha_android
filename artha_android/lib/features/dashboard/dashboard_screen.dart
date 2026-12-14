@@ -7,9 +7,11 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/database/daos/budget_report_dao.dart';
+import '../../data/database/daos/debt_dao.dart';
 import '../../data/database/daos/transaction_dao.dart';
 import '../../providers/budget_providers.dart';
 import '../../providers/dashboard_providers.dart';
+import '../../providers/debt_providers.dart';
 import '../../providers/transaction_providers.dart';
 import '../transactions/transactions_screen.dart';
 
@@ -25,6 +27,7 @@ class DashboardScreen extends ConsumerWidget {
     final walletsAsync = ref.watch(activeWalletsProvider);
     final summaryAsync = ref.watch(monthlySummaryProvider);
     final budgetsAsync = ref.watch(monthlyBudgetsProvider);
+    final debtSummaryAsync = ref.watch(activeDebtSummaryProvider);
     final trendAsync = ref.watch(monthlyExpenseTrendProvider);
     final recentAsync = ref.watch(recentTransactionsProvider);
 
@@ -37,6 +40,7 @@ class DashboardScreen extends ConsumerWidget {
         summaryAsync.value ??
         const MonthlyCashflowSummary(totalIncome: 0, totalExpense: 0);
     final budgets = budgetsAsync.value ?? const <BudgetStatus>[];
+    final debtSummary = debtSummaryAsync.value;
     final trend = trendAsync.value ?? const <MonthlyExpensePoint>[];
     final recent = recentAsync.value ?? const <TransactionDetail>[];
 
@@ -142,6 +146,18 @@ class DashboardScreen extends ConsumerWidget {
                 budgets: budgets,
                 onTap: () => context.go('/budgets'),
               ),
+              if (debtSummary != null && debtSummary.hasActiveDebts) ...[
+                const SizedBox(height: 12),
+                _ActiveDebtStrip(
+                  summary: debtSummary,
+                  onTap: () {
+                    ref
+                        .read(walletsSubTabProvider.notifier)
+                        .select(WalletsSubTab.debts);
+                    context.go('/wallets');
+                  },
+                ),
+              ],
               const SizedBox(height: 12),
               _TrendChartCard(
                 points: trend,
@@ -299,6 +315,77 @@ class _KpiCapsuleCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ActiveDebtStrip extends StatelessWidget {
+  final ActiveDebtSummary summary;
+  final VoidCallback onTap;
+
+  const _ActiveDebtStrip({required this.summary, required this.onTap});
+
+  String _buildLabel() {
+    final payableCount = summary.activePayableCount;
+    final receivableCount = summary.activeReceivableCount;
+    if (payableCount > 0 && receivableCount == 0) {
+      return '$payableCount Utang aktif • Sisa ${formatRupiah(summary.totalPayableRemaining)}';
+    }
+    if (receivableCount > 0 && payableCount == 0) {
+      return '$receivableCount Piutang aktif • Sisa ${formatRupiah(summary.totalReceivableRemaining)}';
+    }
+    return '$payableCount Utang • $receivableCount Piutang aktif';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.arthaColors;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Material(
+      color: tokens.subtle,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        key: const Key('dashboard_active_debt_strip'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: tokens.borderSubtle),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.handshake_outlined,
+                size: 18,
+                color: tokens.transfer,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _buildLabel(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: tokens.textPrimary,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: amountFontFeatures,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: tokens.textSecondary,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

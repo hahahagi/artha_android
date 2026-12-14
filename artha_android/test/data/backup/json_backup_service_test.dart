@@ -302,4 +302,209 @@ void main() {
       );
     },
   );
+
+  test(
+    'export dan restore v2 memulihkan debts serta transaksi debt secara utuh',
+    () async {
+      final wallets = await db.walletDao.watchActiveWalletsWithBalance().first;
+      final now = DateTime(2026, 12, 10).millisecondsSinceEpoch;
+
+      final payLaterId = await db.debtDao.createDebt(
+        direction: 'payable',
+        partyName: 'PayLater Shop',
+        totalAmount: 300000,
+        installmentCount: 3,
+        affectWalletNow: false,
+      );
+      await db.debtDao.recordDebtPayment(
+        debtId: payLaterId,
+        amount: 100000,
+        walletId: wallets[0].wallet.id,
+        transactionDate: now,
+      );
+
+      final cashLoanId = await db.debtDao.createDebt(
+        direction: 'payable',
+        partyName: 'Budi',
+        totalAmount: 200000,
+        affectWalletNow: true,
+        walletId: wallets[1].wallet.id,
+        transactionDate: now,
+      );
+      await db.debtDao.recordDebtPayment(
+        debtId: cashLoanId,
+        amount: 50000,
+        walletId: wallets[1].wallet.id,
+        transactionDate: now,
+      );
+
+      final exportedJson = await backupService.exportToJsonString();
+      final decoded = jsonDecode(exportedJson) as Map<String, dynamic>;
+      expect(decoded['backup_format_version'], 2);
+      expect(decoded['app_schema_version'], 2);
+      expect((decoded['debts'] as List).length, 2);
+
+      await db.close();
+      db = AppDatabase(NativeDatabase.memory());
+      backupService = JsonBackupService(db);
+
+      await backupService.restoreFromJsonString(exportedJson);
+
+      final restoredDebts = await db.debtDao.watchDebtsWithProgress().first;
+      expect(restoredDebts.length, 2);
+      final restoredPayLater = restoredDebts.singleWhere((d) => d.debt.id == payLaterId);
+      expect(restoredPayLater.remainingAmount, 200000);
+      expect(restoredPayLater.paidInstallments, 1);
+
+      final summary = await db.debtDao.watchActiveDebtSummary().first;
+      expect(summary.totalPayableRemaining, 350000);
+
+      // Pastikan ID debt baru tidak bertabrakan setelah restore
+      final nextDebtId = await db.debtDao.createDebt(
+        direction: 'receivable',
+        partyName: 'Andi',
+        totalAmount: 75000,
+        affectWalletNow: false,
+      );
+      expect(nextDebtId, greaterThan(cashLoanId));
+    },
+  );
+
+  test(
+    'restoreFromJsonString menerima payload v1 lama dan menolak debt_id yatim pada payload v2',
+    () async {
+      final now = DateTime(2026, 12, 7).millisecondsSinceEpoch;
+      final legacyV1Payload = jsonEncode({
+        'backup_format_version': 1,
+        'app_schema_version': 1,
+        'exported_at': '2026-12-07T00:00:00Z',
+        'wallets': [
+          {
+            'id': 1,
+            'name': 'Tunai',
+            'type': 'cash',
+            'initial_balance': 500000,
+            'color_hex': '#1F6E58',
+            'icon_name': 'payments',
+            'is_archived': false,
+            'created_at': now,
+          },
+        ],
+        'categories': [
+          {
+            'id': 1,
+            'name': 'Makan',
+            'type': 'expense',
+            'color_hex': '#EC6280',
+            'icon_name': 'restaurant',
+            'is_system': false,
+            'is_archived': false,
+          },
+          {
+            'id': 2,
+            'name': 'Biaya Admin',
+            'type': 'expense',
+            'color_hex': '#925B00',
+            'icon_name': 'receipt_long',
+            'is_system': true,
+            'is_archived': false,
+          },
+        ],
+        'budgets': [],
+        'transactions': [
+          {
+            'id': 1,
+            'type': 'expense',
+            'amount': 25000,
+            'wallet_id': 1,
+            'destination_wallet_id': null,
+            'category_id': 1,
+            'parent_transfer_id': null,
+            'transaction_date': now,
+            'note': 'Backup v1',
+            'created_at': now,
+            'updated_at': now,
+          },
+        ],
+      });
+
+      await backupService.restoreFromJsonString(legacyV1Payload);
+
+      final restoredTx = await db.select(db.transactions).getSingle();
+      expect(restoredTx.debtId, isNull);
+      expect(restoredTx.debtEntryKind, isNull);
+      expect(await db.select(db.debts).get(), isEmpty);
+
+      // Pastikan kategori Cicilan & Utang ikut tersedia pasca restore v1
+      final debtId = await db.debtDao.createDebt(
+        direction: 'payable',
+        partyName: 'Cicilan Baru',
+        totalAmount: 120000,
+        affectWalletNow: false,
+      );
+      await expectLater(
+        db.debtDao.recordDebtPayment(
+          debtId: debtId,
+          amount: 40000,
+          walletId: 1,
+          transactionDate: now,
+        ),
+        completes,
+      );
+
+      final orphanDebtPayload = jsonEncode({
+        'backup_format_version': 2,
+        'app_schema_version': 2,
+        'wallets': [
+          {
+            'id': 1,
+            'name': 'Tunai',
+            'type': 'cash',
+            'initial_balance': 0,
+            'color_hex': '#1F6E58',
+            'icon_name': 'payments',
+            'is_archived': false,
+            'created_at': now,
+          },
+        ],
+        'categories': [
+          {
+            'id': 1,
+            'name': 'Biaya Admin',
+            'type': 'expense',
+            'color_hex': '#925B00',
+            'icon_name': 'receipt_long',
+            'is_system': true,
+            'is_archived': false,
+          },
+        ],
+        'budgets': [],
+        'debts': [],
+        'transactions': [
+          {
+            'id': 1,
+            'type': 'debt_in',
+            'amount': 50000,
+            'wallet_id': 1,
+            'destination_wallet_id': null,
+            'category_id': null,
+            'parent_transfer_id': null,
+            'debt_id': 999,
+            'debt_entry_kind': 'disbursement',
+            'transaction_date': now,
+            'note': null,
+            'created_at': now,
+            'updated_at': now,
+          },
+        ],
+      });
+
+      await expectLater(
+        backupService.restoreFromJsonString(orphanDebtPayload),
+        throwsA(isA<BackupValidationException>()),
+      );
+      // Data sebelum restore gagal harus tetap utuh
+      expect((await db.select(db.debts).get()).length, 1);
+    },
+  );
 }

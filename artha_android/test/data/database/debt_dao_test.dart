@@ -1,0 +1,292 @@
+import 'package:artha_android/core/utils/month_period.dart';
+import 'package:artha_android/data/database/app_database.dart';
+import 'package:artha_android/data/database/daos/debt_dao.dart';
+import 'package:artha_android/data/database/daos/transaction_dao.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late AppDatabase db;
+  late int cashWalletId;
+  late int bankWalletId;
+
+  setUp(() async {
+    db = AppDatabase(NativeDatabase.memory());
+    cashWalletId = await db.walletDao.createWallet(
+      name: 'Dompet Uji',
+      type: 'cash',
+      initialBalance: 1000000,
+      colorHex: '#1F6E58',
+      iconName: 'payments',
+    );
+    bankWalletId = await db.walletDao.createWallet(
+      name: 'Bank Uji',
+      type: 'bank',
+      initialBalance: 2000000,
+      colorHex: '#2B617A',
+      iconName: 'account_balance',
+    );
+  });
+
+  tearDown(() async {
+    await db.close();
+  });
+
+  Future<int> walletBalance(int walletId) async {
+    final wallets = await db.walletDao.watchActiveWalletsWithBalance().first;
+    return wallets.singleWhere((w) => w.wallet.id == walletId).currentBalance;
+  }
+
+  test('PayLater cicilan mencatat expense saat bayar dan menghitung sisa dinamis', () async {
+    final period = MonthPeriod(2026, 12);
+    final txDate = period.startInclusive().millisecondsSinceEpoch;
+
+    final debtId = await db.debtDao.createDebt(
+      direction: 'payable',
+      partyName: 'SPayLater',
+      totalAmount: 300000,
+      installmentCount: 3,
+      affectWalletNow: false,
+      note: 'Beli monitor',
+    );
+
+    expect(await walletBalance(cashWalletId), 1000000);
+    var summary = await db.debtDao.watchActiveDebtSummary().first;
+    expect(summary.totalPayableRemaining, 300000);
+    expect(summary.activePayableCount, 1);
+
+    final pay1Id = await db.debtDao.recordDebtPayment(
+      debtId: debtId,
+      amount: 100000,
+      walletId: cashWalletId,
+      transactionDate: txDate,
+      note: 'Cicilan 1',
+    );
+
+    expect(await walletBalance(cashWalletId), 900000);
+    final pay1Tx = (await db.select(db.transactions).get())
+        .singleWhere((t) => t.id == pay1Id);
+    expect(pay1Tx.type, 'expense');
+    expect(pay1Tx.debtId, debtId);
+    expect(pay1Tx.debtEntryKind, 'payment');
+
+    final cicilanCat = (await db.select(db.categories).get())
+        .singleWhere((c) => c.name == 'Cicilan & Utang');
+    expect(pay1Tx.categoryId, cicilanCat.id);
+
+    final cashflow = await db.budgetReportDao.watchMonthlySummary(period).first;
+    expect(cashflow.totalExpense, 100000);
+
+    var progress = (await db.debtDao.watchDebtsWithProgress().first).single;
+    expect(progress.debt.paymentCountsAsExpense, isTrue);
+    expect(progress.paidAmount, 100000);
+    expect(progress.remainingAmount, 200000);
+    expect(progress.paidInstallments, 1);
+    expect(progress.isSettled, isFalse);
+
+    await db.debtDao.recordDebtPayment(
+      debtId: debtId,
+      amount: 200000,
+      walletId: cashWalletId,
+      transactionDate: txDate,
+    );
+
+    progress = (await db.debtDao.watchDebtsWithProgress().first).single;
+    expect(progress.remainingAmount, 0);
+    expect(progress.paidInstallments, 2);
+    expect(progress.isSettled, isTrue);
+
+    summary = await db.debtDao.watchActiveDebtSummary().first;
+    expect(summary.totalPayableRemaining, 0);
+    expect(summary.hasActiveDebts, isFalse);
+
+    await expectLater(
+      db.debtDao.recordDebtPayment(
+        debtId: debtId,
+        amount: 10000,
+        walletId: cashWalletId,
+        transactionDate: txDate,
+      ),
+      throwsA(isA<StateError>()),
+    );
+  });
+
+  test('utang tunai (saldo awal ON) memengaruhi saldo dompet dan netral terhadap budget', () async {
+    final period = MonthPeriod(2026, 12);
+    final txDate = period.startInclusive().millisecondsSinceEpoch;
+
+    final debtId = await db.debtDao.createDebt(
+      direction: 'payable',
+      partyName: 'Budi',
+      totalAmount: 500000,
+      affectWalletNow: true,
+      walletId: cashWalletId,
+      transactionDate: txDate,
+      note: 'Pinjam tunai',
+    );
+
+    expect(await walletBalance(cashWalletId), 1500000);
+
+    await db.debtDao.recordDebtPayment(
+      debtId: debtId,
+      amount: 200000,
+      walletId: bankWalletId,
+      transactionDate: txDate,
+    );
+
+    expect(await walletBalance(bankWalletId), 1800000);
+    final cashflow = await db.budgetReportDao.watchMonthlySummary(period).first;
+    expect(cashflow.totalIncome, 0);
+    expect(cashflow.totalExpense, 0);
+
+    final txs = await db.transactionDao
+        .watchTransactions(const TransactionFilter())
+        .first;
+    final debtDetails = txs.where((d) => d.transaction.debtId == debtId).toList();
+    expect(debtDetails.length, 2);
+    expect(debtDetails.every((d) => d.debt?.partyName == 'Budi'), isTrue);
+
+    final searched = await db.transactionDao
+        .watchTransactions(const TransactionFilter(searchQuery: 'budi'))
+        .first;
+    expect(searched.length, 2);
+  });
+
+  test('piutang (receivable) saldo awal ON & OFF bekerja benar dan netral budget', () async {
+    final period = MonthPeriod(2026, 12);
+    final txDate = period.startInclusive().millisecondsSinceEpoch;
+
+    final receivableNewId = await db.debtDao.createDebt(
+      direction: 'receivable',
+      partyName: 'Andi',
+      totalAmount: 250000,
+      affectWalletNow: true,
+      walletId: cashWalletId,
+      transactionDate: txDate,
+    );
+    expect(await walletBalance(cashWalletId), 750000);
+
+    await db.debtDao.recordDebtPayment(
+      debtId: receivableNewId,
+      amount: 100000,
+      walletId: bankWalletId,
+      transactionDate: txDate,
+    );
+    expect(await walletBalance(bankWalletId), 2100000);
+
+    final receivableOldId = await db.debtDao.createDebt(
+      direction: 'receivable',
+      partyName: 'Citra',
+      totalAmount: 150000,
+      affectWalletNow: false,
+    );
+    expect(await walletBalance(cashWalletId), 750000);
+
+    await db.debtDao.recordDebtPayment(
+      debtId: receivableOldId,
+      amount: 150000,
+      walletId: cashWalletId,
+      transactionDate: txDate,
+    );
+    expect(await walletBalance(cashWalletId), 900000);
+
+    final summary = await db.debtDao.watchActiveDebtSummary().first;
+    expect(summary.totalReceivableRemaining, 150000);
+    expect(summary.activeReceivableCount, 1);
+
+    final cashflow = await db.budgetReportDao.watchMonthlySummary(period).first;
+    expect(cashflow.totalIncome, 0);
+    expect(cashflow.totalExpense, 0);
+  });
+
+  test('hapus payment mengembalikan sisa utang sedangkan hapus disbursement ditolak', () async {
+    final txDate = DateTime(2026, 12, 10).millisecondsSinceEpoch;
+    final debtId = await db.debtDao.createDebt(
+      direction: 'payable',
+      partyName: 'Siti',
+      totalAmount: 400000,
+      affectWalletNow: true,
+      walletId: cashWalletId,
+      transactionDate: txDate,
+    );
+
+    final payId = await db.debtDao.recordDebtPayment(
+      debtId: debtId,
+      amount: 400000,
+      walletId: cashWalletId,
+      transactionDate: txDate,
+    );
+
+    var progress = (await db.debtDao.watchDebtsWithProgress().first).single;
+    expect(progress.isSettled, isTrue);
+    expect(progress.remainingAmount, 0);
+    expect(await walletBalance(cashWalletId), 1000000);
+
+    final disbursementTx = (await db.select(db.transactions).get()).singleWhere(
+      (t) => t.debtId == debtId && t.debtEntryKind == 'disbursement',
+    );
+
+    await expectLater(
+      db.transactionDao.deleteTransaction(disbursementTx.id),
+      throwsA(isA<StateError>()),
+    );
+
+    await db.transactionDao.deleteTransaction(payId);
+    progress = (await db.debtDao.watchDebtsWithProgress().first).single;
+    expect(progress.isSettled, isFalse);
+    expect(progress.paidAmount, 0);
+    expect(progress.remainingAmount, 400000);
+    expect(await walletBalance(cashWalletId), 1400000);
+  });
+
+  test('markDebtClosed melunasi manual dan deleteOrArchiveDebt membedakan hard delete vs archive', () async {
+    final txDate = DateTime(2026, 12, 10).millisecondsSinceEpoch;
+
+    final unusedDebtId = await db.debtDao.createDebt(
+      direction: 'payable',
+      partyName: 'Tanpa Transaksi',
+      totalAmount: 100000,
+      affectWalletNow: false,
+    );
+    final hardDeleted = await db.debtDao.deleteOrArchiveDebt(unusedDebtId);
+    expect(hardDeleted, isTrue);
+    expect(
+      await (db.select(db.debts)..where((d) => d.id.equals(unusedDebtId)))
+          .getSingleOrNull(),
+      isNull,
+    );
+
+    final linkedDebtId = await db.debtDao.createDebt(
+      direction: 'payable',
+      partyName: 'Toko A',
+      totalAmount: 500000,
+      affectWalletNow: false,
+    );
+    await db.debtDao.recordDebtPayment(
+      debtId: linkedDebtId,
+      amount: 100000,
+      walletId: cashWalletId,
+      transactionDate: txDate,
+    );
+
+    await db.debtDao.markDebtClosed(linkedDebtId);
+    final settledList = await db.debtDao
+        .watchDebtsWithProgress(const DebtFilter(isSettled: true))
+        .first;
+    expect(settledList.length, 1);
+    expect(settledList.single.debt.id, linkedDebtId);
+    expect(settledList.single.effectiveRemaining, 0);
+
+    final activeSummary = await db.debtDao.watchActiveDebtSummary().first;
+    expect(activeSummary.hasActiveDebts, isFalse);
+
+    final archivedResult = await db.debtDao.deleteOrArchiveDebt(linkedDebtId);
+    expect(archivedResult, isFalse);
+
+    final archivedRow = await (db.select(db.debts)
+          ..where((d) => d.id.equals(linkedDebtId)))
+        .getSingle();
+    expect(archivedRow.isArchived, isTrue);
+    expect(await db.debtDao.watchDebtsWithProgress().first, isEmpty);
+  });
+}

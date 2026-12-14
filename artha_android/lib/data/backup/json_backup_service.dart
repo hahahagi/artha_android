@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 
 import '../../core/utils/month_period.dart';
 import '../database/app_database.dart';
+import '../seed/default_seed_data.dart';
 
 class BackupValidationException implements Exception {
   final String message;
@@ -16,7 +17,8 @@ class BackupValidationException implements Exception {
 }
 
 class JsonBackupService {
-  static const int currentBackupFormatVersion = 1;
+  static const int currentBackupFormatVersion = 2;
+  static const Set<int> supportedBackupFormatVersions = {1, 2};
 
   final AppDatabase _db;
 
@@ -32,6 +34,9 @@ class JsonBackupService {
           .get();
       final budgetsList = await (_db.select(_db.budgets)
             ..orderBy([(b) => OrderingTerm(expression: b.id)]))
+          .get();
+      final debtsList = await (_db.select(_db.debts)
+            ..orderBy([(d) => OrderingTerm(expression: d.id)]))
           .get();
       final transactionsList = await (_db.select(_db.transactions)
             ..orderBy([(t) => OrderingTerm(expression: t.id)]))
@@ -80,6 +85,24 @@ class JsonBackupService {
               },
             )
             .toList(),
+        'debts': debtsList
+            .map(
+              (d) => {
+                'id': d.id,
+                'direction': d.direction,
+                'party_name': d.partyName,
+                'total_amount': d.totalAmount,
+                'installment_count': d.installmentCount,
+                'due_date': d.dueDate,
+                'payment_counts_as_expense': d.paymentCountsAsExpense,
+                'note': d.note,
+                'closed_at': d.closedAt,
+                'is_archived': d.isArchived,
+                'created_at': d.createdAt,
+                'updated_at': d.updatedAt,
+              },
+            )
+            .toList(),
         'transactions': transactionsList
             .map(
               (t) => {
@@ -90,6 +113,8 @@ class JsonBackupService {
                 'destination_wallet_id': t.destinationWalletId,
                 'category_id': t.categoryId,
                 'parent_transfer_id': t.parentTransferId,
+                'debt_id': t.debtId,
+                'debt_entry_kind': t.debtEntryKind,
                 'transaction_date': t.transactionDate,
                 'note': t.note,
                 'created_at': t.createdAt,
@@ -106,7 +131,7 @@ class JsonBackupService {
   Future<void> restoreFromJsonString(String rawJson) async {
     final decoded = _parseRootMap(rawJson);
     final version = _requireInt(decoded['backup_format_version'], 'backup_format_version');
-    if (version != currentBackupFormatVersion) {
+    if (!supportedBackupFormatVersions.contains(version)) {
       throw BackupValidationException(
         'Versi format backup ($version) tidak didukung',
       );
@@ -124,6 +149,21 @@ class JsonBackupService {
     final rawWallets = _requireList(decoded['wallets'], 'wallets');
     final rawCategories = _requireList(decoded['categories'], 'categories');
     final rawBudgets = _requireList(decoded['budgets'], 'budgets');
+    final List<dynamic> rawDebts;
+    if (version == 1) {
+      final rawField = decoded['debts'];
+      if (rawField != null) {
+        final list = _requireList(rawField, 'debts');
+        if (list.isNotEmpty) {
+          throw const BackupValidationException(
+            'Backup versi 1 tidak mendukung data debts',
+          );
+        }
+      }
+      rawDebts = const [];
+    } else {
+      rawDebts = _requireList(decoded['debts'], 'debts');
+    }
     final rawTransactions = _requireList(decoded['transactions'], 'transactions');
 
     final parsedWallets = _parseWallets(rawWallets);
@@ -134,12 +174,19 @@ class JsonBackupService {
     final hasSystemAdminFee = parsedCategories.any(
       (c) => c.name == 'Biaya Admin' && c.type == 'expense' && c.isSystem && !c.isArchived,
     );
+    final hasInstallmentDebtCategory = parsedCategories.any(
+      (c) => c.name == 'Cicilan & Utang' && c.type == 'expense',
+    );
 
     final parsedBudgets = _parseBudgets(rawBudgets, categoriesById);
+    final parsedDebts = _parseDebts(rawDebts);
+    final debtsById = {for (final d in parsedDebts) d.id: d};
     final parsedTransactions = _parseTransactions(
       rawTransactions,
       walletIds: walletIds,
       categoriesById: categoriesById,
+      debtsById: debtsById,
+      backupFormatVersion: version,
     );
 
     final parentTxs = parsedTransactions
@@ -152,6 +199,7 @@ class JsonBackupService {
     await _db.transaction(() async {
       await _db.delete(_db.transactions).go();
       await _db.delete(_db.budgets).go();
+      await _db.delete(_db.debts).go();
       await _db.delete(_db.categories).go();
       await _db.delete(_db.wallets).go();
 
@@ -203,6 +251,35 @@ class JsonBackupService {
               iconName: 'receipt_long',
               isSystem: const Value(true),
             ),
+          );
+        }
+        if (version == 1 && !hasInstallmentDebtCategory) {
+          batch.insert(
+            _db.categories,
+            installmentDebtCategoryCompanion(),
+          );
+        }
+        if (parsedDebts.isNotEmpty) {
+          batch.insertAll(
+            _db.debts,
+            parsedDebts
+                .map(
+                  (d) => DebtsCompanion.insert(
+                    id: Value(d.id),
+                    direction: d.direction,
+                    partyName: d.partyName,
+                    totalAmount: d.totalAmount,
+                    installmentCount: Value(d.installmentCount),
+                    dueDate: Value(d.dueDate),
+                    paymentCountsAsExpense: Value(d.paymentCountsAsExpense),
+                    note: Value(d.note),
+                    closedAt: Value(d.closedAt),
+                    isArchived: Value(d.isArchived),
+                    createdAt: d.createdAt,
+                    updatedAt: d.updatedAt,
+                  ),
+                )
+                .toList(),
           );
         }
         if (parsedBudgets.isNotEmpty) {
@@ -299,6 +376,8 @@ class JsonBackupService {
       destinationWalletId: Value(t.destinationWalletId),
       categoryId: Value(t.categoryId),
       parentTransferId: Value(t.parentTransferId),
+      debtId: Value(t.debtId),
+      debtEntryKind: Value(t.debtEntryKind),
       transactionDate: t.transactionDate,
       note: Value(t.note),
       createdAt: t.createdAt,
@@ -461,12 +540,77 @@ class JsonBackupService {
     return result;
   }
 
+  List<Debt> _parseDebts(List<dynamic> rawList) {
+    const allowedDirections = {'payable', 'receivable'};
+    final ids = <int>{};
+    final result = <Debt>[];
+
+    for (final item in rawList) {
+      final map = _requireMap(item, 'debt');
+      final id = _requirePositiveInt(map['id'], 'debt.id');
+      if (!ids.add(id)) {
+        throw BackupValidationException('ID utang/piutang duplikat: $id');
+      }
+      final direction = _requireNonEmptyString(
+        map['direction'],
+        'debt.direction',
+      );
+      if (!allowedDirections.contains(direction)) {
+        throw BackupValidationException('Arah utang tidak valid: $direction');
+      }
+      final partyName = _requireNonEmptyString(
+        map['party_name'],
+        'debt.party_name',
+      ).trim();
+      final totalAmount = _requirePositiveInt(
+        map['total_amount'],
+        'debt.total_amount',
+      );
+      final installmentCount = _optionalInt(
+        map['installment_count'],
+        'debt.installment_count',
+      );
+      if (installmentCount != null && installmentCount < 1) {
+        throw BackupValidationException(
+          'Jumlah cicilan debt #$id harus >= 1',
+        );
+      }
+      final note = _optionalString(map['note'], 'debt.note');
+
+      result.add(
+        Debt(
+          id: id,
+          direction: direction,
+          partyName: partyName,
+          totalAmount: totalAmount,
+          installmentCount: installmentCount,
+          dueDate: _optionalInt(map['due_date'], 'debt.due_date'),
+          paymentCountsAsExpense: _requireBool(
+            map['payment_counts_as_expense'],
+            'debt.payment_counts_as_expense',
+          ),
+          note: note,
+          closedAt: _optionalInt(map['closed_at'], 'debt.closed_at'),
+          isArchived: _requireBool(map['is_archived'], 'debt.is_archived'),
+          createdAt: _requireInt(map['created_at'], 'debt.created_at'),
+          updatedAt: _requireInt(map['updated_at'], 'debt.updated_at'),
+        ),
+      );
+    }
+    return result;
+  }
+
   List<Transaction> _parseTransactions(
     List<dynamic> rawList, {
     required Set<int> walletIds,
     required Map<int, Category> categoriesById,
+    required Map<int, Debt> debtsById,
+    required int backupFormatVersion,
   }) {
-    const allowedTxTypes = {'income', 'expense', 'transfer'};
+    final allowedTxTypes = backupFormatVersion == 1
+        ? const {'income', 'expense', 'transfer'}
+        : const {'income', 'expense', 'transfer', 'debt_in', 'debt_out'};
+    const allowedDebtKinds = {'disbursement', 'payment'};
     final byId = <int, Transaction>{};
     final result = <Transaction>[];
 
@@ -500,6 +644,28 @@ class JsonBackupService {
         map['parent_transfer_id'],
         'transaction.parent_transfer_id',
       );
+      final debtId = _optionalInt(map['debt_id'], 'transaction.debt_id');
+      final debtEntryKind = _optionalString(
+        map['debt_entry_kind'],
+        'transaction.debt_entry_kind',
+      );
+
+      if (backupFormatVersion == 1 &&
+          (debtId != null || debtEntryKind != null)) {
+        throw BackupValidationException(
+          'Backup versi 1 tidak mendukung field debt pada transaksi #$id',
+        );
+      }
+      if (debtEntryKind != null && !allowedDebtKinds.contains(debtEntryKind)) {
+        throw BackupValidationException(
+          'debt_entry_kind tidak valid pada transaksi #$id: $debtEntryKind',
+        );
+      }
+      if (debtId != null && !debtsById.containsKey(debtId)) {
+        throw BackupValidationException(
+          'Transaksi #$id merujuk debt_id yatim ($debtId)',
+        );
+      }
 
       if (type == 'transfer') {
         if (destWalletId == null || !walletIds.contains(destWalletId)) {
@@ -512,9 +678,25 @@ class JsonBackupService {
             'Transfer #$id memiliki dompet asal dan tujuan yang sama',
           );
         }
-        if (categoryId != null || parentTransferId != null) {
+        if (categoryId != null ||
+            parentTransferId != null ||
+            debtId != null ||
+            debtEntryKind != null) {
           throw BackupValidationException(
-            'Transfer #$id tidak boleh memiliki category_id atau parent_transfer_id',
+            'Transfer #$id tidak boleh memiliki category_id, parent_transfer_id, atau relasi debt',
+          );
+        }
+      } else if (type == 'debt_in' || type == 'debt_out') {
+        if (destWalletId != null ||
+            categoryId != null ||
+            parentTransferId != null) {
+          throw BackupValidationException(
+            'Transaksi utang #$id ($type) tidak boleh memiliki destination_wallet_id, category_id, atau parent_transfer_id',
+          );
+        }
+        if (debtId == null || debtEntryKind == null) {
+          throw BackupValidationException(
+            'Transaksi utang #$id ($type) wajib memiliki debt_id dan debt_entry_kind',
           );
         }
       } else {
@@ -533,17 +715,30 @@ class JsonBackupService {
             'Transaksi #$id bertipe $type tidak cocok dengan kategori ${categoriesById[categoryId]!.type}',
           );
         }
-        if (parentTransferId != null && type != 'expense') {
+        if (parentTransferId != null &&
+            (type != 'expense' || debtId != null || debtEntryKind != null)) {
           throw BackupValidationException(
-            'Transaksi anak #$id harus bertipe expense',
+            'Transaksi anak #$id harus bertipe expense tanpa relasi debt',
           );
+        }
+        if (type == 'income' && (debtId != null || debtEntryKind != null)) {
+          throw BackupValidationException(
+            'Transaksi income #$id tidak boleh memiliki relasi debt',
+          );
+        }
+        if (type == 'expense') {
+          final isNormalExpense = debtId == null && debtEntryKind == null;
+          final isDebtPaymentExpense =
+              debtId != null && debtEntryKind == 'payment';
+          if (!isNormalExpense && !isDebtPaymentExpense) {
+            throw BackupValidationException(
+              'Kombinasi debt_id dan debt_entry_kind tidak valid pada transaksi expense #$id',
+            );
+          }
         }
       }
 
-      final rawNote = map['note'];
-      if (rawNote != null && rawNote is! String) {
-        throw const BackupValidationException('transaction.note harus String atau null');
-      }
+      final note = _optionalString(map['note'], 'transaction.note');
 
       final tx = Transaction(
         id: id,
@@ -553,11 +748,13 @@ class JsonBackupService {
         destinationWalletId: destWalletId,
         categoryId: categoryId,
         parentTransferId: parentTransferId,
+        debtId: debtId,
+        debtEntryKind: debtEntryKind,
         transactionDate: _requireInt(
           map['transaction_date'],
           'transaction.transaction_date',
         ),
-        note: rawNote as String?,
+        note: note,
         createdAt: _requireInt(map['created_at'], 'transaction.created_at'),
         updatedAt: _requireInt(map['updated_at'], 'transaction.updated_at'),
       );
@@ -614,6 +811,16 @@ class JsonBackupService {
       return null;
     }
     return _requireInt(value, field);
+  }
+
+  String? _optionalString(Object? value, String field) {
+    if (value == null) {
+      return null;
+    }
+    if (value is String) {
+      return value;
+    }
+    throw BackupValidationException('Field "$field" harus String atau null');
   }
 
   String _requireNonEmptyString(Object? value, String field) {

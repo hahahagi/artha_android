@@ -154,3 +154,12 @@ Seluruh pasangan teks dan latar belakang berikut dirancang memenuhi standar kont
 - **Mode Pengeluaran/Pemasukan:** Baris chip Dompet (default dompet terakhir, aktif `accent/mustard`) -> Grid wrap chip Kategori (aktif `accent/coral`) -> Baris Tanggal + Catatan opsional.
 - **Mode Transfer:** Kotak `Dari Dompet` + tombol swap bulat (`accent/mustard`) + kotak `Ke Dompet` (validasi real-time menolak dompet sama) -> Kolom `Biaya Admin (opsional)` -> Tanggal + Catatan.
 - **Sticky Footer:** Tombol pil penuh lebar (`height: 52dp`, `action/primary`) menempel di atas keyboard.
+
+---
+
+## 8. Delta UI v1.2 (Utang & Piutang)
+
+- **Komponen Baru (`02 Components`):** `Comp/DebtCard` (`328 x Hug`, `radius: 22dp`, `bg/card`, border `1dp` `border/subtle`, padding `16dp`) berisi badge arah (`Utang` `semantic/expenseContainer` / `Piutang` `semantic/incomeContainer`), Nama Pihak (`15sp` SemiBold), label jatuh tempo opsional (`11sp`), sisa nominal (`16sp` Bold `tnum`), baris progres cicilan opsional (`6dp` track + `1/3 cicilan`), dan tombol pil `Bayar` / `Terima` (`36dp`, `action/primary`).
+- **Dashboard (`01_Dashboard_*`):** Strip kapsul ringkas (`328 x 48dp`, `radius: 16dp`, `bg/subtle`) di bawah kartu **Sisa Budget** (`"2 Utang aktif • Sisa Rp 645.000"` + chevron kanan), tampil kondisional saat ada utang/piutang belum lunas.
+- **Tab Dompet & Sub-tab Utang (`04_Dompet_Pengaturan_*`, `04B_Utang_List_*`):** Segmented toggle pil `Dompet | Utang` (`328 x 40dp`, `radius: 999dp`, `bg/input`) tepat di bawah header wave mustard dengan tombol header kontekstual (`+ Dompet` / `+ Utang`). Sub-tab Utang berisi ringkasan 2 kolom (`Total Utang` | `Total Piutang`), chip `Aktif | Lunas`, dan daftar `Comp/DebtCard`.
+- **Modal Utang (`06A_ModalDebt_Form_*`, `06B_ModalDebt_Payment_*`):** BottomSheet `radius` atas `28dp` (`bg/canvas`) untuk form catat utang/piutang (switch `Utang | Piutang`, Nama Pihak, Nominal Total, chip cicilan `Penuh 1x`/`3x`/`6x`/`12x`, Jatuh Tempo opsional, saklar *"Pengaruhi saldo dompet sekarang?"*, tombol `Simpan Utang`) dan sheet pembayaran (`Lunasi Penuh` | `Cicil / Sebagian`, kotak nominal, chip Dompet, chip Kategori `Cicilan & Utang`, tombol `Catat Pembayaran`), disinkronkan pada **Warm Retro (Light)** dan **Pine Night (Dark)**.
