@@ -1,6 +1,9 @@
 import 'package:artha_android/app.dart';
+import 'package:artha_android/core/theme/app_theme.dart';
 import 'package:artha_android/core/utils/currency_formatter.dart';
 import 'package:artha_android/data/database/app_database.dart';
+import 'package:artha_android/data/database/daos/transaction_dao.dart';
+import 'package:artha_android/features/transactions/transactions_screen.dart';
 import 'package:artha_android/providers/database_providers.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -206,7 +209,36 @@ void main() {
           transactionDate: now,
           note: 'Belanja Elektronik',
         );
-        // Arsipkan GoPay & Belanja setelah transaksi dibuat
+        // P1-4: arsip dompet bersaldo non-nol harus melempar StateError
+        await expectLater(
+          db.walletDao.deleteOrArchiveWallet(gopay.id),
+          throwsA(isA<StateError>()),
+        );
+        // Nolkan saldo GoPay (pindahkan beban -125jt ke dompet non-Tunai lain) sebelum arsip
+        final incomeCats =
+            await db.categoryDao.watchActiveCategories(type: 'income').first;
+        final otherWallet = wallets
+            .firstWhere(
+              (w) => w.wallet.id != gopay.id && w.wallet.name != 'Tunai',
+            )
+            .wallet;
+        await db.transactionDao.recordSingleTransaction(
+          type: 'income',
+          amount: 125000000,
+          walletId: gopay.id,
+          categoryId: incomeCats.first.id,
+          transactionDate: now,
+          note: 'Nolkan GoPay',
+        );
+        await db.transactionDao.recordSingleTransaction(
+          type: 'expense',
+          amount: 125000000,
+          walletId: otherWallet.id,
+          categoryId: shoppingCat.id,
+          transactionDate: now,
+          note: 'Penyeimbang Saldo',
+        );
+        // Arsipkan GoPay & Belanja setelah saldo GoPay menjadi 0
         await db.walletDao.deleteOrArchiveWallet(gopay.id);
         await db.categoryDao.deleteOrArchiveCategory(shoppingCat.id);
       });
@@ -422,6 +454,156 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 1));
       await tester.runAsync(db.close);
+    },
+  );
+
+  test(
+    'groupTransactionsByLocalDate menghitung debt_in, debt_out, dan transfer sesuai filter dompet',
+    () {
+      final dayMs = DateTime(2026, 12, 15, 10, 0).millisecondsSinceEpoch;
+      Wallet makeWallet(int id, String name) => Wallet(
+        id: id,
+        name: name,
+        type: 'bank',
+        initialBalance: 0,
+        colorHex: '#1F6E58',
+        iconName: 'payments',
+        isArchived: false,
+        createdAt: dayMs,
+      );
+      Transaction makeTx({
+        required int id,
+        required String type,
+        required int amount,
+        required int walletId,
+        int? destinationWalletId,
+        int? parentTransferId,
+      }) => Transaction(
+        id: id,
+        type: type,
+        amount: amount,
+        walletId: walletId,
+        destinationWalletId: destinationWalletId,
+        parentTransferId: parentTransferId,
+        transactionDate: dayMs,
+        createdAt: dayMs,
+        updatedAt: dayMs,
+      );
+
+      final w1 = makeWallet(1, 'Mandiri');
+      final w2 = makeWallet(2, 'GoPay');
+      final adminFee = makeTx(
+        id: 10,
+        type: 'expense',
+        amount: 2500,
+        walletId: 1,
+        parentTransferId: 4,
+      );
+
+      final details = <TransactionDetail>[
+        TransactionDetail(
+          transaction: makeTx(id: 1, type: 'income', amount: 500000, walletId: 1),
+          wallet: w1,
+        ),
+        TransactionDetail(
+          transaction: makeTx(id: 2, type: 'debt_in', amount: 250000, walletId: 1),
+          wallet: w1,
+        ),
+        TransactionDetail(
+          transaction: makeTx(id: 3, type: 'debt_out', amount: 150000, walletId: 1),
+          wallet: w1,
+        ),
+        TransactionDetail(
+          transaction: makeTx(
+            id: 4,
+            type: 'transfer',
+            amount: 100000,
+            walletId: 1,
+            destinationWalletId: 2,
+          ),
+          wallet: w1,
+          destinationWallet: w2,
+          linkedAdminFee: adminFee,
+        ),
+        TransactionDetail(
+          transaction: makeTx(id: 5, type: 'expense', amount: 50000, walletId: 2),
+          wallet: w2,
+        ),
+      ];
+
+      // Semua dompet: +500k +250k -150k -2.5k (admin) -50k = +547.500
+      final allGroups = groupTransactionsByLocalDate(details);
+      expect(allGroups.single.netCashflow, 547500);
+
+      // Filter dompet asal (Mandiri): +500k +250k -150k -100k (keluar) -2.5k (admin) = +497.500
+      final srcGroups = groupTransactionsByLocalDate(
+        details,
+        selectedWalletId: 1,
+      );
+      expect(srcGroups.single.netCashflow, 497500);
+
+      // Filter dompet tujuan (GoPay): +100k (masuk, tanpa admin fee) -50k = +50.000
+      final dstGroups = groupTransactionsByLocalDate(
+        details,
+        selectedWalletId: 2,
+      );
+      expect(dstGroups.single.netCashflow, 50000);
+    },
+  );
+
+  testWidgets(
+    'status bar backdrop menyatu dengan header coral, teal, dan mustard saat padding top aktif',
+    (tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = const FakeViewPadding(top: 32, bottom: 24);
+      tester.view.viewPadding = const FakeViewPadding(top: 32, bottom: 24);
+      addTearDown(() {
+        tester.view.resetDevicePixelRatio();
+        tester.view.resetPadding();
+        tester.view.resetViewPadding();
+      });
+
+      final db = _openInMemoryTestDb();
+      try {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [appDatabaseProvider.overrideWithValue(db)],
+            child: const ArthaApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Transaksi').last);
+        await tester.pumpAndSettle();
+        final txBackdrop = find.byKey(const Key('status_bar_backdrop_transactions'));
+        expect(txBackdrop, findsOneWidget);
+        expect(tester.getSize(txBackdrop).height, 32);
+        expect(tester.widget<ColoredBox>(txBackdrop).color, ArthaColors.light.coral);
+
+        await tester.tap(find.text('Budget').last);
+        await tester.pumpAndSettle();
+        final budgetBackdrop = find.byKey(const Key('status_bar_backdrop_budgets'));
+        expect(budgetBackdrop, findsOneWidget);
+        expect(tester.getSize(budgetBackdrop).height, 32);
+        expect(
+          tester.widget<ColoredBox>(budgetBackdrop).color,
+          ArthaColors.light.tealSurface,
+        );
+
+        await tester.tap(find.text('Dompet').last);
+        await tester.pumpAndSettle();
+        final walletBackdrop = find.byKey(const Key('status_bar_backdrop_wallets'));
+        expect(walletBackdrop, findsOneWidget);
+        expect(tester.getSize(walletBackdrop).height, 32);
+        expect(
+          tester.widget<ColoredBox>(walletBackdrop).color,
+          ArthaColors.light.mustard,
+        );
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 1));
+        await tester.runAsync(db.close);
+      }
     },
   );
 }

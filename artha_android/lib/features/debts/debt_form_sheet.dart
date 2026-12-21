@@ -3,19 +3,30 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/artha_error.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/debt_providers.dart';
 
+bool _isDebtFormSheetOpen = false;
+
 Future<void> showDebtFormSheet(BuildContext context) async {
-  await showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) => const DebtFormSheet(),
-  );
+  if (_isDebtFormSheetOpen) return;
+  _isDebtFormSheetOpen = true;
+  try {
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const DebtFormSheet(),
+    );
+  } finally {
+    _isDebtFormSheetOpen = false;
+  }
 }
 
 class DebtFormSheet extends ConsumerStatefulWidget {
@@ -34,6 +45,7 @@ class _DebtFormSheetState extends ConsumerState<DebtFormSheet> {
   String _direction = 'payable';
   int? _installmentCount;
   bool _isCustomInstallment = false;
+  DateTime _transactionDate = DateTime.now();
   DateTime? _dueDate;
   bool _affectWalletNow = false;
   bool _affectWalletTouched = false;
@@ -59,6 +71,28 @@ class _DebtFormSheetState extends ConsumerState<DebtFormSheet> {
       }
       _errorText = null;
     });
+  }
+
+  Future<void> _pickTransactionDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _transactionDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null && mounted) {
+      final now = DateTime.now();
+      setState(() {
+        _transactionDate = DateTime(
+          picked.year,
+          picked.month,
+          picked.day,
+          now.hour,
+          now.minute,
+          now.second,
+        );
+      });
+    }
   }
 
   Future<void> _pickDueDate() async {
@@ -361,6 +395,34 @@ class _DebtFormSheetState extends ConsumerState<DebtFormSheet> {
                               ),
                           ],
                         ),
+                      const SizedBox(height: 12),
+                      Text('Tanggal Transaksi', style: textTheme.labelMedium),
+                      const SizedBox(height: 6),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: tokens.card,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: tokens.borderSubtle),
+                        ),
+                        child: ListTile(
+                          key: const Key('debt_tx_date_button'),
+                          dense: true,
+                          leading: Icon(
+                            Icons.calendar_today_rounded,
+                            color: tokens.textSecondary,
+                            size: 18,
+                          ),
+                          title: Text(
+                            formatIndonesianShortDate(_transactionDate),
+                            style: textTheme.bodyMedium,
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            color: tokens.textSecondary,
+                          ),
+                          onTap: _pickTransactionDate,
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -379,7 +441,23 @@ class _DebtFormSheetState extends ConsumerState<DebtFormSheet> {
               FilledButton(
                 key: const Key('debt_save_button'),
                 onPressed: _isSaving ? null : _save,
-                child: Text(isPayable ? 'Simpan Utang' : 'Simpan Piutang'),
+                child: _isSaving
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: tokens.actionOnPrimary,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Text('Menyimpan...'),
+                        ],
+                      )
+                    : Text(isPayable ? 'Simpan Utang' : 'Simpan Piutang'),
               ),
             ],
             ),
@@ -390,6 +468,7 @@ class _DebtFormSheetState extends ConsumerState<DebtFormSheet> {
   }
 
   Future<void> _save() async {
+    if (_isSaving) return;
     final partyName = _partyController.text.trim();
     if (partyName.isEmpty) {
       setState(() => _errorText = 'Nama pihak wajib diisi');
@@ -431,18 +510,27 @@ class _DebtFormSheetState extends ConsumerState<DebtFormSheet> {
             dueDate: _dueDate?.millisecondsSinceEpoch,
             affectWalletNow: _affectWalletNow,
             walletId: _affectWalletNow ? _selectedWalletId : null,
+            transactionDate: _affectWalletNow
+                ? _transactionDate.millisecondsSinceEpoch
+                : null,
             note: _noteController.text.trim().isEmpty
                 ? null
                 : _noteController.text.trim(),
           );
       if (mounted) {
+        showArthaToast(
+          context,
+          _direction == 'payable'
+              ? 'Catatan utang berhasil disimpan.'
+              : 'Catatan piutang berhasil disimpan.',
+        );
         Navigator.of(context).pop();
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isSaving = false;
-          _errorText = '$e';
+          _errorText = formatUserError(e);
         });
       }
     }

@@ -4,23 +4,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/artha_error.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/database/daos/debt_dao.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/debt_providers.dart';
 
+bool _isDebtPaymentSheetOpen = false;
+
 Future<void> showDebtPaymentSheet(
   BuildContext context,
   DebtWithProgress item,
 ) async {
-  await showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) => DebtPaymentSheet(item: item),
-  );
+  if (_isDebtPaymentSheetOpen) return;
+  _isDebtPaymentSheetOpen = true;
+  try {
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => DebtPaymentSheet(item: item),
+    );
+  } finally {
+    _isDebtPaymentSheetOpen = false;
+  }
 }
 
 class DebtPaymentSheet extends ConsumerStatefulWidget {
@@ -36,6 +47,7 @@ class _DebtPaymentSheetState extends ConsumerState<DebtPaymentSheet> {
   late final TextEditingController _amountController;
   final _noteController = TextEditingController();
   late bool _isPartialMode;
+  DateTime _transactionDate = DateTime.now();
   int? _selectedWalletId;
   int? _selectedCategoryId;
   bool _isSaving = false;
@@ -89,6 +101,28 @@ class _DebtPaymentSheetState extends ConsumerState<DebtPaymentSheet> {
           : '';
       _errorText = null;
     });
+  }
+
+  Future<void> _pickTransactionDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _transactionDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null && mounted) {
+      final now = DateTime.now();
+      setState(() {
+        _transactionDate = DateTime(
+          picked.year,
+          picked.month,
+          picked.day,
+          now.hour,
+          now.minute,
+          now.second,
+        );
+      });
+    }
   }
 
   @override
@@ -276,6 +310,34 @@ class _DebtPaymentSheetState extends ConsumerState<DebtPaymentSheet> {
                 ),
               ],
               const SizedBox(height: 14),
+              Text('Tanggal Pembayaran', style: textTheme.labelMedium),
+              const SizedBox(height: 6),
+              Container(
+                decoration: BoxDecoration(
+                  color: tokens.card,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: tokens.borderSubtle),
+                ),
+                child: ListTile(
+                  key: const Key('debt_payment_date_button'),
+                  dense: true,
+                  leading: Icon(
+                    Icons.calendar_today_rounded,
+                    color: tokens.textSecondary,
+                    size: 18,
+                  ),
+                  title: Text(
+                    formatIndonesianShortDate(_transactionDate),
+                    style: textTheme.bodyMedium,
+                  ),
+                  trailing: Icon(
+                    Icons.chevron_right_rounded,
+                    color: tokens.textSecondary,
+                  ),
+                  onTap: _pickTransactionDate,
+                ),
+              ),
+              const SizedBox(height: 14),
               TextField(
                 key: const Key('debt_payment_note_field'),
                 controller: _noteController,
@@ -288,7 +350,23 @@ class _DebtPaymentSheetState extends ConsumerState<DebtPaymentSheet> {
               FilledButton(
                 key: const Key('debt_payment_save_button'),
                 onPressed: _isSaving ? null : _save,
-                child: const Text('Catat Pembayaran'),
+                child: _isSaving
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: tokens.actionOnPrimary,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Text('Menyimpan...'),
+                        ],
+                      )
+                    : const Text('Catat Pembayaran'),
               ),
             ],
             ),
@@ -299,9 +377,18 @@ class _DebtPaymentSheetState extends ConsumerState<DebtPaymentSheet> {
   }
 
   Future<void> _save() async {
+    if (_isSaving) return;
     final amount = parseRupiahInput(_amountController.text);
     if (amount <= 0) {
       setState(() => _errorText = 'Nominal pembayaran harus lebih dari 0');
+      return;
+    }
+    final remaining = widget.item.effectiveRemaining;
+    if (amount > remaining) {
+      setState(
+        () => _errorText =
+            'Nominal melebihi sisa maksimal (${formatRupiah(remaining)})',
+      );
       return;
     }
     if (_selectedWalletId == null) {
@@ -322,18 +409,20 @@ class _DebtPaymentSheetState extends ConsumerState<DebtPaymentSheet> {
             categoryId: widget.item.debt.paymentCountsAsExpense
                 ? _selectedCategoryId
                 : null,
+            transactionDate: _transactionDate.millisecondsSinceEpoch,
             note: _noteController.text.trim().isEmpty
                 ? null
                 : _noteController.text.trim(),
           );
       if (mounted) {
+        showArthaToast(context, 'Pembayaran berhasil dicatat.');
         Navigator.of(context).pop();
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isSaving = false;
-          _errorText = '$e';
+          _errorText = formatUserError(e);
         });
       }
     }

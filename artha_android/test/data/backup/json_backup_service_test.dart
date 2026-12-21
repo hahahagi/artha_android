@@ -5,6 +5,8 @@ import 'package:artha_android/data/backup/json_backup_service.dart';
 import 'package:artha_android/data/database/app_database.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 void main() {
   late AppDatabase db;
@@ -507,4 +509,229 @@ void main() {
       expect((await db.select(db.debts).get()).length, 1);
     },
   );
+
+  test(
+    'restoreFromJsonString menolak kombinasi debt dan transaksi yang tidak konsisten',
+    () async {
+      final now = DateTime(2026, 12, 10).millisecondsSinceEpoch;
+      Map<String, dynamic> basePayload({
+        required List<Map<String, dynamic>> debts,
+        required List<Map<String, dynamic>> transactions,
+      }) => {
+        'backup_format_version': 2,
+        'app_schema_version': 2,
+        'wallets': [
+          {
+            'id': 1,
+            'name': 'Tunai',
+            'type': 'cash',
+            'initial_balance': 0,
+            'color_hex': '#1F6E58',
+            'icon_name': 'payments',
+            'is_archived': false,
+            'created_at': now,
+          },
+        ],
+        'categories': [
+          {
+            'id': 1,
+            'name': 'Biaya Admin',
+            'type': 'expense',
+            'color_hex': '#925B00',
+            'icon_name': 'receipt_long',
+            'is_system': true,
+            'is_archived': false,
+          },
+          {
+            'id': 2,
+            'name': 'Cicilan & Utang',
+            'type': 'expense',
+            'color_hex': '#EC6280',
+            'icon_name': 'credit_card',
+            'is_system': false,
+            'is_archived': false,
+          },
+        ],
+        'budgets': [],
+        'debts': debts,
+        'transactions': transactions,
+      };
+
+      // 1. receivable dengan payment_counts_as_expense = true
+      await expectLater(
+        backupService.restoreFromJsonString(
+          jsonEncode(
+            basePayload(
+              debts: [
+                {
+                  'id': 1,
+                  'direction': 'receivable',
+                  'party_name': 'Andi',
+                  'total_amount': 100000,
+                  'installment_count': null,
+                  'due_date': null,
+                  'payment_counts_as_expense': true,
+                  'note': null,
+                  'closed_at': null,
+                  'is_archived': false,
+                  'created_at': now,
+                  'updated_at': now,
+                },
+              ],
+              transactions: [],
+            ),
+          ),
+        ),
+        throwsA(isA<BackupValidationException>()),
+      );
+
+      // 2. pencairan receivable harus debt_out, bukan debt_in
+      await expectLater(
+        backupService.restoreFromJsonString(
+          jsonEncode(
+            basePayload(
+              debts: [
+                {
+                  'id': 1,
+                  'direction': 'receivable',
+                  'party_name': 'Andi',
+                  'total_amount': 100000,
+                  'installment_count': null,
+                  'due_date': null,
+                  'payment_counts_as_expense': false,
+                  'note': null,
+                  'closed_at': null,
+                  'is_archived': false,
+                  'created_at': now,
+                  'updated_at': now,
+                },
+              ],
+              transactions: [
+                {
+                  'id': 1,
+                  'type': 'debt_in',
+                  'amount': 100000,
+                  'wallet_id': 1,
+                  'destination_wallet_id': null,
+                  'category_id': null,
+                  'parent_transfer_id': null,
+                  'debt_id': 1,
+                  'debt_entry_kind': 'disbursement',
+                  'transaction_date': now,
+                  'note': null,
+                  'created_at': now,
+                  'updated_at': now,
+                },
+              ],
+            ),
+          ),
+        ),
+        throwsA(isA<BackupValidationException>()),
+      );
+
+      // 3. payable dengan payment_counts_as_expense = true tidak boleh dibayar dengan debt_out
+      await expectLater(
+        backupService.restoreFromJsonString(
+          jsonEncode(
+            basePayload(
+              debts: [
+                {
+                  'id': 1,
+                  'direction': 'payable',
+                  'party_name': 'PayLater',
+                  'total_amount': 100000,
+                  'installment_count': null,
+                  'due_date': null,
+                  'payment_counts_as_expense': true,
+                  'note': null,
+                  'closed_at': null,
+                  'is_archived': false,
+                  'created_at': now,
+                  'updated_at': now,
+                },
+              ],
+              transactions: [
+                {
+                  'id': 1,
+                  'type': 'debt_out',
+                  'amount': 50000,
+                  'wallet_id': 1,
+                  'destination_wallet_id': null,
+                  'category_id': null,
+                  'parent_transfer_id': null,
+                  'debt_id': 1,
+                  'debt_entry_kind': 'payment',
+                  'transaction_date': now,
+                  'note': null,
+                  'created_at': now,
+                  'updated_at': now,
+                },
+              ],
+            ),
+          ),
+        ),
+        throwsA(isA<BackupValidationException>()),
+      );
+
+      // 4. expense payment tidak boleh merujuk receivable / non-expense payable
+      await expectLater(
+        backupService.restoreFromJsonString(
+          jsonEncode(
+            basePayload(
+              debts: [
+                {
+                  'id': 1,
+                  'direction': 'payable',
+                  'party_name': 'Pinjam Tunai',
+                  'total_amount': 100000,
+                  'installment_count': null,
+                  'due_date': null,
+                  'payment_counts_as_expense': false,
+                  'note': null,
+                  'closed_at': null,
+                  'is_archived': false,
+                  'created_at': now,
+                  'updated_at': now,
+                },
+              ],
+              transactions: [
+                {
+                  'id': 1,
+                  'type': 'expense',
+                  'amount': 50000,
+                  'wallet_id': 1,
+                  'destination_wallet_id': null,
+                  'category_id': 2,
+                  'parent_transfer_id': null,
+                  'debt_id': 1,
+                  'debt_entry_kind': 'payment',
+                  'transaction_date': now,
+                  'note': null,
+                  'created_at': now,
+                  'updated_at': now,
+                },
+              ],
+            ),
+          ),
+        ),
+        throwsA(isA<BackupValidationException>()),
+      );
+    },
+  );
+
+  test('saveLastBackupAt dan loadLastBackupAt menyimpan timestamp ekspor terakhir', () async {
+    final previousStore = SharedPreferencesAsyncPlatform.instance;
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    addTearDown(() => SharedPreferencesAsyncPlatform.instance = previousStore);
+
+    expect(await JsonBackupService.loadLastBackupAt(), isNull);
+
+    final timestamp = DateTime(2026, 12, 21, 22, 45);
+    await JsonBackupService.saveLastBackupAt(timestamp);
+
+    final loaded = await JsonBackupService.loadLastBackupAt();
+    expect(loaded, isNotNull);
+    expect(loaded!.millisecondsSinceEpoch, timestamp.millisecondsSinceEpoch);
+  });
 }

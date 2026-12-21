@@ -13,3 +13,23 @@ final jsonBackupServiceProvider = Provider<JsonBackupService>((ref) {
   final db = ref.watch(appDatabaseProvider);
   return JsonBackupService(db);
 });
+
+class LastBackupAtNotifier extends AsyncNotifier<DateTime?> {
+  @override
+  Future<DateTime?> build() => JsonBackupService.loadLastBackupAt();
+
+  Future<void> record([DateTime? timestamp]) async {
+    final value = timestamp ?? DateTime.now();
+    await JsonBackupService.saveLastBackupAt(value);
+    state = AsyncData(value);
+  }
+
+  Future<void> refresh() async {
+    state = AsyncData(await JsonBackupService.loadLastBackupAt());
+  }
+}
+
+final lastBackupAtProvider =
+    AsyncNotifierProvider<LastBackupAtNotifier, DateTime?>(
+      LastBackupAtNotifier.new,
+    );

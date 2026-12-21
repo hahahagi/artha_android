@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
 
+import '../../../core/utils/currency_formatter.dart';
 import '../app_database.dart';
 import '../tables/categories.dart';
 import '../tables/debts.dart';
@@ -242,6 +243,14 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
       if (paidAmount >= debt.totalAmount) {
         throw StateError('Utang/piutang ini sudah lunas');
       }
+      final remainingAmount = debt.totalAmount - paidAmount;
+      if (amount > remainingAmount) {
+        throw ArgumentError.value(
+          amount,
+          'amount',
+          'Nominal pembayaran melebihi sisa utang/piutang (${formatRupiah(remainingAmount)})',
+        );
+      }
 
       await _assertWalletExists(walletId);
 
@@ -315,6 +324,109 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
           updatedAt: Value(now),
         ),
       );
+    });
+  }
+
+  /// Clears `closedAt` so a manually closed debt becomes active again.
+  Future<void> reopenDebt(int debtId) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await transaction(() async {
+      final debt = await (select(debts)..where((d) => d.id.equals(debtId)))
+          .getSingleOrNull();
+      if (debt == null) {
+        throw ArgumentError.value(debtId, 'debtId', 'Utang/piutang tidak ditemukan');
+      }
+      if (debt.isArchived) {
+        throw StateError(
+          'Pulihkan utang/piutang dari arsip terlebih dahulu sebelum membukanya kembali',
+        );
+      }
+      if (debt.closedAt == null) {
+        return;
+      }
+
+      await (update(debts)..where((d) => d.id.equals(debtId))).write(
+        DebtsCompanion(
+          closedAt: const Value(null),
+          updatedAt: Value(now),
+        ),
+      );
+    });
+  }
+
+  /// Soft-archives a debt regardless of whether it has linked transactions.
+  Future<void> archiveDebt(int debtId) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await transaction(() async {
+      final existing = await (select(debts)..where((d) => d.id.equals(debtId)))
+          .getSingleOrNull();
+      if (existing == null) {
+        throw ArgumentError.value(debtId, 'debtId', 'Utang/piutang tidak ditemukan');
+      }
+      if (existing.isArchived) {
+        return;
+      }
+
+      await (update(debts)..where((d) => d.id.equals(debtId))).write(
+        DebtsCompanion(
+          isArchived: const Value(true),
+          updatedAt: Value(now),
+        ),
+      );
+    });
+  }
+
+  /// Restores an archived debt back to active/settled lists.
+  Future<void> restoreDebt(int debtId) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await transaction(() async {
+      final existing = await (select(debts)..where((d) => d.id.equals(debtId)))
+          .getSingleOrNull();
+      if (existing == null) {
+        throw ArgumentError.value(debtId, 'debtId', 'Utang/piutang tidak ditemukan');
+      }
+      if (!existing.isArchived) {
+        return;
+      }
+
+      await (update(debts)..where((d) => d.id.equals(debtId))).write(
+        DebtsCompanion(
+          isArchived: const Value(false),
+          updatedAt: Value(now),
+        ),
+      );
+    });
+  }
+
+  /// Counts all disbursement/payment transactions linked to [debtId].
+  Future<int> countDebtTransactions(int debtId) async {
+    final row = await customSelect(
+      '''
+      SELECT COUNT(*) AS tx_count
+      FROM transactions
+      WHERE debt_id = ?
+      ''',
+      variables: [Variable.withInt(debtId)],
+      readsFrom: {transactions},
+    ).getSingle();
+    return row.read<int>('tx_count');
+  }
+
+  /// Permanently deletes all linked transactions first (FK-safe), then deletes the debt row.
+  /// Returns the number of deleted transactions.
+  Future<int> deleteDebtPermanently(int debtId) async {
+    return transaction(() async {
+      final existing = await (select(debts)..where((d) => d.id.equals(debtId)))
+          .getSingleOrNull();
+      if (existing == null) {
+        throw ArgumentError.value(debtId, 'debtId', 'Utang/piutang tidak ditemukan');
+      }
+
+      final deletedTxCount = await (delete(transactions)
+            ..where((t) => t.debtId.equals(debtId)))
+          .go();
+      await (delete(debts)..where((d) => d.id.equals(debtId))).go();
+      return deletedTxCount;
     });
   }
 
@@ -403,27 +515,7 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
       variables: variables,
       readsFrom: {debts, transactions},
     ).watch().map((rows) {
-      final items = rows.map((row) {
-        final debt = Debt(
-          id: row.read<int>('id'),
-          direction: row.read<String>('direction'),
-          partyName: row.read<String>('party_name'),
-          totalAmount: row.read<int>('total_amount'),
-          installmentCount: row.readNullable<int>('installment_count'),
-          dueDate: row.readNullable<int>('due_date'),
-          paymentCountsAsExpense: row.read<bool>('payment_counts_as_expense'),
-          note: row.readNullable<String>('note'),
-          closedAt: row.readNullable<int>('closed_at'),
-          isArchived: row.read<bool>('is_archived'),
-          createdAt: row.read<int>('created_at'),
-          updatedAt: row.read<int>('updated_at'),
-        );
-        return DebtWithProgress(
-          debt: debt,
-          paidAmount: row.read<int>('paid_amount'),
-          paidInstallments: row.read<int>('paid_installments'),
-        );
-      });
+      final items = rows.map(_readDebtWithProgress);
 
       final settledFilter = filter.isSettled;
       if (settledFilter == null) {
@@ -431,6 +523,76 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
       }
       return items.where((item) => item.isSettled == settledFilter).toList();
     });
+  }
+
+  Stream<List<DebtWithProgress>> watchArchivedDebtsWithProgress() {
+    const sql = '''
+      SELECT
+        d.id, d.direction, d.party_name, d.total_amount, d.installment_count,
+        d.due_date, d.payment_counts_as_expense, d.note, d.closed_at,
+        d.is_archived, d.created_at, d.updated_at,
+        COALESCE(
+          SUM(CASE WHEN t.debt_entry_kind = 'payment' THEN t.amount ELSE 0 END),
+          0
+        ) AS paid_amount,
+        COUNT(CASE WHEN t.debt_entry_kind = 'payment' THEN 1 END) AS paid_installments
+      FROM debts d
+      LEFT JOIN transactions t ON t.debt_id = d.id
+      WHERE d.is_archived = 1
+      GROUP BY d.id
+      ORDER BY d.updated_at DESC, d.id DESC
+    ''';
+
+    return customSelect(
+      sql,
+      readsFrom: {debts, transactions},
+    ).watch().map((rows) => rows.map(_readDebtWithProgress).toList());
+  }
+
+  Stream<DebtWithProgress?> watchDebtById(int debtId) {
+    const sql = '''
+      SELECT
+        d.id, d.direction, d.party_name, d.total_amount, d.installment_count,
+        d.due_date, d.payment_counts_as_expense, d.note, d.closed_at,
+        d.is_archived, d.created_at, d.updated_at,
+        COALESCE(
+          SUM(CASE WHEN t.debt_entry_kind = 'payment' THEN t.amount ELSE 0 END),
+          0
+        ) AS paid_amount,
+        COUNT(CASE WHEN t.debt_entry_kind = 'payment' THEN 1 END) AS paid_installments
+      FROM debts d
+      LEFT JOIN transactions t ON t.debt_id = d.id
+      WHERE d.id = ?
+      GROUP BY d.id
+    ''';
+
+    return customSelect(
+      sql,
+      variables: [Variable.withInt(debtId)],
+      readsFrom: {debts, transactions},
+    ).watch().map((rows) => rows.isEmpty ? null : _readDebtWithProgress(rows.first));
+  }
+
+  DebtWithProgress _readDebtWithProgress(QueryRow row) {
+    final debt = Debt(
+      id: row.read<int>('id'),
+      direction: row.read<String>('direction'),
+      partyName: row.read<String>('party_name'),
+      totalAmount: row.read<int>('total_amount'),
+      installmentCount: row.readNullable<int>('installment_count'),
+      dueDate: row.readNullable<int>('due_date'),
+      paymentCountsAsExpense: row.read<bool>('payment_counts_as_expense'),
+      note: row.readNullable<String>('note'),
+      closedAt: row.readNullable<int>('closed_at'),
+      isArchived: row.read<bool>('is_archived'),
+      createdAt: row.read<int>('created_at'),
+      updatedAt: row.read<int>('updated_at'),
+    );
+    return DebtWithProgress(
+      debt: debt,
+      paidAmount: row.read<int>('paid_amount'),
+      paidInstallments: row.read<int>('paid_installments'),
+    );
   }
 
   Stream<ActiveDebtSummary> watchActiveDebtSummary() {
@@ -484,6 +646,11 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
     if (wallet == null) {
       throw ArgumentError.value(walletId, 'walletId', 'Dompet tidak ditemukan');
     }
+    if (wallet.isArchived) {
+      throw StateError(
+        'Dompet "${wallet.name}" sudah diarsipkan dan tidak dapat digunakan',
+      );
+    }
   }
 
   Future<int> _resolveExpenseCategoryId(int? categoryId) async {
@@ -503,21 +670,40 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
           'Kategori "${category.name}" bukan bertipe expense',
         );
       }
+      if (category.isArchived) {
+        throw StateError(
+          'Kategori "${category.name}" sudah diarsipkan dan tidak dapat digunakan',
+        );
+      }
       return category.id;
     }
 
     final defaultCategory = await (select(categories)
           ..where(
             (c) =>
-                c.name.equals('Cicilan & Utang') & c.type.equals('expense'),
+                c.name.equals('Cicilan & Utang') &
+                c.type.equals('expense') &
+                c.isArchived.equals(false),
           ))
         .getSingleOrNull();
-    if (defaultCategory == null) {
-      throw StateError(
-        'Kategori default "Cicilan & Utang" tidak ditemukan',
-      );
+    if (defaultCategory != null) {
+      return defaultCategory.id;
     }
-    return defaultCategory.id;
+
+    final fallbackCategory = await (select(categories)
+          ..where(
+            (c) => c.type.equals('expense') & c.isArchived.equals(false),
+          )
+          ..orderBy([
+            (c) => OrderingTerm(expression: c.isSystem),
+            (c) => OrderingTerm(expression: c.id),
+          ])
+          ..limit(1))
+        .getSingleOrNull();
+    if (fallbackCategory == null) {
+      throw StateError('Tidak ada kategori pengeluaran aktif yang tersedia');
+    }
+    return fallbackCategory.id;
   }
 
   String? _normalizeNote(String? note) {

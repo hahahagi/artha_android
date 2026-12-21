@@ -31,6 +31,18 @@ final debtsWithProgressProvider =
       return ref.watch(debtDaoProvider).watchDebtsWithProgress(filter);
     });
 
+final archivedDebtsWithProgressProvider =
+    StreamProvider<List<DebtWithProgress>>((ref) {
+      return ref.watch(debtDaoProvider).watchArchivedDebtsWithProgress();
+    });
+
+final debtByIdProvider = StreamProvider.family<DebtWithProgress?, int>((
+  ref,
+  debtId,
+) {
+  return ref.watch(debtDaoProvider).watchDebtById(debtId);
+});
+
 final debtTransactionsProvider =
     StreamProvider.family<List<TransactionDetail>, int>((ref, debtId) {
       final db = ref.watch(appDatabaseProvider);

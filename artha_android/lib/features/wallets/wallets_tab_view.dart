@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/artha_error.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/database/app_database.dart';
 import '../../data/database/daos/wallet_dao.dart';
@@ -13,17 +15,34 @@ import '../transactions/transaction_form_sheet.dart';
 import '../transactions/transactions_screen.dart';
 import 'settings_section.dart';
 
+final _archivedWalletsProvider = StreamProvider<List<WalletWithBalance>>((ref) {
+  return ref
+      .watch(appDatabaseProvider)
+      .walletDao
+      .watchArchivedWalletsWithBalance();
+});
+
+bool _isWalletFormSheetOpen = false;
+bool _isWalletDetailSheetOpen = false;
+
 Future<void> showWalletFormSheet(
   BuildContext context, {
   Wallet? existing,
 }) async {
-  await showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) => _WalletFormSheet(existing: existing),
-  );
+  if (_isWalletFormSheetOpen) return;
+  _isWalletFormSheetOpen = true;
+  try {
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _WalletFormSheet(existing: existing),
+    );
+  } finally {
+    _isWalletFormSheetOpen = false;
+  }
 }
 
 class WalletsTabView extends ConsumerWidget {
@@ -34,25 +53,28 @@ class WalletsTabView extends ConsumerWidget {
     final tokens = context.arthaColors;
     final textTheme = Theme.of(context).textTheme;
     final walletsAsync = ref.watch(activeWalletsProvider);
+    final archivedWallets =
+        ref.watch(_archivedWalletsProvider).value ?? const <WalletWithBalance>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
           children: [
-            Expanded(
-              child: Text(
-                'Daftar Dompet',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.titleMedium,
-              ),
+            Text(
+              'Daftar Dompet',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.titleMedium,
             ),
-            const SizedBox(width: 8),
             if (walletsAsync.value != null)
-              Flexible(
-                flex: 0,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
                 child: Text(
                   formatRupiah(
                     walletsAsync.value!.fold<int>(
@@ -112,6 +134,12 @@ class WalletsTabView extends ConsumerWidget {
             );
           },
         ),
+        if (archivedWallets.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Text('Dompet Diarsipkan', style: textTheme.titleSmall),
+          const SizedBox(height: 8),
+          _ArchivedWalletsSection(wallets: archivedWallets),
+        ],
         const SizedBox(height: 24),
         const SettingsSection(),
       ],
@@ -122,14 +150,125 @@ class WalletsTabView extends ConsumerWidget {
     BuildContext context,
     WalletWithBalance item,
   ) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _WalletDetailSheet(
-        item: item,
-        onEdit: () => showWalletFormSheet(context, existing: item.wallet),
+    if (_isWalletDetailSheetOpen) return;
+    _isWalletDetailSheetOpen = true;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        useSafeArea: true,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => _WalletDetailSheet(
+          item: item,
+          onEdit: () => showWalletFormSheet(context, existing: item.wallet),
+          onTransfer: () {
+            if (!context.mounted) return;
+            showModalBottomSheet<void>(
+              context: context,
+              useRootNavigator: true,
+              useSafeArea: true,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (_) => TransactionFormSheet(
+                initialWalletId: item.wallet.id,
+                initialMode: 'transfer',
+              ),
+            );
+          },
+        ),
+      );
+    } finally {
+      _isWalletDetailSheetOpen = false;
+    }
+  }
+}
+
+class _ArchivedWalletsSection extends ConsumerStatefulWidget {
+  final List<WalletWithBalance> wallets;
+
+  const _ArchivedWalletsSection({required this.wallets});
+
+  @override
+  ConsumerState<_ArchivedWalletsSection> createState() =>
+      _ArchivedWalletsSectionState();
+}
+
+class _ArchivedWalletsSectionState
+    extends ConsumerState<_ArchivedWalletsSection> {
+  int? _restoringId;
+
+  Future<void> _restore(WalletWithBalance item) async {
+    if (_restoringId != null) return;
+    setState(() => _restoringId = item.wallet.id);
+    try {
+      await ref
+          .read(appDatabaseProvider)
+          .walletDao
+          .restoreWallet(item.wallet.id);
+      if (mounted) {
+        showArthaToast(context, 'Dompet "${item.wallet.name}" dipulihkan.');
+      }
+    } catch (e) {
+      if (mounted) {
+        showArthaToast(
+          context,
+          'Gagal memulihkan dompet: ${formatUserError(e)}',
+          type: ArthaToastType.error,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _restoringId = null);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.arthaColors;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.card,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: tokens.borderSubtle),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < widget.wallets.length; i++) ...[
+            ListTile(
+              dense: true,
+              leading: Icon(
+                resolveArthaIcon(widget.wallets[i].wallet.iconName),
+                color: tokens.textSecondary,
+                size: 20,
+              ),
+              title: Text(
+                widget.wallets[i].wallet.name,
+                style: textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Text(
+                '${walletTypeDisplayLabel(widget.wallets[i].wallet.type)} • ${formatRupiah(widget.wallets[i].currentBalance)}',
+                style: textTheme.labelSmall?.copyWith(
+                  fontFeatures: amountFontFeatures,
+                ),
+              ),
+              trailing: TextButton(
+                onPressed: _restoringId != null
+                    ? null
+                    : () => _restore(widget.wallets[i]),
+                child: const Text('Pulihkan'),
+              ),
+            ),
+            if (i < widget.wallets.length - 1)
+              Divider(height: 1, color: tokens.borderSubtle),
+          ],
+        ],
       ),
     );
   }
@@ -227,22 +366,89 @@ class WalletCardTile extends StatelessWidget {
   }
 }
 
-class _WalletDetailSheet extends ConsumerWidget {
+class _WalletDetailSheet extends ConsumerStatefulWidget {
   final WalletWithBalance item;
   final VoidCallback onEdit;
+  final VoidCallback onTransfer;
 
-  const _WalletDetailSheet({required this.item, required this.onEdit});
+  const _WalletDetailSheet({
+    required this.item,
+    required this.onEdit,
+    required this.onTransfer,
+  });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_WalletDetailSheet> createState() => _WalletDetailSheetState();
+}
+
+class _WalletDetailSheetState extends ConsumerState<_WalletDetailSheet> {
+  bool _isBusy = false;
+
+  Future<void> _handleArchiveWallet(
+    BuildContext sheetCtx,
+    Wallet wallet,
+  ) async {
+    if (_isBusy) return;
+    setState(() => _isBusy = true);
+    try {
+      final tokens = sheetCtx.arthaColors;
+      final confirmed = await showDialog<bool>(
+        context: sheetCtx,
+        builder: (dialogCtx) => AlertDialog(
+          title: Text('Arsipkan ${wallet.name}?'),
+          content: const Text(
+            'Dompet akan dipindahkan ke daftar Arsip dan dapat dipulihkan kapan saja. Pengarsipan hanya diizinkan saat saldo Rp 0.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: tokens.actionPrimary,
+                foregroundColor: tokens.actionOnPrimary,
+              ),
+              onPressed: () => Navigator.of(dialogCtx).pop(true),
+              child: const Text('Arsipkan'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+      await ref
+          .read(appDatabaseProvider)
+          .walletDao
+          .archiveWallet(wallet.id);
+      if (sheetCtx.mounted) {
+        showArthaToast(sheetCtx, 'Dompet "${wallet.name}" dipindahkan ke Arsip.');
+        Navigator.of(sheetCtx).pop();
+      }
+    } catch (e) {
+      if (sheetCtx.mounted) {
+        showArthaToast(
+          sheetCtx,
+          formatUserError(e),
+          type: ArthaToastType.error,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isBusy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final tokens = context.arthaColors;
     final textTheme = Theme.of(context).textTheme;
     final walletsAsync = ref.watch(activeWalletsProvider);
     final liveItem =
         walletsAsync.value
-            ?.where((w) => w.wallet.id == item.wallet.id)
+            ?.where((w) => w.wallet.id == widget.item.wallet.id)
             .firstOrNull ??
-        item;
+        widget.item;
     final wallet = liveItem.wallet;
     final isNegative = liveItem.currentBalance < 0;
 
@@ -259,7 +465,12 @@ class _WalletDetailSheet extends ConsumerWidget {
           ),
           child: ListView(
             controller: scrollController,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              12,
+              16,
+              24 + MediaQuery.paddingOf(sheetCtx).bottom,
+            ),
             children: [
               Center(
                 child: Container(
@@ -327,6 +538,7 @@ class _WalletDetailSheet extends ConsumerWidget {
                       showModalBottomSheet<void>(
                         context: context,
                         useRootNavigator: true,
+                        useSafeArea: true,
                         isScrollControlled: true,
                         backgroundColor: Colors.transparent,
                         builder: (_) =>
@@ -337,67 +549,85 @@ class _WalletDetailSheet extends ConsumerWidget {
                     label: const Text('Catat'),
                   ),
                   OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.of(sheetCtx).pop();
-                      onEdit();
-                    },
+                    onPressed: _isBusy
+                        ? null
+                        : () {
+                            Navigator.of(sheetCtx).pop();
+                            widget.onEdit();
+                          },
                     icon: const Icon(Icons.edit_rounded, size: 18),
                     label: const Text('Edit'),
                   ),
                   OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: tokens.expense,
-                      side: BorderSide(color: tokens.expense),
-                    ),
-                    onPressed: () async {
-                      final confirmed = await showDialog<bool>(
-                        context: sheetCtx,
-                        builder: (dialogCtx) => AlertDialog(
-                          title: Text('Hapus ${wallet.name}?'),
-                          content: const Text(
-                            'Dompet tanpa transaksi akan dihapus permanen. Dompet yang sudah dipakai di transaksi akan diarsipkan agar saldo lama tetap akurat.',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.of(dialogCtx).pop(false),
-                              child: const Text('Batal'),
-                            ),
-                            FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: tokens.expense,
-                                foregroundColor: tokens.card,
-                              ),
-                              onPressed: () => Navigator.of(dialogCtx).pop(true),
-                              child: const Text('Lanjutkan'),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (confirmed != true) return;
-                      final deleted = await ref
-                          .read(appDatabaseProvider)
-                          .walletDao
-                          .deleteOrArchiveWallet(wallet.id);
-                      if (sheetCtx.mounted) {
-                        Navigator.of(sheetCtx).pop();
-                      }
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              deleted
-                                  ? 'Dompet "${wallet.name}" dihapus.'
-                                  : 'Dompet "${wallet.name}" diarsipkan untuk menjaga histori.',
-                            ),
-                          ),
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.delete_rounded, size: 18),
-                    label: const Text('Hapus'),
+                    onPressed: _isBusy
+                        ? null
+                        : () => _handleArchiveWallet(sheetCtx, wallet),
+                    icon: const Icon(Icons.archive_outlined, size: 18),
+                    label: const Text('Arsipkan'),
                   ),
                 ],
               ),
+              if (liveItem.currentBalance != 0) ...[
+                const SizedBox(height: 12),
+                Container(
+                  key: const Key('wallet_archive_guard_banner'),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: tokens.warningContainer,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: tokens.warning.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 18,
+                            color: tokens.warning,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Saldo masih ${formatRupiah(liveItem.currentBalance)}. Kosongkan atau pindahkan saldo terlebih dahulu sebelum mengarsipkan dompet ini.',
+                              style: textTheme.labelMedium?.copyWith(
+                                color: tokens.textPrimary,
+                                fontFeatures: amountFontFeatures,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: FilledButton.icon(
+                          key: const Key('wallet_detail_transfer_shortcut'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: tokens.actionPrimary,
+                            foregroundColor: tokens.actionOnPrimary,
+                            minimumSize: const Size(0, 36),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          onPressed: _isBusy
+                              ? null
+                              : () {
+                                  setState(() => _isBusy = true);
+                                  Navigator.of(sheetCtx).pop();
+                                  widget.onTransfer();
+                                },
+                          icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                          label: const Text('Transfer'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               Text('Mutasi Dompet Ini', style: textTheme.titleMedium),
               const SizedBox(height: 8),
@@ -664,6 +894,7 @@ class _WalletFormSheetState extends ConsumerState<_WalletFormSheet> {
   }
 
   Future<void> _save() async {
+    if (_isSaving) return;
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       setState(() => _errorText = 'Nama dompet wajib diisi');
@@ -701,13 +932,19 @@ class _WalletFormSheetState extends ConsumerState<_WalletFormSheet> {
         );
       }
       if (mounted) {
+        showArthaToast(
+          context,
+          widget.existing == null
+              ? 'Dompet "$name" berhasil ditambahkan.'
+              : 'Dompet "$name" berhasil diperbarui.',
+        );
         Navigator.of(context).pop();
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isSaving = false;
-          _errorText = '$e';
+          _errorText = formatUserError(e);
         });
       }
     }

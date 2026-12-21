@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import '../../../core/utils/artha_error.dart';
+import '../../../core/utils/currency_formatter.dart';
 import '../app_database.dart';
 import '../tables/transactions.dart';
 import '../tables/wallets.dart';
@@ -30,6 +32,17 @@ class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
   static const Set<String> _allowedTypes = {'cash', 'bank', 'ewallet', 'other'};
 
   Stream<List<WalletWithBalance>> watchActiveWalletsWithBalance() {
+    return _watchWalletsWithBalance(archived: false);
+  }
+
+  Stream<List<WalletWithBalance>> watchArchivedWalletsWithBalance() {
+    return _watchWalletsWithBalance(archived: true);
+  }
+
+  Stream<List<WalletWithBalance>> _watchWalletsWithBalance({
+    required bool archived,
+  }) {
+    final archivedFlag = archived ? 1 : 0;
     return customSelect(
       '''
       SELECT w.id, w.name, w.type, w.initial_balance, w.color_hex, w.icon_name,
@@ -48,10 +61,11 @@ class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
       FROM wallets w
       LEFT JOIN transactions t
         ON t.wallet_id = w.id OR t.destination_wallet_id = w.id
-      WHERE w.is_archived = 0
+      WHERE w.is_archived = ?
       GROUP BY w.id
       ORDER BY w.id ASC
       ''',
+      variables: [Variable.withInt(archivedFlag)],
       readsFrom: {wallets, transactions},
     ).watch().map((rows) {
       return rows.map((row) {
@@ -127,10 +141,71 @@ class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
     );
   }
 
+  /// Soft-archives the wallet when its current balance is zero, regardless of
+  /// whether it has linked transactions.
+  ///
+  /// Throws [ArthaValidationException] when current balance is non-zero.
+  Future<void> archiveWallet(int walletId) async {
+    await transaction(() async {
+      final wallet = await (select(wallets)..where((w) => w.id.equals(walletId)))
+          .getSingleOrNull();
+      if (wallet == null) {
+        throw ArgumentError.value(walletId, 'walletId', 'Dompet tidak ditemukan');
+      }
+      if (wallet.isArchived) {
+        return;
+      }
+
+      final currentBalance = await _getWalletCurrentBalance(walletId);
+      if (currentBalance != 0) {
+        throw ArthaValidationException(
+          'Dompet "${wallet.name}" masih memiliki saldo ${formatRupiah(currentBalance)}. Kosongkan atau pindahkan saldo terlebih dahulu sebelum mengarsipkan.',
+        );
+      }
+
+      await (update(wallets)..where((w) => w.id.equals(walletId))).write(
+        const WalletsCompanion(isArchived: Value(true)),
+      );
+    });
+  }
+
+  Future<int> _getWalletCurrentBalance(int walletId) async {
+    final balRow = await customSelect(
+      '''
+      SELECT w.initial_balance + COALESCE(
+        SUM(
+          CASE
+            WHEN t.wallet_id = w.id AND t.type IN ('income', 'debt_in') THEN t.amount
+            WHEN t.wallet_id = w.id AND t.type IN ('expense', 'transfer', 'debt_out') THEN -t.amount
+            WHEN t.destination_wallet_id = w.id AND t.type = 'transfer' THEN t.amount
+            ELSE 0
+          END
+        ),
+        0
+      ) AS current_balance
+      FROM wallets w
+      LEFT JOIN transactions t
+        ON t.wallet_id = w.id OR t.destination_wallet_id = w.id
+      WHERE w.id = ?
+      GROUP BY w.id
+      ''',
+      variables: [Variable.withInt(walletId)],
+      readsFrom: {wallets, transactions},
+    ).getSingle();
+    return balRow.read<int>('current_balance');
+  }
+
   /// Deletes the wallet if it has never been referenced; otherwise soft-archives it.
+  /// Blocks archiving when current balance is non-zero.
   /// Returns `true` when permanently deleted, `false` when archived.
   Future<bool> deleteOrArchiveWallet(int id) async {
     return transaction(() async {
+      final wallet = await (select(wallets)..where((w) => w.id.equals(id)))
+          .getSingleOrNull();
+      if (wallet == null) {
+        throw ArgumentError.value(id, 'id', 'Dompet tidak ditemukan');
+      }
+
       final refRow = await customSelect(
         '''
         SELECT EXISTS(
@@ -148,10 +223,35 @@ class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
         return true;
       }
 
+      final currentBalance = await _getWalletCurrentBalance(id);
+      if (currentBalance != 0) {
+        throw ArthaValidationException(
+          'Dompet "${wallet.name}" masih memiliki saldo ${formatRupiah(currentBalance)}. Kosongkan atau pindahkan saldo terlebih dahulu sebelum mengarsipkan.',
+        );
+      }
+
       await (update(wallets)..where((w) => w.id.equals(id))).write(
         const WalletsCompanion(isArchived: Value(true)),
       );
       return false;
+    });
+  }
+
+  /// Restores an archived wallet back to active wallets.
+  Future<void> restoreWallet(int walletId) async {
+    await transaction(() async {
+      final wallet = await (select(wallets)..where((w) => w.id.equals(walletId)))
+          .getSingleOrNull();
+      if (wallet == null) {
+        throw ArgumentError.value(walletId, 'walletId', 'Dompet tidak ditemukan');
+      }
+      if (!wallet.isArchived) {
+        return;
+      }
+
+      await (update(wallets)..where((w) => w.id.equals(walletId))).write(
+        const WalletsCompanion(isArchived: Value(false)),
+      );
     });
   }
 }

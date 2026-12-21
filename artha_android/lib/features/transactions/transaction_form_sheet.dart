@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/artha_error.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/database/app_database.dart';
 import '../../data/database/daos/transaction_dao.dart';
@@ -13,11 +15,13 @@ import '../../providers/database_providers.dart';
 class TransactionFormSheet extends ConsumerStatefulWidget {
   final TransactionDetail? existing;
   final int? initialWalletId;
+  final String? initialMode;
 
   const TransactionFormSheet({
     super.key,
     this.existing,
     this.initialWalletId,
+    this.initialMode,
   });
 
   @override
@@ -37,6 +41,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   int? _categoryId;
   String? _errorMessage;
   bool _isSaving = false;
+  bool _isDialogOpen = false;
 
   bool get _isEditing => widget.existing != null;
 
@@ -60,7 +65,12 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
       );
       _noteController = TextEditingController(text: tx.note ?? '');
     } else {
-      _mode = 'expense';
+      final requestedMode = widget.initialMode;
+      _mode = (requestedMode == 'income' ||
+              requestedMode == 'expense' ||
+              requestedMode == 'transfer')
+          ? requestedMode!
+          : 'expense';
       _selectedDate = DateTime.now();
       _sourceWalletId = widget.initialWalletId;
       _amountController = TextEditingController();
@@ -613,55 +623,62 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
     required bool isSource,
     required List<WalletWithBalance> wallets,
   }) async {
-    final chosen = await showModalBottomSheet<int>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      builder: (ctx) {
-        final tokens = ctx.arthaColors;
-        return SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    isSource ? 'Pilih Dompet Asal' : 'Pilih Dompet Tujuan',
-                    style: Theme.of(ctx).textTheme.titleMedium,
-                  ),
-                ),
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: wallets.map((w) {
-                        return ListTile(
-                          leading: Icon(
-                            resolveArthaIcon(w.wallet.iconName),
-                            color: tokens.textPrimary,
-                          ),
-                          title: Text(w.wallet.name),
-                          subtitle: Text(walletTypeDisplayLabel(w.wallet.type)),
-                          trailing: Text(
-                            formatRupiah(w.currentBalance),
-                            style: Theme.of(ctx).textTheme.titleSmall,
-                          ),
-                          onTap: () => Navigator.of(ctx).pop(w.wallet.id),
-                        );
-                      }).toList(),
+    if (_isDialogOpen || _isSaving) return;
+    _isDialogOpen = true;
+    int? chosen;
+    try {
+      chosen = await showModalBottomSheet<int>(
+        context: context,
+        useRootNavigator: true,
+        isScrollControlled: true,
+        builder: (ctx) {
+          final tokens = ctx.arthaColors;
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      isSource ? 'Pilih Dompet Asal' : 'Pilih Dompet Tujuan',
+                      style: Theme.of(ctx).textTheme.titleMedium,
                     ),
                   ),
-                ),
-              ],
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: wallets.map((w) {
+                          return ListTile(
+                            leading: Icon(
+                              resolveArthaIcon(w.wallet.iconName),
+                              color: tokens.textPrimary,
+                            ),
+                            title: Text(w.wallet.name),
+                            subtitle: Text(walletTypeDisplayLabel(w.wallet.type)),
+                            trailing: Text(
+                              formatRupiah(w.currentBalance),
+                              style: Theme.of(ctx).textTheme.titleSmall,
+                            ),
+                            onTap: () => Navigator.of(ctx).pop(w.wallet.id),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
-    );
+          );
+        },
+      );
+    } finally {
+      _isDialogOpen = false;
+    }
     if (chosen == null || !mounted) return;
     setState(() {
       if (isSource) {
@@ -674,16 +691,23 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
+    if (_isDialogOpen || _isSaving) return;
+    _isDialogOpen = true;
+    DateTime? picked;
+    try {
+      picked = await showDatePicker(
+        context: context,
+        initialDate: _selectedDate,
+        firstDate: DateTime(2000),
+        lastDate: DateTime(2100),
+      );
+    } finally {
+      _isDialogOpen = false;
+    }
     if (picked != null && mounted) {
       setState(() {
         _selectedDate = DateTime(
-          picked.year,
+          picked!.year,
           picked.month,
           picked.day,
           _selectedDate.hour,
@@ -694,6 +718,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   }
 
   Future<void> _submit(List<WalletWithBalance> wallets) async {
+    if (_isSaving) return;
     final amount = parseRupiahInput(_amountController.text);
     if (amount <= 0) {
       setState(() => _errorMessage = 'Nominal harus lebih dari Rp 0');
@@ -774,12 +799,18 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
       }
 
       if (mounted) {
+        final msg = _isEditing
+            ? 'Transaksi berhasil diperbarui.'
+            : (_mode == 'transfer'
+                  ? 'Transfer berhasil dicatat.'
+                  : 'Transaksi berhasil disimpan.');
+        showArthaToast(context, msg);
         Navigator.of(context).pop();
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = e.toString();
+          _errorMessage = formatUserError(e);
           _isSaving = false;
         });
       }

@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/artha_error.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
+import '../../data/database/daos/debt_dao.dart';
 import '../../data/database/daos/transaction_dao.dart';
 import '../../data/database/daos/wallet_dao.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
+import '../../providers/debt_providers.dart';
 import '../../providers/transaction_providers.dart';
+import '../debts/debt_detail_sheet.dart';
 import 'transaction_form_sheet.dart';
 
 class TransactionsScreen extends ConsumerStatefulWidget {
@@ -57,132 +62,98 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   .name ??
               'Dompet';
 
+    final topPadding = MediaQuery.paddingOf(context).top;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
+    final collapsedHeight = 56.0 * textScale.clamp(1.0, 1.25);
+    final expandedHeight = 112.0 + (textScale - 1.0) * 72.0;
+
     return Scaffold(
       backgroundColor: tokens.canvas,
       body: CustomScrollView(
         slivers: [
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: ArthaCollapsibleHeaderDelegate(
+              topPadding: topPadding,
+              expandedHeight: expandedHeight,
+              collapsedHeight: collapsedHeight,
+              backgroundColor: tokens.coral,
+              foregroundColor: tokens.onAccent,
+              eyebrow: 'ARTHA • CATATAN',
+              title: 'Riwayat Transaksi',
+              statusBarBackdropKey: 'status_bar_backdrop_transactions',
+              action: ArthaMonthPill(
+                label: filter.period?.shortYearLabel ?? 'Semua',
+                backgroundColor: tokens.onAccent.withValues(alpha: 0.14),
+                foregroundColor: tokens.onAccent,
+                onPrevious: () => ref
+                    .read(transactionFilterProvider.notifier)
+                    .previousMonth(),
+                onNext: () =>
+                    ref.read(transactionFilterProvider.notifier).nextMonth(),
+              ),
+            ),
+          ),
           SliverToBoxAdapter(
-            child: ClipPath(
-              clipper: const ArthaHeaderWaveClipper(waveDepth: 18),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
               child: Container(
-                color: tokens.coral,
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  MediaQuery.paddingOf(context).top + 14,
-                  16,
-                  28,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: tokens.card,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: tokens.borderSubtle,
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'ARTHA • CATATAN',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.labelSmall?.copyWith(
-                              color: tokens.onAccent.withValues(alpha: 0.78),
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 210),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: ArthaMonthPill(
-                              label: filter.period?.shortYearLabel ?? 'Semua',
-                              backgroundColor: tokens.onAccent.withValues(
-                                alpha: 0.14,
-                              ),
-                              foregroundColor: tokens.onAccent,
-                              onPrevious: () => ref
-                                  .read(transactionFilterProvider.notifier)
-                                  .previousMonth(),
-                              onNext: () => ref
-                                  .read(transactionFilterProvider.notifier)
-                                  .nextMonth(),
-                            ),
-                          ),
-                        ),
-                      ],
+                    Icon(
+                      Icons.search_rounded,
+                      size: 20,
+                      color: tokens.textSecondary,
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Riwayat Transaksi',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.headlineMedium?.copyWith(
-                        color: tokens.onAccent,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: tokens.card,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: tokens.onAccent.withValues(alpha: 0.16),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        key: const Key('tx_search_field'),
+                        controller: _searchController,
+                        onChanged: (value) => ref
+                            .read(transactionFilterProvider.notifier)
+                            .setSearchQuery(value),
+                        style: textTheme.bodyMedium,
+                        decoration: const InputDecoration(
+                          hintText: 'Cari catatan, kategori, dompet...',
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
                         ),
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.search_rounded,
-                            size: 20,
-                            color: tokens.textSecondary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextField(
-                              key: const Key('tx_search_field'),
-                              controller: _searchController,
-                              onChanged: (value) => ref
-                                  .read(transactionFilterProvider.notifier)
-                                  .setSearchQuery(value),
-                              style: textTheme.bodyMedium,
-                              decoration: const InputDecoration(
-                                hintText: 'Cari catatan, kategori, dompet...',
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                                filled: false,
-                                isDense: true,
-                                contentPadding: EdgeInsets.zero,
-                              ),
-                            ),
-                          ),
-                          if (searchText.isNotEmpty)
-                            IconButton(
-                              onPressed: () {
-                                _searchController.clear();
-                                ref
-                                    .read(transactionFilterProvider.notifier)
-                                    .setSearchQuery('');
-                              },
-                              icon: const Icon(
-                                Icons.close_rounded,
-                                size: 18,
-                              ),
-                              color: tokens.textSecondary,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(
-                                minWidth: 36,
-                                minHeight: 36,
-                              ),
-                              tooltip: 'Bersihkan pencarian',
-                            ),
-                        ],
-                      ),
                     ),
+                    if (searchText.isNotEmpty)
+                      IconButton(
+                        onPressed: () {
+                          _searchController.clear();
+                          ref
+                              .read(transactionFilterProvider.notifier)
+                              .setSearchQuery('');
+                        },
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                        ),
+                        color: tokens.textSecondary,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 36,
+                          minHeight: 36,
+                        ),
+                        tooltip: 'Bersihkan pencarian',
+                      ),
                   ],
                 ),
               ),
@@ -335,9 +306,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 );
               }
 
-              final groups = _groupByLocalDate(items);
+              final groups = groupTransactionsByLocalDate(
+                items,
+                selectedWalletId: filter.walletId,
+              );
               return SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 104),
                 sliver: SliverList.separated(
                   itemCount: groups.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 16),
@@ -437,6 +411,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final chosen = await showModalBottomSheet<int?>(
       context: context,
       useRootNavigator: true,
+      useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: tokens.canvas,
       shape: const RoundedRectangleBorder(
@@ -532,19 +507,24 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 }
 
-class _DayTransactionGroup {
+@visibleForTesting
+class DayTransactionGroup {
   final DateTime date;
   final List<TransactionDetail> items;
   final int netCashflow;
 
-  const _DayTransactionGroup({
+  const DayTransactionGroup({
     required this.date,
     required this.items,
     required this.netCashflow,
   });
 }
 
-List<_DayTransactionGroup> _groupByLocalDate(List<TransactionDetail> items) {
+@visibleForTesting
+List<DayTransactionGroup> groupTransactionsByLocalDate(
+  List<TransactionDetail> items, {
+  int? selectedWalletId,
+}) {
   final grouped = <DateTime, List<TransactionDetail>>{};
   for (final item in items) {
     final dt = DateTime.fromMillisecondsSinceEpoch(
@@ -558,18 +538,34 @@ List<_DayTransactionGroup> _groupByLocalDate(List<TransactionDetail> items) {
     var net = 0;
     for (final detail in entry.value) {
       final tx = detail.transaction;
-      if (tx.type == 'income') {
-        net += tx.amount;
-      } else if (tx.type == 'expense') {
-        net -= tx.amount;
+      if (tx.type == 'income' || tx.type == 'debt_in') {
+        if (selectedWalletId == null || tx.walletId == selectedWalletId) {
+          net += tx.amount;
+        }
+      } else if (tx.type == 'expense' || tx.type == 'debt_out') {
+        if (selectedWalletId == null || tx.walletId == selectedWalletId) {
+          net -= tx.amount;
+        }
       } else if (tx.type == 'transfer') {
         final admin = detail.linkedAdminFee;
-        if (admin != null) {
-          net -= admin.amount;
+        if (selectedWalletId == null) {
+          if (admin != null) {
+            net -= admin.amount;
+          }
+        } else if (tx.walletId == selectedWalletId) {
+          net -= tx.amount;
+          if (admin != null && admin.walletId == selectedWalletId) {
+            net -= admin.amount;
+          }
+        } else if (tx.destinationWalletId == selectedWalletId) {
+          net += tx.amount;
+          if (admin != null && admin.walletId == selectedWalletId) {
+            net -= admin.amount;
+          }
         }
       }
     }
-    return _DayTransactionGroup(
+    return DayTransactionGroup(
       date: entry.key,
       items: entry.value,
       netCashflow: net,
@@ -676,6 +672,7 @@ Future<void> showTransactionDetailSheet(
   await showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
+    useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: tokens.canvas,
     shape: const RoundedRectangleBorder(
@@ -810,6 +807,7 @@ Future<void> showTransactionDetailSheet(
                           await showModalBottomSheet<void>(
                             context: context,
                             useRootNavigator: true,
+                            useSafeArea: true,
                             isScrollControlled: true,
                             backgroundColor: Colors.transparent,
                             builder: (_) =>
@@ -822,73 +820,109 @@ Future<void> showTransactionDetailSheet(
                     ),
                     const SizedBox(width: 12),
                   ],
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: tokens.expense,
-                        foregroundColor: tokens.card,
-                      ),
-                      onPressed: () async {
-                        final confirmed = await showDialog<bool>(
-                          context: sheetCtx,
-                          builder: (dialogCtx) => AlertDialog(
-                            title: const Text('Hapus Transaksi?'),
-                            content: Text(
-                              detail.linkedAdminFee != null
-                                  ? 'Transfer beserta biaya admin terkait (${formatRupiah(detail.linkedAdminFee!.amount)}) akan dihapus permanen.'
-                                  : 'Transaksi ini akan dihapus permanen dan saldo dompet akan disesuaikan otomatis.',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () =>
-                                    Navigator.of(dialogCtx).pop(false),
-                                child: const Text('Batal'),
-                              ),
-                              FilledButton(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: tokens.expense,
-                                  foregroundColor: tokens.card,
-                                ),
-                                onPressed: () =>
-                                    Navigator.of(dialogCtx).pop(true),
-                                child: const Text('Hapus'),
-                              ),
-                            ],
-                          ),
-                        );
-
-                        if (confirmed != true) return;
-                        try {
-                          await ref
-                              .read(appDatabaseProvider)
-                              .transactionDao
-                              .deleteTransaction(tx.id);
+                  if (tx.debtEntryKind == 'disbursement' && tx.debtId != null)
+                    Expanded(
+                      child: FilledButton.icon(
+                        key: const Key('tx_manage_debt_button'),
+                        onPressed: () async {
+                          final debtDao = ref.read(debtDaoProvider);
+                          final debtId = tx.debtId!;
+                          final DebtWithProgress? debtItem = await debtDao
+                              .watchDebtById(debtId)
+                              .first;
                           if (sheetCtx.mounted) {
                             Navigator.of(sheetCtx).pop();
                           }
-                        } catch (e) {
-                          if (sheetCtx.mounted) {
-                            Navigator.of(sheetCtx).pop();
-                          }
-                          if (context.mounted) {
-                            final isDisbursement =
-                                tx.debtEntryKind == 'disbursement';
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  isDisbursement
-                                      ? 'Pencairan awal tidak dapat dihapus langsung. Hapus atau arsipkan catatan utang di tab Dompet > Utang.'
-                                      : 'Gagal menghapus transaksi: $e',
-                                ),
-                              ),
+                          if (!context.mounted) return;
+                          if (debtItem == null) {
+                            showArthaToast(
+                              context,
+                              'Catatan utang tidak ditemukan.',
+                              type: ArthaToastType.error,
                             );
+                            return;
                           }
-                        }
-                      },
-                      icon: const Icon(Icons.delete_rounded, size: 18),
-                      label: const Text('Hapus'),
+                          await showDebtDetailSheet(context, debtItem);
+                        },
+                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                        label: const Text(
+                          'Kelola di Detail Utang',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    )
+                  else
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: tokens.expense,
+                          foregroundColor: tokens.card,
+                        ),
+                        onPressed: () async {
+                          final confirmed = await showDialog<bool>(
+                            context: sheetCtx,
+                            builder: (dialogCtx) => AlertDialog(
+                              title: const Text('Hapus Transaksi?'),
+                              content: Text(
+                                detail.linkedAdminFee != null
+                                    ? 'Transfer beserta biaya admin terkait (${formatRupiah(detail.linkedAdminFee!.amount)}) akan dihapus permanen.'
+                                    : 'Transaksi ini akan dihapus permanen dan saldo dompet akan disesuaikan otomatis.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.of(dialogCtx).pop(false),
+                                  child: const Text('Batal'),
+                                ),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: tokens.expense,
+                                    foregroundColor: tokens.card,
+                                  ),
+                                  onPressed: () =>
+                                      Navigator.of(dialogCtx).pop(true),
+                                  child: const Text('Hapus'),
+                                ),
+                              ],
+                            ),
+                          );
+
+                          if (confirmed != true) return;
+                          try {
+                            await ref
+                                .read(appDatabaseProvider)
+                                .transactionDao
+                                .deleteTransaction(tx.id);
+                            if (context.mounted) {
+                              showArthaToast(
+                                context,
+                                'Transaksi berhasil dihapus.',
+                              );
+                            }
+                            if (sheetCtx.mounted) {
+                              Navigator.of(sheetCtx).pop();
+                            }
+                          } catch (e) {
+                            if (sheetCtx.mounted) {
+                              Navigator.of(sheetCtx).pop();
+                            }
+                            if (context.mounted) {
+                              final isDisbursement =
+                                  tx.debtEntryKind == 'disbursement';
+                              showArthaToast(
+                                context,
+                                isDisbursement
+                                    ? 'Pencairan awal tidak dapat dihapus langsung. Hapus atau arsipkan catatan utang di tab Dompet > Utang.'
+                                    : 'Gagal menghapus transaksi: ${formatUserError(e)}',
+                                type: ArthaToastType.error,
+                              );
+                            }
+                          }
+                        },
+                        icon: const Icon(Icons.delete_rounded, size: 18),
+                        label: const Text('Hapus'),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ],

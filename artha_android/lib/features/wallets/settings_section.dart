@@ -1,21 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/app_info.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/artha_error.dart';
+import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/backup/json_backup_service.dart';
 import '../../data/database/app_database.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
 
-class SettingsSection extends ConsumerWidget {
+class SettingsSection extends ConsumerStatefulWidget {
   const SettingsSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsSection> createState() => _SettingsSectionState();
+}
+
+class _SettingsSectionState extends ConsumerState<SettingsSection> {
+  bool _isBackupBusy = false;
+  bool _isSheetOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
     final tokens = context.arthaColors;
     final textTheme = Theme.of(context).textTheme;
     final themeMode = ref.watch(themeModeProvider);
+    final lastBackupAt = ref.watch(lastBackupAtProvider).value;
+    final backupSubtitle = _isBackupBusy
+        ? 'Memproses backup...'
+        : (lastBackupAt != null
+              ? 'Terakhir backup: ${formatIndonesianBackupTimestamp(lastBackupAt)}'
+              : 'Belum pernah backup');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -41,15 +58,21 @@ class SettingsSection extends ConsumerWidget {
               _SettingsRowTile(
                 icon: Icons.upload_file_rounded,
                 title: 'Ekspor Backup (JSON)',
-                subtitle: 'Simpan salinan penuh seluruh data Artha',
-                onTap: () => _handleExportBackup(context, ref),
+                subtitle: backupSubtitle,
+                onTap: _isBackupBusy
+                    ? null
+                    : () => _handleExportBackup(context, ref),
               ),
               Divider(height: 1, color: tokens.borderSubtle),
               _SettingsRowTile(
                 icon: Icons.restore_rounded,
                 title: 'Pulihkan Backup (JSON)',
-                subtitle: 'Ganti data lokal dari file backup JSON',
-                onTap: () => _handleImportBackup(context, ref),
+                subtitle: _isBackupBusy
+                    ? 'Memproses backup...'
+                    : 'Ganti data lokal dari file backup JSON',
+                onTap: _isBackupBusy
+                    ? null
+                    : () => _handleImportBackup(context, ref),
               ),
               Divider(height: 1, color: tokens.borderSubtle),
               _SettingsRowTile(
@@ -62,7 +85,7 @@ class SettingsSection extends ConsumerWidget {
               const _SettingsRowTile(
                 leading: ArthaBrandMark(size: 22),
                 title: 'Versi Aplikasi',
-                subtitle: 'v1.1.0 • DB v2',
+                subtitle: kAppVersionSubtitle,
                 showChevron: false,
               ),
             ],
@@ -84,171 +107,205 @@ class SettingsSection extends ConsumerWidget {
   }
 
   Future<void> _openCategoryManagerSheet(BuildContext context) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const _CategoryManagerSheet(),
-    );
+    if (_isSheetOpen) return;
+    _isSheetOpen = true;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        useSafeArea: true,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => const _CategoryManagerSheet(),
+      );
+    } finally {
+      _isSheetOpen = false;
+    }
   }
 
   Future<void> _openThemePickerSheet(BuildContext context, WidgetRef ref) async {
-    final tokens = context.arthaColors;
-    final current = ref.read(themeModeProvider);
-    final chosen = await showModalBottomSheet<ThemeMode>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: tokens.canvas,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (sheetCtx) {
-        return SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.7,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 32,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: tokens.borderStrong.withValues(alpha: 0.45),
-                        borderRadius: BorderRadius.circular(999),
+    if (_isSheetOpen) return;
+    _isSheetOpen = true;
+    ThemeMode? chosen;
+    try {
+      final tokens = context.arthaColors;
+      final current = ref.read(themeModeProvider);
+      chosen = await showModalBottomSheet<ThemeMode>(
+        context: context,
+        useRootNavigator: true,
+        useSafeArea: true,
+        isScrollControlled: true,
+        backgroundColor: tokens.canvas,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        builder: (sheetCtx) {
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.7,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 32,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: tokens.borderStrong.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Pilih Tema Tampilan',
-                    style: Theme.of(sheetCtx).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final mode in ThemeMode.values)
-                            ListTile(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Pilih Tema Tampilan',
+                      style: Theme.of(sheetCtx).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final mode in ThemeMode.values)
+                              ListTile(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                title: Text(_themeModeLabel(mode)),
+                                trailing: current == mode
+                                    ? Icon(
+                                        Icons.check_rounded,
+                                        color: tokens.income,
+                                      )
+                                    : null,
+                                onTap: () => Navigator.of(sheetCtx).pop(mode),
                               ),
-                              title: Text(_themeModeLabel(mode)),
-                              trailing: current == mode
-                                  ? Icon(
-                                      Icons.check_rounded,
-                                      color: tokens.income,
-                                    )
-                                  : null,
-                              onTap: () => Navigator.of(sheetCtx).pop(mode),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
-    );
+          );
+        },
+      );
+    } finally {
+      _isSheetOpen = false;
+    }
 
     if (chosen == null || !context.mounted) return;
     try {
       await ref.read(themeModeProvider.notifier).setMode(chosen);
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menyimpan tema: $e')),
+      showArthaToast(
+        context,
+        'Gagal menyimpan tema: ${formatUserError(e)}',
+        type: ArthaToastType.error,
       );
     }
   }
 
   Future<void> _handleExportBackup(BuildContext context, WidgetRef ref) async {
+    if (_isBackupBusy) return;
+    setState(() => _isBackupBusy = true);
     try {
       final uri = await ref
           .read(jsonBackupServiceProvider)
           .exportWithFilePicker();
+      if (uri != null) {
+        await ref.read(lastBackupAtProvider.notifier).refresh();
+      }
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            uri != null
-                ? 'Backup JSON berhasil diekspor.'
-                : 'Ekspor backup dibatalkan.',
-          ),
-        ),
+      showArthaToast(
+        context,
+        uri != null
+            ? 'Backup JSON berhasil diekspor.'
+            : 'Ekspor backup dibatalkan.',
+        type: uri != null ? ArthaToastType.success : ArthaToastType.info,
       );
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal mengekspor backup: $e')),
+      showArthaToast(
+        context,
+        'Gagal mengekspor backup: ${formatUserError(e)}',
+        type: ArthaToastType.error,
       );
+    } finally {
+      if (mounted) {
+        setState(() => _isBackupBusy = false);
+      }
     }
   }
 
   Future<void> _handleImportBackup(BuildContext context, WidgetRef ref) async {
-    final tokens = context.arthaColors;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: const Text('Pulihkan Backup?'),
-        content: const Text(
-          'Memulihkan backup akan MENGGANTI SELURUH dompet, kategori, budget, dan riwayat transaksi lokal saat ini. Lanjutkan?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: tokens.expense,
-              foregroundColor: tokens.card,
-            ),
-            onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Pilih File JSON'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true || !context.mounted) return;
-
+    if (_isBackupBusy) return;
+    setState(() => _isBackupBusy = true);
     try {
+      final tokens = context.arthaColors;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          title: const Text('Pulihkan Backup?'),
+          content: const Text(
+            'Memulihkan backup akan MENGGANTI SELURUH dompet, kategori, budget, catatan utang/piutang, dan riwayat transaksi lokal saat ini. Lanjutkan?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: tokens.expense,
+                foregroundColor: tokens.card,
+              ),
+              onPressed: () => Navigator.of(dialogCtx).pop(true),
+              child: const Text('Pilih File JSON'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirmed != true || !context.mounted) return;
+
       final restored = await ref
           .read(jsonBackupServiceProvider)
           .importWithFilePicker();
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            restored
-                ? 'Data backup berhasil dipulihkan.'
-                : 'Pemulihan backup dibatalkan.',
-          ),
-        ),
+      showArthaToast(
+        context,
+        restored
+            ? 'Data backup berhasil dipulihkan.'
+            : 'Pemulihan backup dibatalkan.',
+        type: restored ? ArthaToastType.success : ArthaToastType.info,
       );
     } on BackupValidationException catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('File backup tidak valid: ${e.message}')),
+      showArthaToast(
+        context,
+        'File backup tidak valid: ${e.message}',
+        type: ArthaToastType.error,
       );
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memulihkan backup: $e')),
+      showArthaToast(
+        context,
+        'Gagal memulihkan backup: ${formatUserError(e)}',
+        type: ArthaToastType.error,
       );
+    } finally {
+      if (mounted) {
+        setState(() => _isBackupBusy = false);
+      }
     }
   }
 }
@@ -442,7 +499,12 @@ class _CategoryManagerSheetState extends ConsumerState<_CategoryManagerSheet> {
                             error: (err, _) => Center(child: Text('Error: $err')),
                             data: (items) => ListView.separated(
                               controller: scrollController,
-                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                              padding: EdgeInsets.fromLTRB(
+                                16,
+                                8,
+                                16,
+                                24 + MediaQuery.paddingOf(sheetScaffoldCtx).bottom,
+                              ),
                               itemCount: items.length,
                               separatorBuilder: (_, _) =>
                                   const SizedBox(height: 8),
@@ -498,30 +560,32 @@ class _CategoryManagerSheetState extends ConsumerState<_CategoryManagerSheet> {
                                               ),
                                               IconButton(
                                                 onPressed: () async {
-                                                  final messenger =
-                                                      ScaffoldMessenger.of(
-                                                        sheetScaffoldCtx,
-                                                      );
                                                   try {
                                                     final deleted = await db
                                                         .categoryDao
                                                         .deleteOrArchiveCategory(
                                                           cat.id,
                                                         );
-                                                    messenger.showSnackBar(
-                                                      SnackBar(
-                                                        content: Text(
-                                                          deleted
-                                                              ? 'Kategori "${cat.name}" dihapus.'
-                                                              : 'Kategori "${cat.name}" diarsipkan karena sudah dipakai.',
-                                                        ),
-                                                      ),
+                                                    if (!sheetScaffoldCtx
+                                                        .mounted) {
+                                                      return;
+                                                    }
+                                                    showArthaToast(
+                                                      sheetScaffoldCtx,
+                                                      deleted
+                                                          ? 'Kategori "${cat.name}" dihapus.'
+                                                          : 'Kategori "${cat.name}" diarsipkan karena sudah dipakai.',
                                                     );
-                                                  } on StateError catch (e) {
-                                                    messenger.showSnackBar(
-                                                      SnackBar(
-                                                        content: Text(e.message),
-                                                      ),
+                                                  } catch (e) {
+                                                    if (!sheetScaffoldCtx
+                                                        .mounted) {
+                                                      return;
+                                                    }
+                                                    showArthaToast(
+                                                      sheetScaffoldCtx,
+                                                      formatUserError(e),
+                                                      type:
+                                                          ArthaToastType.error,
                                                     );
                                                   }
                                                 },
@@ -560,6 +624,7 @@ class _CategoryManagerSheetState extends ConsumerState<_CategoryManagerSheet> {
     await showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
+      useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => _CategoryFormSheet(type: type, existing: existing),
@@ -705,6 +770,7 @@ class _CategoryFormSheetState extends ConsumerState<_CategoryFormSheet> {
   }
 
   Future<void> _save() async {
+    if (_isSaving) return;
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       setState(() => _errorText = 'Nama kategori wajib diisi');
@@ -734,13 +800,19 @@ class _CategoryFormSheetState extends ConsumerState<_CategoryFormSheet> {
         );
       }
       if (mounted) {
+        showArthaToast(
+          context,
+          widget.existing == null
+              ? 'Kategori "$name" berhasil ditambahkan.'
+              : 'Kategori "$name" berhasil diperbarui.',
+        );
         Navigator.of(context).pop();
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isSaving = false;
-          _errorText = '$e';
+          _errorText = formatUserError(e);
         });
       }
     }

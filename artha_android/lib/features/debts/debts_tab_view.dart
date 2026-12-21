@@ -17,17 +17,23 @@ class DebtsTabView extends ConsumerStatefulWidget {
   ConsumerState<DebtsTabView> createState() => _DebtsTabViewState();
 }
 
+enum _DebtTabFilter { active, settled, archived }
+
 class _DebtsTabViewState extends ConsumerState<DebtsTabView> {
-  bool _showSettled = false;
+  _DebtTabFilter _filter = _DebtTabFilter.active;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.arthaColors;
     final textTheme = Theme.of(context).textTheme;
     final summaryAsync = ref.watch(activeDebtSummaryProvider);
-    final debtsAsync = ref.watch(
-      debtsWithProgressProvider(DebtFilter(isSettled: _showSettled)),
-    );
+    final debtsAsync = _filter == _DebtTabFilter.archived
+        ? ref.watch(archivedDebtsWithProgressProvider)
+        : ref.watch(
+            debtsWithProgressProvider(
+              DebtFilter(isSettled: _filter == _DebtTabFilter.settled),
+            ),
+          );
 
     final summary =
         summaryAsync.value ??
@@ -65,20 +71,27 @@ class _DebtsTabViewState extends ConsumerState<DebtsTabView> {
           ],
         ),
         const SizedBox(height: 16),
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
             _DebtFilterChip(
               key: const Key('debt_filter_active'),
               label: 'Aktif',
-              selected: !_showSettled,
-              onTap: () => setState(() => _showSettled = false),
+              selected: _filter == _DebtTabFilter.active,
+              onTap: () => setState(() => _filter = _DebtTabFilter.active),
             ),
-            const SizedBox(width: 8),
             _DebtFilterChip(
               key: const Key('debt_filter_settled'),
               label: 'Lunas',
-              selected: _showSettled,
-              onTap: () => setState(() => _showSettled = true),
+              selected: _filter == _DebtTabFilter.settled,
+              onTap: () => setState(() => _filter = _DebtTabFilter.settled),
+            ),
+            _DebtFilterChip(
+              key: const Key('debt_filter_archived'),
+              label: 'Arsip',
+              selected: _filter == _DebtTabFilter.archived,
+              onTap: () => setState(() => _filter = _DebtTabFilter.archived),
             ),
           ],
         ),
@@ -108,13 +121,18 @@ class _DebtsTabViewState extends ConsumerState<DebtsTabView> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      _showSettled
-                          ? 'Belum ada catatan utang atau piutang yang lunas.'
-                          : 'Belum ada utang atau piutang aktif.',
+                      switch (_filter) {
+                        _DebtTabFilter.settled =>
+                          'Belum ada catatan utang atau piutang yang lunas.',
+                        _DebtTabFilter.archived =>
+                          'Belum ada catatan utang atau piutang yang diarsipkan.',
+                        _DebtTabFilter.active =>
+                          'Belum ada utang atau piutang aktif.',
+                      },
                       textAlign: TextAlign.center,
                       style: textTheme.bodyMedium,
                     ),
-                    if (!_showSettled) ...[
+                    if (_filter == _DebtTabFilter.active) ...[
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
                         onPressed: () => showDebtFormSheet(context),
@@ -133,10 +151,12 @@ class _DebtsTabViewState extends ConsumerState<DebtsTabView> {
                   DebtCard(
                     item: items[i],
                     onTap: () => showDebtDetailSheet(context, items[i]),
-                    onPayTap: items[i].isSettled
+                    onPayTap:
+                        items[i].isSettled || items[i].debt.isArchived
                         ? null
                         : () => showDebtPaymentSheet(context, items[i]),
-                    onMarkClosed: items[i].isSettled
+                    onMarkClosed:
+                        items[i].isSettled || items[i].debt.isArchived
                         ? null
                         : () => confirmMarkDebtClosed(
                             context,
@@ -144,12 +164,19 @@ class _DebtsTabViewState extends ConsumerState<DebtsTabView> {
                             ref,
                             items[i],
                           ),
-                    onDeleteOrArchive: () => confirmDeleteOrArchiveDebt(
-                      context,
-                      context,
-                      ref,
-                      items[i],
-                    ),
+                    onDeleteOrArchive: items[i].debt.isArchived
+                        ? () => confirmDeleteDebtPermanently(
+                            context,
+                            context,
+                            ref,
+                            items[i],
+                          )
+                        : () => confirmArchiveDebt(
+                            context,
+                            context,
+                            ref,
+                            items[i],
+                          ),
                   ),
                   if (i < items.length - 1) const SizedBox(height: 12),
                 ],
@@ -256,9 +283,8 @@ class _DebtFilterChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         onTap: onTap,
         child: Container(
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          alignment: Alignment.center,
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Text(
             label,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(

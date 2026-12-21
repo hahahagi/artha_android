@@ -1,3 +1,4 @@
+import 'package:artha_android/core/utils/artha_error.dart';
 import 'package:artha_android/data/database/app_database.dart';
 import 'package:drift/drift.dart' hide isNotNull;
 import 'package:drift/native.dart';
@@ -109,13 +110,51 @@ void main() {
         () => db.categoryDao.deleteOrArchiveCategory(systemCat.id),
         throwsStateError,
       );
+      // Saldo dompet tidak 0 (-25000), pengarsipan wajib diblokir
+      await expectLater(
+        db.walletDao.deleteOrArchiveWallet(walletId),
+        throwsStateError,
+      );
+
+      final incomeCat =
+          (await db.categoryDao.watchActiveCategories(type: 'income').first)
+              .first;
+      await db
+          .into(db.transactions)
+          .insert(
+            TransactionsCompanion.insert(
+              type: 'income',
+              amount: 25000,
+              walletId: walletId,
+              categoryId: Value(incomeCat.id),
+              transactionDate: now,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+
+      // Setelah saldo kembali 0, dompet bisa diarsipkan dan dipulihkan
       expect(await db.walletDao.deleteOrArchiveWallet(walletId), isFalse);
       expect(await db.categoryDao.deleteOrArchiveCategory(userCat.id), isFalse);
       final activeWallets = await db.walletDao
           .watchActiveWalletsWithBalance()
           .first;
       expect(activeWallets.any((w) => w.wallet.id == walletId), isFalse);
-      expect((await db.select(db.transactions).get()).length, 1);
+      final archivedWallets = await db.walletDao
+          .watchArchivedWalletsWithBalance()
+          .first;
+      expect(archivedWallets.any((w) => w.wallet.id == walletId), isTrue);
+      expect((await db.select(db.transactions).get()).length, 2);
+
+      await db.walletDao.restoreWallet(walletId);
+      final restoredWallets = await db.walletDao
+          .watchActiveWalletsWithBalance()
+          .first;
+      expect(restoredWallets.any((w) => w.wallet.id == walletId), isTrue);
+      expect(
+        await db.walletDao.watchArchivedWalletsWithBalance().first,
+        isEmpty,
+      );
     },
   );
 
@@ -172,6 +211,43 @@ void main() {
         ),
         throwsArgumentError,
       );
+    },
+  );
+
+  test(
+    'archiveWallet mengarsipkan dompet saldo 0 tanpa transaksi dan memblokir saldo != 0 dengan Rupiah terformat',
+    () async {
+      final zeroWalletId = await db.walletDao.createWallet(
+        name: 'Dompet Kosong',
+        type: 'cash',
+        initialBalance: 0,
+        colorHex: '#34796B',
+        iconName: 'payments',
+      );
+      await db.walletDao.archiveWallet(zeroWalletId);
+
+      final zeroRow = await (db.select(db.wallets)
+            ..where((w) => w.id.equals(zeroWalletId)))
+          .getSingleOrNull();
+      expect(zeroRow, isNotNull);
+      expect(zeroRow!.isArchived, isTrue);
+
+      final fundedWalletId = await db.walletDao.createWallet(
+        name: 'BCA Utama',
+        type: 'bank',
+        initialBalance: 1003417,
+        colorHex: '#2B617A',
+        iconName: 'account_balance',
+      );
+      Object? caught;
+      try {
+        await db.walletDao.archiveWallet(fundedWalletId);
+      } catch (e) {
+        caught = e;
+      }
+      expect(caught, isA<ArthaValidationException>());
+      expect(caught.toString(), contains('Rp 1.003.417'));
+      expect(caught.toString(), isNot(contains('Bad state:')));
     },
   );
 }

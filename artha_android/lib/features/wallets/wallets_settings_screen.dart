@@ -8,88 +8,70 @@ import '../debts/debt_form_sheet.dart';
 import '../debts/debts_tab_view.dart';
 import 'wallets_tab_view.dart';
 
-class WalletsSettingsScreen extends ConsumerWidget {
+class WalletsSettingsScreen extends ConsumerStatefulWidget {
   const WalletsSettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WalletsSettingsScreen> createState() =>
+      _WalletsSettingsScreenState();
+}
+
+class _WalletsSettingsScreenState extends ConsumerState<WalletsSettingsScreen> {
+  bool _isOpeningSheet = false;
+
+  Future<void> _openPrimarySheet(bool isWallets) async {
+    if (_isOpeningSheet) return;
+    _isOpeningSheet = true;
+    try {
+      if (isWallets) {
+        await showWalletFormSheet(context);
+      } else {
+        await showDebtFormSheet(context);
+      }
+    } finally {
+      _isOpeningSheet = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final tokens = context.arthaColors;
-    final textTheme = Theme.of(context).textTheme;
     final subTab = ref.watch(walletsSubTabProvider);
     final isWallets = subTab == WalletsSubTab.wallets;
+
+    final topPadding = MediaQuery.paddingOf(context).top;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
+    final collapsedHeight = 56.0 * textScale.clamp(1.0, 1.25);
+    final expandedHeight = 112.0 + (textScale - 1.0) * 72.0;
 
     return Scaffold(
       backgroundColor: tokens.canvas,
       body: CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(
-            child: ClipPath(
-              clipper: const ArthaHeaderWaveClipper(waveDepth: 18),
-              child: Container(
-                color: tokens.mustard,
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  MediaQuery.paddingOf(context).top + 12,
-                  16,
-                  24,
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: ArthaCollapsibleHeaderDelegate(
+              topPadding: topPadding,
+              expandedHeight: expandedHeight,
+              collapsedHeight: collapsedHeight,
+              backgroundColor: tokens.mustard,
+              foregroundColor: tokens.onAccent,
+              eyebrow: 'ARTHA • MULTI-WALLET',
+              title: 'Dompet & Pengaturan',
+              statusBarBackdropKey: 'status_bar_backdrop_wallets',
+              action: FilledButton(
+                key: isWallets
+                    ? const Key('wallet_add_button')
+                    : const Key('debt_add_button'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: tokens.actionPrimary,
+                  foregroundColor: tokens.actionOnPrimary,
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: const StadiumBorder(),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'ARTHA • MULTI-WALLET',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.labelSmall?.copyWith(
-                              color: tokens.onAccent.withValues(alpha: 0.78),
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 160),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: FilledButton(
-                              key: isWallets
-                                  ? const Key('wallet_add_button')
-                                  : const Key('debt_add_button'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: tokens.actionPrimary,
-                                foregroundColor: tokens.actionOnPrimary,
-                                minimumSize: const Size(0, 40),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                ),
-                                shape: const StadiumBorder(),
-                              ),
-                              onPressed: () => isWallets
-                                  ? showWalletFormSheet(context)
-                                  : showDebtFormSheet(context),
-                              child: Text(isWallets ? '+ Dompet' : '+ Utang'),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Dompet & Pengaturan',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.headlineMedium?.copyWith(
-                        color: tokens.onAccent,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
+                onPressed: () => _openPrimarySheet(isWallets),
+                child: Text(isWallets ? '+ Dompet' : '+ Utang'),
               ),
             ),
           ),
@@ -104,7 +86,7 @@ class WalletsSettingsScreen extends ConsumerWidget {
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 112),
             sliver: SliverToBoxAdapter(
               child: isWallets ? const WalletsTabView() : const DebtsTabView(),
             ),

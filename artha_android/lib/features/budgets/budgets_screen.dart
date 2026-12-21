@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/artha_error.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/month_period.dart';
+import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/database/app_database.dart';
 import '../../data/database/daos/budget_report_dao.dart';
@@ -31,102 +33,95 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     final breakdownAsync = ref.watch(monthlyBreakdownProvider);
     final summaryAsync = ref.watch(monthlySummaryProvider);
 
+    final topPadding = MediaQuery.paddingOf(context).top;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
+    final collapsedHeight = 56.0 * textScale.clamp(1.0, 1.25);
+    final expandedHeight = 112.0 + (textScale - 1.0) * 72.0;
+
     return Scaffold(
       backgroundColor: tokens.tealSurface,
       body: CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                MediaQuery.paddingOf(context).top + 14,
-                16,
-                16,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: ArthaCollapsibleHeaderDelegate(
+              topPadding: topPadding,
+              expandedHeight: expandedHeight,
+              collapsedHeight: collapsedHeight,
+              backgroundColor: tokens.tealSurface,
+              waveDepth: 0,
+              foregroundColor: tokens.onTeal,
+              eyebrow: 'ARTHA • ANGGARAN',
+              title: 'Budget Bulanan',
+              statusBarBackdropKey: 'status_bar_backdrop_budgets',
+              action: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: ArthaMonthPill(
-                            label: period.shortYearLabel,
-                            backgroundColor: tokens.tealSubtle,
-                            foregroundColor: tokens.onTeal,
-                            onPrevious: () => ref
-                                .read(selectedMonthProvider.notifier)
-                                .selectPrevious(),
-                            onNext: () => ref
-                                .read(selectedMonthProvider.notifier)
-                                .selectNext(),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Semantics(
-                        button: true,
-                        label: 'Tambah budget baru',
-                        child: FilledButton(
-                          key: const Key('budget_add_button'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: tokens.tealSubtle,
-                            foregroundColor: tokens.onTeal,
-                            minimumSize: const Size(0, 42),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            shape: const StadiumBorder(),
-                          ),
-                          onPressed: () => _openBudgetFormSheet(
-                            context,
-                            ref,
-                            period: period,
-                            existingBudgets:
-                                budgetsAsync.value ?? const <BudgetStatus>[],
-                          ),
-                          child: const Text('+ Budget'),
-                        ),
-                      ),
-                    ],
+                  ArthaMonthPill(
+                    label: period.shortYearLabel,
+                    backgroundColor: tokens.tealSubtle,
+                    foregroundColor: tokens.onTeal,
+                    onPrevious: () => ref
+                        .read(selectedMonthProvider.notifier)
+                        .selectPrevious(),
+                    onNext: () =>
+                        ref.read(selectedMonthProvider.notifier).selectNext(),
                   ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Budget Bulanan',
-                    style: textTheme.headlineLarge?.copyWith(
-                      color: tokens.onTeal,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    height: 46,
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: tokens.tealSubtle,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _TealSegmentButton(
-                            label: 'Bulan Ini',
-                            selected: _selectedTab == 0,
-                            onTap: () => setState(() => _selectedTab = 0),
-                          ),
-                        ),
-                        Expanded(
-                          child: _TealSegmentButton(
-                            label: 'Ringkasan',
-                            selected: _selectedTab == 1,
-                            onTap: () => setState(() => _selectedTab = 1),
-                          ),
-                        ),
-                      ],
+                  const SizedBox(width: 8),
+                  Semantics(
+                    button: true,
+                    label: 'Tambah budget baru',
+                    child: FilledButton(
+                      key: const Key('budget_add_button'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: tokens.tealSubtle,
+                        foregroundColor: tokens.onTeal,
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        shape: const StadiumBorder(),
+                      ),
+                      onPressed: () => _openBudgetFormSheet(
+                        context,
+                        ref,
+                        period: period,
+                        existingBudgets:
+                            budgetsAsync.value ?? const <BudgetStatus>[],
+                      ),
+                      child: const Text('+ Budget'),
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Container(
+                height: 46,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: tokens.tealSubtle,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _TealSegmentButton(
+                        label: 'Bulan Ini',
+                        selected: _selectedTab == 0,
+                        onTap: () => setState(() => _selectedTab = 0),
+                      ),
+                    ),
+                    Expanded(
+                      child: _TealSegmentButton(
+                        label: 'Ringkasan',
+                        selected: _selectedTab == 1,
+                        onTap: () => setState(() => _selectedTab = 1),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -174,14 +169,14 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                                 .budgetReportDao
                                 .copyBudgetsFromPreviousMonth(period);
                             if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  copied > 0
-                                      ? '$copied target budget bulan lalu berhasil disalin.'
-                                      : 'Belum ada budget di bulan sebelumnya untuk disalin.',
-                                ),
-                              ),
+                            showArthaToast(
+                              context,
+                              copied > 0
+                                  ? '$copied target budget bulan lalu berhasil disalin.'
+                                  : 'Belum ada budget di bulan sebelumnya untuk disalin.',
+                              type: copied > 0
+                                  ? ArthaToastType.success
+                                  : ArthaToastType.info,
                             );
                           },
                           onCreateNew: () => _openBudgetFormSheet(
@@ -209,7 +204,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                     : ((totalSpent / totalLimit) * 100).round();
 
                 return SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 104),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
                       for (var i = 0; i < budgets.length; i++) ...[
@@ -238,7 +233,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 104),
               sliver: SliverToBoxAdapter(
                 child: _BreakdownSummarySection(
                   period: period,
@@ -978,6 +973,10 @@ class _BudgetFormSheetState extends ConsumerState<_BudgetFormSheet> {
                                     .budgetReportDao
                                     .deleteBudget(widget.existing!.budget.id);
                                 if (context.mounted) {
+                                  showArthaToast(
+                                    context,
+                                    'Budget berhasil dihapus.',
+                                  );
                                   Navigator.of(context).pop();
                                 }
                               },
@@ -1036,13 +1035,19 @@ class _BudgetFormSheetState extends ConsumerState<_BudgetFormSheet> {
             limitAmount: limit,
           );
       if (mounted) {
+        showArthaToast(
+          context,
+          widget.existing == null
+              ? 'Budget berhasil ditambahkan.'
+              : 'Budget berhasil diperbarui.',
+        );
         Navigator.of(context).pop();
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isSaving = false;
-          _errorText = '$e';
+          _errorText = formatUserError(e);
         });
       }
     }

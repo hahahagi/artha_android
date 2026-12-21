@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/utils/month_period.dart';
 import '../database/app_database.dart';
@@ -19,6 +21,31 @@ class BackupValidationException implements Exception {
 class JsonBackupService {
   static const int currentBackupFormatVersion = 2;
   static const Set<int> supportedBackupFormatVersions = {1, 2};
+  static const String lastBackupAtPrefsKey = 'last_backup_at_ms';
+
+  static Future<DateTime?> loadLastBackupAt() async {
+    try {
+      final values = await SharedPreferencesAsync().getAll(
+        allowList: {lastBackupAtPrefsKey},
+      );
+      final rawMs = values[lastBackupAtPrefsKey];
+      if (rawMs is int && rawMs > 0) {
+        return DateTime.fromMillisecondsSinceEpoch(rawMs);
+      }
+      return null;
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  static Future<void> saveLastBackupAt(DateTime timestamp) async {
+    await SharedPreferencesAsync().setInt(
+      lastBackupAtPrefsKey,
+      timestamp.millisecondsSinceEpoch,
+    );
+  }
 
   final AppDatabase _db;
 
@@ -335,6 +362,7 @@ class JsonBackupService {
     if (savedLocation == null || savedLocation.isEmpty) {
       return null;
     }
+    await saveLastBackupAt(now);
     return Uri.tryParse(savedLocation) ?? Uri.file(savedLocation);
   }
 
@@ -575,6 +603,15 @@ class JsonBackupService {
           'Jumlah cicilan debt #$id harus >= 1',
         );
       }
+      final paymentCountsAsExpense = _requireBool(
+        map['payment_counts_as_expense'],
+        'debt.payment_counts_as_expense',
+      );
+      if (direction == 'receivable' && paymentCountsAsExpense) {
+        throw BackupValidationException(
+          'Piutang #$id tidak boleh memiliki payment_counts_as_expense = true',
+        );
+      }
       final note = _optionalString(map['note'], 'debt.note');
 
       result.add(
@@ -585,10 +622,7 @@ class JsonBackupService {
           totalAmount: totalAmount,
           installmentCount: installmentCount,
           dueDate: _optionalInt(map['due_date'], 'debt.due_date'),
-          paymentCountsAsExpense: _requireBool(
-            map['payment_counts_as_expense'],
-            'debt.payment_counts_as_expense',
-          ),
+          paymentCountsAsExpense: paymentCountsAsExpense,
           note: note,
           closedAt: _optionalInt(map['closed_at'], 'debt.closed_at'),
           isArchived: _requireBool(map['is_archived'], 'debt.is_archived'),
@@ -699,6 +733,32 @@ class JsonBackupService {
             'Transaksi utang #$id ($type) wajib memiliki debt_id dan debt_entry_kind',
           );
         }
+        final debt = debtsById[debtId]!;
+        if (debtEntryKind == 'disbursement') {
+          if (debt.paymentCountsAsExpense) {
+            throw BackupValidationException(
+              'Transaksi pencairan #$id tidak valid untuk debt #$debtId yang mencatat pembayaran sebagai beban',
+            );
+          }
+          final expectedType = debt.direction == 'payable' ? 'debt_in' : 'debt_out';
+          if (type != expectedType) {
+            throw BackupValidationException(
+              'Tipe transaksi pencairan #$id ($type) tidak sesuai arah debt #$debtId (${debt.direction})',
+            );
+          }
+        } else {
+          if (debt.paymentCountsAsExpense) {
+            throw BackupValidationException(
+              'Pembayaran debt #$debtId dengan payment_counts_as_expense harus bertipe expense, bukan $type (transaksi #$id)',
+            );
+          }
+          final expectedType = debt.direction == 'payable' ? 'debt_out' : 'debt_in';
+          if (type != expectedType) {
+            throw BackupValidationException(
+              'Tipe transaksi pembayaran #$id ($type) tidak sesuai arah debt #$debtId (${debt.direction})',
+            );
+          }
+        }
       } else {
         if (destWalletId != null) {
           throw BackupValidationException(
@@ -734,6 +794,14 @@ class JsonBackupService {
             throw BackupValidationException(
               'Kombinasi debt_id dan debt_entry_kind tidak valid pada transaksi expense #$id',
             );
+          }
+          if (isDebtPaymentExpense) {
+            final debt = debtsById[debtId]!;
+            if (debt.direction != 'payable' || !debt.paymentCountsAsExpense) {
+              throw BackupValidationException(
+                'Transaksi expense #$id tidak valid sebagai pembayaran debt #$debtId (${debt.direction}, payment_counts_as_expense=${debt.paymentCountsAsExpense})',
+              );
+            }
           }
         }
       }

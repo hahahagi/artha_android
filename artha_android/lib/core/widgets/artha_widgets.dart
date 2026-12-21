@@ -84,7 +84,177 @@ class ArthaHeaderWaveClipper extends CustomClipper<Path> {
   }
 
   @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) =>
+      oldClipper is! ArthaHeaderWaveClipper || oldClipper.waveDepth != waveDepth;
+}
+
+/// Collapsible pinned header delegate matching Artha's curved wave header at
+/// top scroll offset and shrinking smoothly into a compact bar when scrolled.
+class ArthaCollapsibleHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final double topPadding;
+  final double expandedHeight;
+  final double collapsedHeight;
+  final Color backgroundColor;
+  final double waveDepth;
+  final String eyebrow;
+  final String title;
+  final Color foregroundColor;
+  final Widget action;
+  final String statusBarBackdropKey;
+
+  const ArthaCollapsibleHeaderDelegate({
+    required this.topPadding,
+    required this.expandedHeight,
+    required this.collapsedHeight,
+    required this.backgroundColor,
+    this.waveDepth = 18,
+    required this.eyebrow,
+    required this.title,
+    required this.foregroundColor,
+    required this.action,
+    required this.statusBarBackdropKey,
+  });
+
+  @override
+  double get minExtent => topPadding + collapsedHeight;
+
+  @override
+  double get maxExtent => topPadding + expandedHeight;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final textTheme = Theme.of(context).textTheme;
+    final range = (maxExtent - minExtent).clamp(1.0, double.infinity);
+    final t = (shrinkOffset / range).clamp(0.0, 1.0);
+    final currentWaveDepth = waveDepth * (1.0 - t);
+    final eyebrowOpacity = (1.0 - t * 2.2).clamp(0.0, 1.0);
+    final expandedTitleOpacity = (1.0 - t * 1.8).clamp(0.0, 1.0);
+    final collapsedTitleOpacity = ((t - 0.35) / 0.5).clamp(0.0, 1.0);
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ClipPath(
+          clipper: ArthaHeaderWaveClipper(waveDepth: currentWaveDepth),
+          child: ColoredBox(
+            color: backgroundColor,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                topPadding + (10 * (1.0 - t) + 6 * t),
+                16,
+                10 * (1.0 - t) + 6 * t + currentWaveDepth * 0.55,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    height: (44.0).clamp(40.0, collapsedHeight - 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Stack(
+                            alignment: Alignment.centerLeft,
+                            children: [
+                              if (eyebrowOpacity > 0.01)
+                                Opacity(
+                                  opacity: eyebrowOpacity,
+                                  child: Text(
+                                    eyebrow,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: foregroundColor.withValues(
+                                        alpha: 0.78,
+                                      ),
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.8,
+                                    ),
+                                  ),
+                                ),
+                              if (t >= 0.45)
+                                Opacity(
+                                  opacity: collapsedTitleOpacity,
+                                  child: Text(
+                                    title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.titleMedium?.copyWith(
+                                      color: foregroundColor,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 196),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: action,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (t < 0.45)
+                    Flexible(
+                      child: Opacity(
+                        opacity: expandedTitleOpacity,
+                        child: Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.headlineMedium?.copyWith(
+                            color: foregroundColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (topPadding > 0)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: topPadding,
+            child: IgnorePointer(
+              child: ColoredBox(
+                key: Key(statusBarBackdropKey),
+                color: backgroundColor,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant ArthaCollapsibleHeaderDelegate oldDelegate) =>
+      oldDelegate.topPadding != topPadding ||
+      oldDelegate.expandedHeight != expandedHeight ||
+      oldDelegate.collapsedHeight != collapsedHeight ||
+      oldDelegate.backgroundColor != backgroundColor ||
+      oldDelegate.waveDepth != waveDepth ||
+      oldDelegate.eyebrow != eyebrow ||
+      oldDelegate.title != title ||
+      oldDelegate.foregroundColor != foregroundColor ||
+      oldDelegate.action != action ||
+      oldDelegate.statusBarBackdropKey != statusBarBackdropKey;
 }
 
 class ArthaMonthPill extends StatelessWidget {
@@ -514,6 +684,28 @@ String formatIndonesianShortDate(DateTime date) {
     'Des',
   ];
   return '${days[date.weekday - 1]}, ${date.day} ${months[date.month - 1]} ${date.year}';
+}
+
+String formatIndonesianBackupTimestamp(DateTime date) {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+  final day = date.day.toString().padLeft(2, '0');
+  final month = months[date.month - 1];
+  final hour = date.hour.toString().padLeft(2, '0');
+  final minute = date.minute.toString().padLeft(2, '0');
+  return '$day $month, $hour:$minute';
 }
 
 String walletTypeDisplayLabel(String type) {
