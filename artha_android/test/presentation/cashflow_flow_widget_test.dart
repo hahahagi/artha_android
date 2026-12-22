@@ -474,6 +474,7 @@ void main() {
         colorHex: '#1F6E58',
         iconName: 'payments',
         isArchived: false,
+        excludeFromOperationalBalance: false,
         createdAt: dayMs,
       );
       Transaction makeTx({

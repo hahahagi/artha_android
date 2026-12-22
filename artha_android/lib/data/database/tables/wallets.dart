@@ -19,5 +19,8 @@ class Wallets extends Table {
 
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
 
+  BoolColumn get excludeFromOperationalBalance =>
+      boolean().withDefault(const Constant(false))();
+
   IntColumn get createdAt => integer()();
 }

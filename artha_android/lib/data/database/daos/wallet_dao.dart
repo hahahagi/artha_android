@@ -14,6 +14,9 @@ class WalletWithBalance {
 
   const WalletWithBalance({required this.wallet, required this.currentBalance});
 
+  bool get excludeFromOperationalBalance =>
+      wallet.excludeFromOperationalBalance;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -46,7 +49,7 @@ class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
     return customSelect(
       '''
       SELECT w.id, w.name, w.type, w.initial_balance, w.color_hex, w.icon_name,
-             w.is_archived, w.created_at,
+             w.is_archived, w.exclude_from_operational_balance, w.created_at,
              w.initial_balance + COALESCE(
                SUM(
                  CASE
@@ -77,6 +80,9 @@ class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
           colorHex: row.read<String>('color_hex'),
           iconName: row.read<String>('icon_name'),
           isArchived: row.read<bool>('is_archived'),
+          excludeFromOperationalBalance: row.read<bool>(
+            'exclude_from_operational_balance',
+          ),
           createdAt: row.read<int>('created_at'),
         );
         return WalletWithBalance(
@@ -93,6 +99,7 @@ class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
     required int initialBalance,
     required String colorHex,
     required String iconName,
+    bool excludeFromOperationalBalance = false,
   }) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
@@ -109,6 +116,7 @@ class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
         initialBalance: Value(initialBalance),
         colorHex: colorHex,
         iconName: iconName,
+        excludeFromOperationalBalance: Value(excludeFromOperationalBalance),
         createdAt: DateTime.now().millisecondsSinceEpoch,
       ),
     );
@@ -121,6 +129,7 @@ class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
     required int initialBalance,
     required String colorHex,
     required String iconName,
+    bool? excludeFromOperationalBalance,
   }) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
@@ -137,6 +146,9 @@ class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
         initialBalance: Value(initialBalance),
         colorHex: Value(colorHex),
         iconName: Value(iconName),
+        excludeFromOperationalBalance: excludeFromOperationalBalance == null
+            ? const Value.absent()
+            : Value(excludeFromOperationalBalance),
       ),
     );
   }

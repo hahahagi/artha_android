@@ -23,10 +23,63 @@ final selectedMonthProvider =
       SelectedMonthNotifier.new,
     );
 
+class DashboardBalanceSummary {
+  final int operationalBalance;
+  final int totalAssetBalance;
+  final int excludedWalletCount;
+
+  const DashboardBalanceSummary({
+    required this.operationalBalance,
+    required this.totalAssetBalance,
+    required this.excludedWalletCount,
+  });
+
+  factory DashboardBalanceSummary.fromWallets(List<WalletWithBalance> wallets) {
+    var operational = 0;
+    var totalAsset = 0;
+    var excludedCount = 0;
+    for (final item in wallets) {
+      if (item.wallet.isArchived) continue;
+      totalAsset += item.currentBalance;
+      if (item.excludeFromOperationalBalance) {
+        excludedCount++;
+      } else {
+        operational += item.currentBalance;
+      }
+    }
+    return DashboardBalanceSummary(
+      operationalBalance: operational,
+      totalAssetBalance: totalAsset,
+      excludedWalletCount: excludedCount,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DashboardBalanceSummary &&
+          operationalBalance == other.operationalBalance &&
+          totalAssetBalance == other.totalAssetBalance &&
+          excludedWalletCount == other.excludedWalletCount;
+
+  @override
+  int get hashCode =>
+      Object.hash(operationalBalance, totalAssetBalance, excludedWalletCount);
+}
+
 final activeWalletsProvider = StreamProvider<List<WalletWithBalance>>((ref) {
   final db = ref.watch(appDatabaseProvider);
   return db.walletDao.watchActiveWalletsWithBalance();
 });
+
+final dashboardBalanceSummaryProvider = StreamProvider<DashboardBalanceSummary>(
+  (ref) {
+    final db = ref.watch(appDatabaseProvider);
+    return db.walletDao
+        .watchActiveWalletsWithBalance()
+        .map(DashboardBalanceSummary.fromWallets);
+  },
+);
 
 final activeExpenseCategoriesProvider = StreamProvider<List<Category>>((ref) {
   final db = ref.watch(appDatabaseProvider);

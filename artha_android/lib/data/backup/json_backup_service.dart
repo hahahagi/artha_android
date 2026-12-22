@@ -83,6 +83,8 @@ class JsonBackupService {
                 'color_hex': w.colorHex,
                 'icon_name': w.iconName,
                 'is_archived': w.isArchived,
+                'exclude_from_operational_balance':
+                    w.excludeFromOperationalBalance,
                 'created_at': w.createdAt,
               },
             )
@@ -244,6 +246,9 @@ class JsonBackupService {
                     colorHex: w.colorHex,
                     iconName: w.iconName,
                     isArchived: Value(w.isArchived),
+                    excludeFromOperationalBalance: Value(
+                      w.excludeFromOperationalBalance,
+                    ),
                     createdAt: w.createdAt,
                   ),
                 )
@@ -446,6 +451,13 @@ class JsonBackupService {
       if (!allowedWalletTypes.contains(type)) {
         throw BackupValidationException('Tipe dompet tidak valid: $type');
       }
+      final excludeFromOperationalBalance =
+          map.containsKey('exclude_from_operational_balance')
+          ? _requireBool(
+              map['exclude_from_operational_balance'],
+              'wallet.exclude_from_operational_balance',
+            )
+          : false;
       result.add(
         Wallet(
           id: id,
@@ -455,6 +467,7 @@ class JsonBackupService {
           colorHex: _requireNonEmptyString(map['color_hex'], 'wallet.color_hex'),
           iconName: _requireNonEmptyString(map['icon_name'], 'wallet.icon_name'),
           isArchived: _requireBool(map['is_archived'], 'wallet.is_archived'),
+          excludeFromOperationalBalance: excludeFromOperationalBalance,
           createdAt: _requireInt(map['created_at'], 'wallet.created_at'),
         ),
       );

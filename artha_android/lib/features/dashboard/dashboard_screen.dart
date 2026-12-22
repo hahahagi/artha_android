@@ -43,18 +43,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     final selectedMonth = ref.watch(selectedMonthProvider);
-    final walletsAsync = ref.watch(activeWalletsProvider);
+    final balanceSummaryAsync = ref.watch(dashboardBalanceSummaryProvider);
     final summaryAsync = ref.watch(monthlySummaryProvider);
     final budgetsAsync = ref.watch(monthlyBudgetsProvider);
     final debtSummaryAsync = ref.watch(activeDebtSummaryProvider);
     final trendAsync = ref.watch(monthlyExpenseTrendProvider);
     final recentAsync = ref.watch(recentTransactionsProvider);
 
-    final wallets = walletsAsync.value ?? const [];
-    final totalBalance = wallets.fold<int>(
-      0,
-      (sum, item) => sum + item.currentBalance,
-    );
+    final balanceSummary =
+        balanceSummaryAsync.value ??
+        const DashboardBalanceSummary(
+          operationalBalance: 0,
+          totalAssetBalance: 0,
+          excludedWalletCount: 0,
+        );
+    final hasExcludedWallets = balanceSummary.excludedWalletCount > 0;
+    final heroBalance = hasExcludedWallets
+        ? balanceSummary.operationalBalance
+        : balanceSummary.totalAssetBalance;
     final summary =
         summaryAsync.value ??
         const MonthlyCashflowSummary(totalIncome: 0, totalExpense: 0);
@@ -124,15 +130,55 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Text('Total Saldo Bersih', style: textTheme.labelMedium),
+              Text(
+                hasExcludedWallets ? 'Saldo Siap Pakai' : 'Total Saldo Bersih',
+                style: textTheme.labelMedium,
+              ),
               const SizedBox(height: 2),
               Text(
-                formatRupiah(totalBalance),
+                formatRupiah(heroBalance),
+                key: const Key('dashboard_hero_balance'),
                 style: textTheme.displaySmall?.copyWith(
-                  color: totalBalance < 0 ? tokens.expense : tokens.textPrimary,
+                  color: heroBalance < 0 ? tokens.expense : tokens.textPrimary,
                   fontFeatures: amountFontFeatures,
                 ),
               ),
+              if (hasExcludedWallets) ...[
+                const SizedBox(height: 4),
+                InkWell(
+                  key: const Key('dashboard_total_asset_row'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    ref
+                        .read(walletsSubTabProvider.notifier)
+                        .select(WalletsSubTab.wallets);
+                    context.go('/wallets');
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'Total Aset: ${formatRupiah(balanceSummary.totalAssetBalance)} (${balanceSummary.excludedWalletCount} simpanan)',
+                            style: textTheme.labelMedium?.copyWith(
+                              color: tokens.textSecondary,
+                              fontFeatures: amountFontFeatures,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: tokens.textSecondary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               Row(
                 children: [

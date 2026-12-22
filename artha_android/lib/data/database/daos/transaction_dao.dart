@@ -342,10 +342,12 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
         sw.id AS sw_id, sw.name AS sw_name, sw.type AS sw_type,
         sw.initial_balance AS sw_initial_balance, sw.color_hex AS sw_color_hex,
         sw.icon_name AS sw_icon_name, sw.is_archived AS sw_is_archived,
+        sw.exclude_from_operational_balance AS sw_exclude_from_operational_balance,
         sw.created_at AS sw_created_at,
         dw.id AS dw_id, dw.name AS dw_name, dw.type AS dw_type,
         dw.initial_balance AS dw_initial_balance, dw.color_hex AS dw_color_hex,
         dw.icon_name AS dw_icon_name, dw.is_archived AS dw_is_archived,
+        dw.exclude_from_operational_balance AS dw_exclude_from_operational_balance,
         dw.created_at AS dw_created_at,
         c.id AS cat_id, c.name AS cat_name, c.type AS cat_type,
         c.color_hex AS cat_color_hex, c.icon_name AS cat_icon_name,
@@ -527,6 +529,9 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
       colorHex: row.read<String>('${prefix}color_hex'),
       iconName: row.read<String>('${prefix}icon_name'),
       isArchived: row.read<bool>('${prefix}is_archived'),
+      excludeFromOperationalBalance: row.read<bool>(
+        '${prefix}exclude_from_operational_balance',
+      ),
       createdAt: row.read<int>('${prefix}created_at'),
     );
   }

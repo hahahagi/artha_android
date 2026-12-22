@@ -343,7 +343,7 @@ void main() {
       final exportedJson = await backupService.exportToJsonString();
       final decoded = jsonDecode(exportedJson) as Map<String, dynamic>;
       expect(decoded['backup_format_version'], 2);
-      expect(decoded['app_schema_version'], 2);
+      expect(decoded['app_schema_version'], 3);
       expect((decoded['debts'] as List).length, 2);
 
       await db.close();

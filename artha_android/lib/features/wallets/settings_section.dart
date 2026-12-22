@@ -27,6 +27,7 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
     final tokens = context.arthaColors;
     final textTheme = Theme.of(context).textTheme;
     final themeMode = ref.watch(themeModeProvider);
+    final dbSchemaVersion = ref.watch(appDatabaseProvider).schemaVersion;
     final lastBackupAt = ref.watch(lastBackupAtProvider).value;
     final backupSubtitle = _isBackupBusy
         ? 'Memproses backup...'
@@ -82,10 +83,10 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
                 onTap: () => _openThemePickerSheet(context, ref),
               ),
               Divider(height: 1, color: tokens.borderSubtle),
-              const _SettingsRowTile(
-                leading: ArthaBrandMark(size: 22),
+              _SettingsRowTile(
+                leading: const ArthaBrandMark(size: 22),
                 title: 'Versi Aplikasi',
-                subtitle: kAppVersionSubtitle,
+                subtitle: formatAppVersionSubtitle(dbSchemaVersion),
                 showChevron: false,
               ),
             ],

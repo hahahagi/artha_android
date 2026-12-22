@@ -93,6 +93,21 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, Wallet> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _excludeFromOperationalBalanceMeta =
+      const VerificationMeta('excludeFromOperationalBalance');
+  @override
+  late final GeneratedColumn<bool> excludeFromOperationalBalance =
+      GeneratedColumn<bool>(
+        'exclude_from_operational_balance',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("exclude_from_operational_balance" IN (0, 1))',
+        ),
+        defaultValue: const Constant(false),
+      );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -113,6 +128,7 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, Wallet> {
     colorHex,
     iconName,
     isArchived,
+    excludeFromOperationalBalance,
     createdAt,
   ];
   @override
@@ -177,6 +193,15 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, Wallet> {
         isArchived.isAcceptableOrUnknown(data['is_archived']!, _isArchivedMeta),
       );
     }
+    if (data.containsKey('exclude_from_operational_balance')) {
+      context.handle(
+        _excludeFromOperationalBalanceMeta,
+        excludeFromOperationalBalance.isAcceptableOrUnknown(
+          data['exclude_from_operational_balance']!,
+          _excludeFromOperationalBalanceMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -222,6 +247,10 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, Wallet> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_archived'],
       )!,
+      excludeFromOperationalBalance: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}exclude_from_operational_balance'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -243,6 +272,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
   final String colorHex;
   final String iconName;
   final bool isArchived;
+  final bool excludeFromOperationalBalance;
   final int createdAt;
   const Wallet({
     required this.id,
@@ -252,6 +282,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
     required this.colorHex,
     required this.iconName,
     required this.isArchived,
+    required this.excludeFromOperationalBalance,
     required this.createdAt,
   });
   @override
@@ -264,6 +295,9 @@ class Wallet extends DataClass implements Insertable<Wallet> {
     map['color_hex'] = Variable<String>(colorHex);
     map['icon_name'] = Variable<String>(iconName);
     map['is_archived'] = Variable<bool>(isArchived);
+    map['exclude_from_operational_balance'] = Variable<bool>(
+      excludeFromOperationalBalance,
+    );
     map['created_at'] = Variable<int>(createdAt);
     return map;
   }
@@ -277,6 +311,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       colorHex: Value(colorHex),
       iconName: Value(iconName),
       isArchived: Value(isArchived),
+      excludeFromOperationalBalance: Value(excludeFromOperationalBalance),
       createdAt: Value(createdAt),
     );
   }
@@ -294,6 +329,9 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       colorHex: serializer.fromJson<String>(json['colorHex']),
       iconName: serializer.fromJson<String>(json['iconName']),
       isArchived: serializer.fromJson<bool>(json['isArchived']),
+      excludeFromOperationalBalance: serializer.fromJson<bool>(
+        json['excludeFromOperationalBalance'],
+      ),
       createdAt: serializer.fromJson<int>(json['createdAt']),
     );
   }
@@ -308,6 +346,9 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       'colorHex': serializer.toJson<String>(colorHex),
       'iconName': serializer.toJson<String>(iconName),
       'isArchived': serializer.toJson<bool>(isArchived),
+      'excludeFromOperationalBalance': serializer.toJson<bool>(
+        excludeFromOperationalBalance,
+      ),
       'createdAt': serializer.toJson<int>(createdAt),
     };
   }
@@ -320,6 +361,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
     String? colorHex,
     String? iconName,
     bool? isArchived,
+    bool? excludeFromOperationalBalance,
     int? createdAt,
   }) => Wallet(
     id: id ?? this.id,
@@ -329,6 +371,8 @@ class Wallet extends DataClass implements Insertable<Wallet> {
     colorHex: colorHex ?? this.colorHex,
     iconName: iconName ?? this.iconName,
     isArchived: isArchived ?? this.isArchived,
+    excludeFromOperationalBalance:
+        excludeFromOperationalBalance ?? this.excludeFromOperationalBalance,
     createdAt: createdAt ?? this.createdAt,
   );
   Wallet copyWithCompanion(WalletsCompanion data) {
@@ -344,6 +388,9 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       isArchived: data.isArchived.present
           ? data.isArchived.value
           : this.isArchived,
+      excludeFromOperationalBalance: data.excludeFromOperationalBalance.present
+          ? data.excludeFromOperationalBalance.value
+          : this.excludeFromOperationalBalance,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -358,6 +405,9 @@ class Wallet extends DataClass implements Insertable<Wallet> {
           ..write('colorHex: $colorHex, ')
           ..write('iconName: $iconName, ')
           ..write('isArchived: $isArchived, ')
+          ..write(
+            'excludeFromOperationalBalance: $excludeFromOperationalBalance, ',
+          )
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -372,6 +422,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
     colorHex,
     iconName,
     isArchived,
+    excludeFromOperationalBalance,
     createdAt,
   );
   @override
@@ -385,6 +436,8 @@ class Wallet extends DataClass implements Insertable<Wallet> {
           other.colorHex == this.colorHex &&
           other.iconName == this.iconName &&
           other.isArchived == this.isArchived &&
+          other.excludeFromOperationalBalance ==
+              this.excludeFromOperationalBalance &&
           other.createdAt == this.createdAt);
 }
 
@@ -396,6 +449,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
   final Value<String> colorHex;
   final Value<String> iconName;
   final Value<bool> isArchived;
+  final Value<bool> excludeFromOperationalBalance;
   final Value<int> createdAt;
   const WalletsCompanion({
     this.id = const Value.absent(),
@@ -405,6 +459,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     this.colorHex = const Value.absent(),
     this.iconName = const Value.absent(),
     this.isArchived = const Value.absent(),
+    this.excludeFromOperationalBalance = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   WalletsCompanion.insert({
@@ -415,6 +470,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     required String colorHex,
     required String iconName,
     this.isArchived = const Value.absent(),
+    this.excludeFromOperationalBalance = const Value.absent(),
     required int createdAt,
   }) : name = Value(name),
        type = Value(type),
@@ -429,6 +485,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     Expression<String>? colorHex,
     Expression<String>? iconName,
     Expression<bool>? isArchived,
+    Expression<bool>? excludeFromOperationalBalance,
     Expression<int>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -439,6 +496,8 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
       if (colorHex != null) 'color_hex': colorHex,
       if (iconName != null) 'icon_name': iconName,
       if (isArchived != null) 'is_archived': isArchived,
+      if (excludeFromOperationalBalance != null)
+        'exclude_from_operational_balance': excludeFromOperationalBalance,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -451,6 +510,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     Value<String>? colorHex,
     Value<String>? iconName,
     Value<bool>? isArchived,
+    Value<bool>? excludeFromOperationalBalance,
     Value<int>? createdAt,
   }) {
     return WalletsCompanion(
@@ -461,6 +521,8 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
       colorHex: colorHex ?? this.colorHex,
       iconName: iconName ?? this.iconName,
       isArchived: isArchived ?? this.isArchived,
+      excludeFromOperationalBalance:
+          excludeFromOperationalBalance ?? this.excludeFromOperationalBalance,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -489,6 +551,11 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     if (isArchived.present) {
       map['is_archived'] = Variable<bool>(isArchived.value);
     }
+    if (excludeFromOperationalBalance.present) {
+      map['exclude_from_operational_balance'] = Variable<bool>(
+        excludeFromOperationalBalance.value,
+      );
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -505,6 +572,9 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
           ..write('colorHex: $colorHex, ')
           ..write('iconName: $iconName, ')
           ..write('isArchived: $isArchived, ')
+          ..write(
+            'excludeFromOperationalBalance: $excludeFromOperationalBalance, ',
+          )
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2997,6 +3067,7 @@ typedef $$WalletsTableCreateCompanionBuilder =
       required String colorHex,
       required String iconName,
       Value<bool> isArchived,
+      Value<bool> excludeFromOperationalBalance,
       required int createdAt,
     });
 typedef $$WalletsTableUpdateCompanionBuilder =
@@ -3008,6 +3079,7 @@ typedef $$WalletsTableUpdateCompanionBuilder =
       Value<String> colorHex,
       Value<String> iconName,
       Value<bool> isArchived,
+      Value<bool> excludeFromOperationalBalance,
       Value<int> createdAt,
     });
 
@@ -3098,6 +3170,11 @@ class $$WalletsTableFilterComposer
 
   ColumnFilters<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get excludeFromOperationalBalance => $composableBuilder(
+    column: $table.excludeFromOperationalBalance,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3201,6 +3278,11 @@ class $$WalletsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get excludeFromOperationalBalance => $composableBuilder(
+    column: $table.excludeFromOperationalBalance,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -3238,6 +3320,11 @@ class $$WalletsTableAnnotationComposer
 
   GeneratedColumn<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get excludeFromOperationalBalance => $composableBuilder(
+    column: $table.excludeFromOperationalBalance,
     builder: (column) => column,
   );
 
@@ -3333,6 +3420,8 @@ class $$WalletsTableTableManager
                 Value<String> colorHex = const Value.absent(),
                 Value<String> iconName = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
+                Value<bool> excludeFromOperationalBalance =
+                    const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
               }) => WalletsCompanion(
                 id: id,
@@ -3342,6 +3431,7 @@ class $$WalletsTableTableManager
                 colorHex: colorHex,
                 iconName: iconName,
                 isArchived: isArchived,
+                excludeFromOperationalBalance: excludeFromOperationalBalance,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -3353,6 +3443,8 @@ class $$WalletsTableTableManager
                 required String colorHex,
                 required String iconName,
                 Value<bool> isArchived = const Value.absent(),
+                Value<bool> excludeFromOperationalBalance =
+                    const Value.absent(),
                 required int createdAt,
               }) => WalletsCompanion.insert(
                 id: id,
@@ -3362,6 +3454,7 @@ class $$WalletsTableTableManager
                 colorHex: colorHex,
                 iconName: iconName,
                 isArchived: isArchived,
+                excludeFromOperationalBalance: excludeFromOperationalBalance,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0

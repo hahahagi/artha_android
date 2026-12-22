@@ -328,11 +328,37 @@ class WalletCardTile extends StatelessWidget {
                         style: textTheme.titleMedium,
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        walletTypeDisplayLabel(wallet.type),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.labelMedium,
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            walletTypeDisplayLabel(wallet.type),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.labelMedium,
+                          ),
+                          if (wallet.excludeFromOperationalBalance)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: tokens.subtle,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: tokens.borderSubtle),
+                              ),
+                              child: Text(
+                                'Simpanan',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: tokens.textSecondary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ),
@@ -708,6 +734,7 @@ class _WalletFormSheetState extends ConsumerState<_WalletFormSheet> {
   late String _type;
   late String _colorHex;
   late String _iconName;
+  late bool _excludeFromOperationalBalance;
   bool _isSaving = false;
   String? _errorText;
 
@@ -726,6 +753,7 @@ class _WalletFormSheetState extends ConsumerState<_WalletFormSheet> {
     _type = w?.type ?? 'cash';
     _colorHex = w?.colorHex ?? arthaSelectableColors.first;
     _iconName = w?.iconName ?? 'payments';
+    _excludeFromOperationalBalance = w?.excludeFromOperationalBalance ?? false;
   }
 
   @override
@@ -831,6 +859,38 @@ class _WalletFormSheetState extends ConsumerState<_WalletFormSheet> {
                 ),
               ),
               const SizedBox(height: 14),
+              Container(
+                decoration: BoxDecoration(
+                  color: tokens.card,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: tokens.borderSubtle),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: SwitchListTile(
+                  key: const Key('wallet_exclude_operational_switch'),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 4,
+                  ),
+                  title: Text(
+                    'Kecualikan dari Saldo Siap Pakai',
+                    style: textTheme.titleSmall,
+                  ),
+                  subtitle: Text(
+                    'Saldo tetap masuk Total Aset, tetapi dipisahkan dari kas harian di Dashboard.',
+                    style: textTheme.labelMedium?.copyWith(
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                  value: _excludeFromOperationalBalance,
+                  onChanged: _isSaving
+                      ? null
+                      : (value) => setState(
+                          () => _excludeFromOperationalBalance = value,
+                        ),
+                ),
+              ),
+              const SizedBox(height: 14),
               Text('Warna & Ikon', style: textTheme.labelMedium),
               const SizedBox(height: 8),
               Wrap(
@@ -917,6 +977,7 @@ class _WalletFormSheetState extends ConsumerState<_WalletFormSheet> {
           initialBalance: initialBalance,
           colorHex: _colorHex,
           iconName: _iconName,
+          excludeFromOperationalBalance: _excludeFromOperationalBalance,
         );
       } else {
         await dao.updateWallet(
@@ -926,6 +987,7 @@ class _WalletFormSheetState extends ConsumerState<_WalletFormSheet> {
           initialBalance: initialBalance,
           colorHex: _colorHex,
           iconName: _iconName,
+          excludeFromOperationalBalance: _excludeFromOperationalBalance,
         );
       }
       if (mounted) {
