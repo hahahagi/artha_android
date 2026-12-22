@@ -44,6 +44,8 @@ void main() {
     Future<void> choose(String label) async {
       await tester.tap(find.text('Dompet').last);
       await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Pengaturan'));
+      await tester.pumpAndSettle();
       final row = find.text('Tema Tampilan');
       await tester.ensureVisible(row);
       await tester.pumpAndSettle();

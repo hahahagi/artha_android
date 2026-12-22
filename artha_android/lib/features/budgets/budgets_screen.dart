@@ -13,6 +13,7 @@ import '../../data/database/daos/budget_report_dao.dart';
 import '../../providers/budget_providers.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
+import '../../providers/navigation_providers.dart';
 
 class BudgetsScreen extends ConsumerStatefulWidget {
   const BudgetsScreen({super.key});
@@ -22,10 +23,22 @@ class BudgetsScreen extends ConsumerStatefulWidget {
 }
 
 class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
+  final ScrollController _scrollController = ScrollController();
   int _selectedTab = 0; // 0 = Bulan Ini, 1 = Ringkasan
 
   @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    ref.listen<int>(tabReselectTickProvider(2), (previous, next) {
+      if (previous != null && next != previous) {
+        triggerScrollToTopSafely(_scrollController);
+      }
+    });
     final tokens = context.arthaColors;
     final textTheme = Theme.of(context).textTheme;
     final period = ref.watch(selectedMonthProvider);
@@ -41,6 +54,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     return Scaffold(
       backgroundColor: tokens.tealSurface,
       body: CustomScrollView(
+        controller: _scrollController,
         slivers: [
           SliverPersistentHeader(
             pinned: true,

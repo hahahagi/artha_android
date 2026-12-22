@@ -419,10 +419,13 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(
-                      item.wallet.isArchived
-                          ? '${item.wallet.name} (Arsip)'
-                          : item.wallet.name,
+                    label: WalletBalanceChipLabel(
+                      name: item.wallet.name,
+                      balance: item.currentBalance,
+                      isArchived: item.wallet.isArchived,
+                      textColor: isSelected
+                          ? tokens.onAccent
+                          : tokens.textPrimary,
                     ),
                     selected: isSelected,
                     showCheckmark: false,
@@ -431,10 +434,6 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                     side: BorderSide.none,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(999),
-                    ),
-                    labelStyle: textTheme.labelMedium?.copyWith(
-                      color: isSelected ? tokens.onAccent : tokens.textPrimary,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                     ),
                     onSelected: (_) {
                       setState(() {
@@ -517,6 +516,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
               child: _TransferWalletBox(
                 prefix: 'Dari',
                 wallet: fromWallet?.wallet,
+                balance: fromWallet?.currentBalance,
                 onTap: wallets.isEmpty
                     ? null
                     : () => _pickTransferWallet(isSource: true, wallets: wallets),
@@ -553,6 +553,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
               child: _TransferWalletBox(
                 prefix: 'Ke',
                 wallet: toWallet?.wallet,
+                balance: toWallet?.currentBalance,
                 onTap: wallets.isEmpty
                     ? null
                     : () => _pickTransferWallet(
@@ -658,11 +659,18 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                               resolveArthaIcon(w.wallet.iconName),
                               color: tokens.textPrimary,
                             ),
-                            title: Text(w.wallet.name),
+                            title: Text(
+                              w.wallet.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             subtitle: Text(walletTypeDisplayLabel(w.wallet.type)),
                             trailing: Text(
                               formatRupiah(w.currentBalance),
-                              style: Theme.of(ctx).textTheme.titleSmall,
+                              softWrap: false,
+                              style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
+                                fontFeatures: amountFontFeatures,
+                              ),
                             ),
                             onTap: () => Navigator.of(ctx).pop(w.wallet.id),
                           );
@@ -909,11 +917,13 @@ class _ModeSegmentedControl extends StatelessWidget {
 class _TransferWalletBox extends StatelessWidget {
   final String prefix;
   final Wallet? wallet;
+  final int? balance;
   final VoidCallback? onTap;
 
   const _TransferWalletBox({
     required this.prefix,
     required this.wallet,
+    this.balance,
     required this.onTap,
   });
 
@@ -925,7 +935,7 @@ class _TransferWalletBox extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
       child: Container(
-        height: 64,
+        constraints: const BoxConstraints(minHeight: 64),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: tokens.card,
@@ -944,8 +954,16 @@ class _TransferWalletBox extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              wallet != null ? walletTypeDisplayLabel(wallet!.type) : 'Pilih',
-              style: textTheme.labelSmall,
+              wallet != null && balance != null
+                  ? formatRupiah(balance!)
+                  : (wallet != null
+                        ? walletTypeDisplayLabel(wallet!.type)
+                        : 'Pilih'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.labelSmall?.copyWith(
+                fontFeatures: amountFontFeatures,
+              ),
             ),
           ],
         ),

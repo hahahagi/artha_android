@@ -13,7 +13,6 @@ import '../../providers/database_providers.dart';
 import '../../providers/transaction_providers.dart';
 import '../transactions/transaction_form_sheet.dart';
 import '../transactions/transactions_screen.dart';
-import 'settings_section.dart';
 
 final _archivedWalletsProvider = StreamProvider<List<WalletWithBalance>>((ref) {
   return ref
@@ -140,8 +139,6 @@ class WalletsTabView extends ConsumerWidget {
           const SizedBox(height: 8),
           _ArchivedWalletsSection(wallets: archivedWallets),
         ],
-        const SizedBox(height: 24),
-        const SettingsSection(),
       ],
     );
   }

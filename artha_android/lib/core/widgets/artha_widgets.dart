@@ -100,6 +100,7 @@ class ArthaCollapsibleHeaderDelegate extends SliverPersistentHeaderDelegate {
   final String title;
   final Color foregroundColor;
   final Widget action;
+  final Widget? collapsedRow;
   final String statusBarBackdropKey;
 
   const ArthaCollapsibleHeaderDelegate({
@@ -112,6 +113,7 @@ class ArthaCollapsibleHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.title,
     required this.foregroundColor,
     required this.action,
+    this.collapsedRow,
     required this.statusBarBackdropKey,
   });
 
@@ -142,88 +144,104 @@ class ArthaCollapsibleHeaderDelegate extends SliverPersistentHeaderDelegate {
           clipper: ArthaHeaderWaveClipper(waveDepth: currentWaveDepth),
           child: ColoredBox(
             color: backgroundColor,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                topPadding + (10 * (1.0 - t) + 6 * t),
-                16,
-                10 * (1.0 - t) + 6 * t + currentWaveDepth * 0.55,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    height: (44.0).clamp(40.0, collapsedHeight - 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+            child: (collapsedRow != null && t >= 0.45)
+                ? Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      topPadding + 4,
+                      8,
+                      4 + currentWaveDepth * 0.55,
+                    ),
+                    child: Align(
+                      alignment: Alignment.center,
+                      child: Opacity(
+                        opacity: collapsedTitleOpacity,
+                        child: collapsedRow!,
+                      ),
+                    ),
+                  )
+                : Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      topPadding + (10 * (1.0 - t) + 6 * t),
+                      16,
+                      10 * (1.0 - t) + 6 * t + currentWaveDepth * 0.55,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Stack(
-                            alignment: Alignment.centerLeft,
+                        SizedBox(
+                          height: (44.0).clamp(40.0, collapsedHeight - 8),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              if (eyebrowOpacity > 0.01)
-                                Opacity(
-                                  opacity: eyebrowOpacity,
-                                  child: Text(
-                                    eyebrow,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: textTheme.labelSmall?.copyWith(
-                                      color: foregroundColor.withValues(
-                                        alpha: 0.78,
+                              Expanded(
+                                child: Stack(
+                                  alignment: Alignment.centerLeft,
+                                  children: [
+                                    if (eyebrowOpacity > 0.01)
+                                      Opacity(
+                                        opacity: eyebrowOpacity,
+                                        child: Text(
+                                          eyebrow,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: textTheme.labelSmall?.copyWith(
+                                            color: foregroundColor.withValues(
+                                              alpha: 0.78,
+                                            ),
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 0.8,
+                                          ),
+                                        ),
                                       ),
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.8,
-                                    ),
-                                  ),
+                                    if (t >= 0.45)
+                                      Opacity(
+                                        opacity: collapsedTitleOpacity,
+                                        child: Text(
+                                          title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: textTheme.titleMedium?.copyWith(
+                                            color: foregroundColor,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
-                              if (t >= 0.45)
-                                Opacity(
-                                  opacity: collapsedTitleOpacity,
-                                  child: Text(
-                                    title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: textTheme.titleMedium?.copyWith(
-                                      color: foregroundColor,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
+                              ),
+                              const SizedBox(width: 8),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 196),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerRight,
+                                  child: action,
                                 ),
+                              ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 196),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: action,
+                        if (t < 0.45)
+                          Flexible(
+                            child: Opacity(
+                              opacity: expandedTitleOpacity,
+                              child: Text(
+                                title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.headlineMedium?.copyWith(
+                                  color: foregroundColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
-                  if (t < 0.45)
-                    Flexible(
-                      child: Opacity(
-                        opacity: expandedTitleOpacity,
-                        child: Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.headlineMedium?.copyWith(
-                            color: foregroundColor,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
           ),
         ),
         if (topPadding > 0)
@@ -254,6 +272,7 @@ class ArthaCollapsibleHeaderDelegate extends SliverPersistentHeaderDelegate {
       oldDelegate.title != title ||
       oldDelegate.foregroundColor != foregroundColor ||
       oldDelegate.action != action ||
+      oldDelegate.collapsedRow != collapsedRow ||
       oldDelegate.statusBarBackdropKey != statusBarBackdropKey;
 }
 
@@ -741,6 +760,71 @@ class ArthaBrandMark extends StatelessWidget {
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
       semanticLabel: 'Logo Artha',
+    );
+  }
+}
+
+/// Compact `Nama Dompet • Rp X.XXX` label for wallet selector chips across forms.
+///
+/// Keeps the Rupiah balance intact with tabular numerals while ellipsizing long
+/// wallet names safely at high text scales (e.g. `360x800` at `1.6x`).
+class WalletBalanceChipLabel extends StatelessWidget {
+  final String name;
+  final int balance;
+  final Color textColor;
+  final bool isArchived;
+  final bool hasAvatar;
+
+  const WalletBalanceChipLabel({
+    super.key,
+    required this.name,
+    required this.balance,
+    required this.textColor,
+    this.isArchived = false,
+    this.hasAvatar = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final baseStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
+      color: textColor,
+      fontWeight: FontWeight.w600,
+    );
+    final displayName = isArchived ? '$name (Arsip)' : name;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final maxWidth = (screenWidth - (hasAvatar ? 116.0 : 88.0)).clamp(
+      120.0,
+      360.0,
+    );
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: baseStyle,
+            ),
+          ),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth * 0.68),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                ' • ${formatRupiah(balance, nonBreaking: true)}',
+                maxLines: 1,
+                softWrap: false,
+                style: baseStyle?.copyWith(fontFeatures: amountFontFeatures),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

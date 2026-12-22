@@ -12,14 +12,33 @@ import '../../data/database/daos/transaction_dao.dart';
 import '../../providers/budget_providers.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/debt_providers.dart';
+import '../../providers/navigation_providers.dart';
 import '../../providers/transaction_providers.dart';
 import '../transactions/transactions_screen.dart';
 
-class DashboardScreen extends ConsumerWidget {
+class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<int>(tabReselectTickProvider(0), (previous, next) {
+      if (previous != null && next != previous) {
+        triggerScrollToTopSafely(_scrollController);
+      }
+    });
     final tokens = context.arthaColors;
     final textTheme = Theme.of(context).textTheme;
 
@@ -48,6 +67,7 @@ class DashboardScreen extends ConsumerWidget {
       backgroundColor: tokens.canvas,
       body: SafeArea(
         child: SingleChildScrollView(
+          controller: _scrollController,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

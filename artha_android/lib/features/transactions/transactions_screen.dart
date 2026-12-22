@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/artha_error.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/utils/month_period.dart';
 import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/database/daos/debt_dao.dart';
@@ -12,6 +13,7 @@ import '../../data/database/daos/wallet_dao.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
 import '../../providers/debt_providers.dart';
+import '../../providers/navigation_providers.dart';
 import '../../providers/transaction_providers.dart';
 import '../debts/debt_detail_sheet.dart';
 import 'transaction_form_sheet.dart';
@@ -25,6 +27,8 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   late final TextEditingController _searchController;
+  final ScrollController _scrollController = ScrollController();
+  final FocusNode _searchFocusNode = FocusNode();
 
   @override
   void initState() {
@@ -35,11 +39,100 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _focusSearchField() async {
+    if (_scrollController.hasClients && _scrollController.offset > 0) {
+      await _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    }
+    if (mounted) {
+      _searchFocusNode.requestFocus();
+    }
+  }
+
+  Future<void> _openQuickMonthPickerSheet(
+    BuildContext context,
+    TransactionFilter filter,
+  ) async {
+    final tokens = context.arthaColors;
+    final notifier = ref.read(transactionFilterProvider.notifier);
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: tokens.canvas,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Pilih Bulan',
+                  style: Theme.of(sheetCtx).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                ListTile(
+                  leading: const Icon(Icons.chevron_left_rounded),
+                  title: const Text('Bulan sebelumnya'),
+                  onTap: () {
+                    notifier.previousMonth();
+                    Navigator.of(sheetCtx).pop();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.chevron_right_rounded),
+                  title: const Text('Bulan berikutnya'),
+                  onTap: () {
+                    notifier.nextMonth();
+                    Navigator.of(sheetCtx).pop();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.today_rounded),
+                  title: const Text('Bulan ini'),
+                  onTap: () {
+                    notifier.setPeriod(MonthPeriod.current());
+                    Navigator.of(sheetCtx).pop();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.date_range_rounded),
+                  title: const Text('Semua bulan'),
+                  selected: filter.period == null,
+                  onTap: () {
+                    notifier.setPeriod(null);
+                    Navigator.of(sheetCtx).pop();
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(tabReselectTickProvider(1), (previous, next) {
+      if (previous != null && next != previous) {
+        triggerScrollToTopSafely(_scrollController);
+      }
+    });
     final tokens = context.arthaColors;
     final textTheme = Theme.of(context).textTheme;
     final filter = ref.watch(transactionFilterProvider);
@@ -70,6 +163,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     return Scaffold(
       backgroundColor: tokens.canvas,
       body: CustomScrollView(
+        controller: _scrollController,
         slivers: [
           SliverPersistentHeader(
             pinned: true,
@@ -91,6 +185,71 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     .previousMonth(),
                 onNext: () =>
                     ref.read(transactionFilterProvider.notifier).nextMonth(),
+              ),
+              collapsedRow: Row(
+                children: [
+                  Flexible(
+                    child: Material(
+                      color: tokens.onAccent.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                      child: InkWell(
+                        key: const Key('tx_collapsed_month_button'),
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () =>
+                            _openQuickMonthPickerSheet(context, filter),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 40),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.calendar_today_rounded,
+                                  size: 16,
+                                  color: tokens.onAccent,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    filter.period?.shortYearLabel ?? 'Semua',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.labelMedium?.copyWith(
+                                      color: tokens.onAccent,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 18,
+                                  color: tokens.onAccent,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    key: const Key('tx_collapsed_search_button'),
+                    tooltip: 'Cari transaksi',
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    color: tokens.onAccent,
+                    onPressed: _focusSearchField,
+                    icon: const Icon(Icons.search_rounded),
+                  ),
+                ],
               ),
             ),
           ),
@@ -119,6 +278,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       child: TextField(
                         key: const Key('tx_search_field'),
                         controller: _searchController,
+                        focusNode: _searchFocusNode,
                         onChanged: (value) => ref
                             .read(transactionFilterProvider.notifier)
                             .setSearchQuery(value),

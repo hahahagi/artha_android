@@ -268,18 +268,19 @@ class _DebtPaymentSheetState extends ConsumerState<DebtPaymentSheet> {
                           size: 16,
                           color: parseHexColor(w.wallet.colorHex),
                         ),
-                        label: Text(w.wallet.name),
+                        label: WalletBalanceChipLabel(
+                          name: w.wallet.name,
+                          balance: w.currentBalance,
+                          hasAvatar: true,
+                          textColor: _selectedWalletId == w.wallet.id
+                              ? tokens.onAccent
+                              : tokens.textPrimary,
+                        ),
                         selected: _selectedWalletId == w.wallet.id,
                         onSelected: (_) =>
                             setState(() => _selectedWalletId = w.wallet.id),
                         selectedColor: tokens.mustard,
                         backgroundColor: tokens.subtle,
-                        labelStyle: textTheme.labelMedium?.copyWith(
-                          color: _selectedWalletId == w.wallet.id
-                              ? tokens.onAccent
-                              : tokens.textPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
                       ),
                   ],
                 ),

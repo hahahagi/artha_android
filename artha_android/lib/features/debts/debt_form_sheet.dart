@@ -379,19 +379,19 @@ class _DebtFormSheetState extends ConsumerState<DebtFormSheet> {
                           children: [
                             for (final w in wallets)
                               ChoiceChip(
-                                label: Text(w.wallet.name),
+                                label: WalletBalanceChipLabel(
+                                  name: w.wallet.name,
+                                  balance: w.currentBalance,
+                                  textColor: _selectedWalletId == w.wallet.id
+                                      ? tokens.onAccent
+                                      : tokens.textPrimary,
+                                ),
                                 selected: _selectedWalletId == w.wallet.id,
                                 onSelected: (_) => setState(
                                   () => _selectedWalletId = w.wallet.id,
                                 ),
                                 selectedColor: tokens.mustard,
                                 backgroundColor: tokens.card,
-                                labelStyle: textTheme.labelMedium?.copyWith(
-                                  color: _selectedWalletId == w.wallet.id
-                                      ? tokens.onAccent
-                                      : tokens.textPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
                               ),
                           ],
                         ),

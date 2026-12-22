@@ -79,14 +79,13 @@ void main() {
 
       await tester.tap(find.text('Dompet').last);
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Versi Aplikasi'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.tap(find.byTooltip('Pengaturan'));
+      await tester.pumpAndSettle();
       expect(find.text('Versi Aplikasi'), findsOneWidget);
       expect(find.text('v1.1.1 • DB v2'), findsOneWidget);
       expect(find.byType(ArthaBrandMark), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Budget').last);
       await tester.pumpAndSettle();

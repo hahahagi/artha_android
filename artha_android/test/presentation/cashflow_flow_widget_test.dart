@@ -143,8 +143,13 @@ void main() {
       await tester.tap(find.text('Dompet').last);
       await tester.pumpAndSettle();
 
-      expect(find.text('Dompet & Pengaturan'), findsOneWidget);
+      expect(find.text('Dompet & Utang'), findsOneWidget);
+      expect(find.text('Data & Pengaturan'), findsNothing);
+      await tester.tap(find.byTooltip('Pengaturan'));
+      await tester.pumpAndSettle();
       expect(find.text('Ekspor Backup (JSON)'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('wallet_add_button')));
       await tester.pumpAndSettle();
@@ -397,11 +402,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. Cek judul Dompet & Pengaturan utuh + input ribuan saldo awal dompet
+      // 1. Cek judul Dompet & Utang utuh + input ribuan saldo awal dompet
       await tester.tap(find.text('Dompet').last);
       await tester.pumpAndSettle();
 
-      final walletTitleFinder = find.text('Dompet & Pengaturan');
+      final walletTitleFinder = find.text('Dompet & Utang');
       expect(walletTitleFinder, findsOneWidget);
       final walletTitleRender = tester.renderObject<RenderParagraph>(
         walletTitleFinder,

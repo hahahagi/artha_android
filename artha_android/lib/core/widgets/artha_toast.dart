@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 
@@ -18,6 +19,10 @@ void showArthaToast(
 }) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
+
+  if (type == ArthaToastType.success) {
+    HapticFeedback.lightImpact();
+  }
 
   _dismissActiveToast();
 

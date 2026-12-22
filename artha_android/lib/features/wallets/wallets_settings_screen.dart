@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../providers/debt_providers.dart';
+import '../../providers/navigation_providers.dart';
 import '../debts/debt_form_sheet.dart';
 import '../debts/debts_tab_view.dart';
+import 'settings_screen.dart';
 import 'wallets_tab_view.dart';
 
 class WalletsSettingsScreen extends ConsumerStatefulWidget {
@@ -17,7 +19,29 @@ class WalletsSettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _WalletsSettingsScreenState extends ConsumerState<WalletsSettingsScreen> {
+  final ScrollController _scrollController = ScrollController();
   bool _isOpeningSheet = false;
+  bool _isOpeningSettings = false;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openSettingsScreen() async {
+    if (_isOpeningSettings) return;
+    _isOpeningSettings = true;
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => const SettingsScreen(),
+        ),
+      );
+    } finally {
+      _isOpeningSettings = false;
+    }
+  }
 
   Future<void> _openPrimarySheet(bool isWallets) async {
     if (_isOpeningSheet) return;
@@ -35,7 +59,14 @@ class _WalletsSettingsScreenState extends ConsumerState<WalletsSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(tabReselectTickProvider(3), (previous, next) {
+      if (previous != null && next != previous) {
+        triggerScrollToTopSafely(_scrollController);
+      }
+    });
     final tokens = context.arthaColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pillForeground = isDark ? tokens.textPrimary : tokens.actionOnPrimary;
     final subTab = ref.watch(walletsSubTabProvider);
     final isWallets = subTab == WalletsSubTab.wallets;
 
@@ -47,6 +78,7 @@ class _WalletsSettingsScreenState extends ConsumerState<WalletsSettingsScreen> {
     return Scaffold(
       backgroundColor: tokens.canvas,
       body: CustomScrollView(
+        controller: _scrollController,
         slivers: [
           SliverPersistentHeader(
             pinned: true,
@@ -57,21 +89,38 @@ class _WalletsSettingsScreenState extends ConsumerState<WalletsSettingsScreen> {
               backgroundColor: tokens.mustard,
               foregroundColor: tokens.onAccent,
               eyebrow: 'ARTHA • MULTI-WALLET',
-              title: 'Dompet & Pengaturan',
+              title: 'Dompet & Utang',
               statusBarBackdropKey: 'status_bar_backdrop_wallets',
-              action: FilledButton(
-                key: isWallets
-                    ? const Key('wallet_add_button')
-                    : const Key('debt_add_button'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: tokens.actionPrimary,
-                  foregroundColor: tokens.actionOnPrimary,
-                  minimumSize: const Size(0, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  shape: const StadiumBorder(),
-                ),
-                onPressed: () => _openPrimarySheet(isWallets),
-                child: Text(isWallets ? '+ Dompet' : '+ Utang'),
+              action: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FilledButton(
+                    key: isWallets
+                        ? const Key('wallet_add_button')
+                        : const Key('debt_add_button'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: tokens.onAccent,
+                      foregroundColor: pillForeground,
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: () => _openPrimarySheet(isWallets),
+                    child: Text(isWallets ? '+ Dompet' : '+ Utang'),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    key: const Key('wallets_settings_button'),
+                    tooltip: 'Pengaturan',
+                    icon: const Icon(Icons.settings_outlined),
+                    color: tokens.onAccent,
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    onPressed: _openSettingsScreen,
+                  ),
+                ],
               ),
             ),
           ),
