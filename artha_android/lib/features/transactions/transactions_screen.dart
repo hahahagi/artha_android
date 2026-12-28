@@ -16,6 +16,7 @@ import '../../providers/debt_providers.dart';
 import '../../providers/navigation_providers.dart';
 import '../../providers/transaction_providers.dart';
 import '../debts/debt_detail_sheet.dart';
+import '../export/statement_export_sheet.dart';
 import 'transaction_form_sheet.dart';
 
 class TransactionsScreen extends ConsumerStatefulWidget {
@@ -176,15 +177,34 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               eyebrow: 'ARTHA • CATATAN',
               title: 'Riwayat Transaksi',
               statusBarBackdropKey: 'status_bar_backdrop_transactions',
-              action: ArthaMonthPill(
-                label: filter.period?.shortYearLabel ?? 'Semua',
-                backgroundColor: tokens.onAccent.withValues(alpha: 0.14),
-                foregroundColor: tokens.onAccent,
-                onPrevious: () => ref
-                    .read(transactionFilterProvider.notifier)
-                    .previousMonth(),
-                onNext: () =>
-                    ref.read(transactionFilterProvider.notifier).nextMonth(),
+              action: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    key: const Key('tx_export_button'),
+                    tooltip: 'Ekspor Mutasi',
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    color: tokens.onAccent,
+                    onPressed: () => showStatementExportSheet(
+                      context,
+                      initialMonth: filter.period?.startInclusive(),
+                    ),
+                    icon: const Icon(Icons.file_download_outlined),
+                  ),
+                  ArthaMonthPill(
+                    label: filter.period?.shortYearLabel ?? 'Semua',
+                    backgroundColor: tokens.onAccent.withValues(alpha: 0.14),
+                    foregroundColor: tokens.onAccent,
+                    onPrevious: () => ref
+                        .read(transactionFilterProvider.notifier)
+                        .previousMonth(),
+                    onNext: () =>
+                        ref.read(transactionFilterProvider.notifier).nextMonth(),
+                  ),
+                ],
               ),
               collapsedRow: Row(
                 children: [
@@ -238,6 +258,20 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     ),
                   ),
                   const Spacer(),
+                  IconButton(
+                    key: const Key('tx_collapsed_export_button'),
+                    tooltip: 'Ekspor Mutasi',
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    color: tokens.onAccent,
+                    onPressed: () => showStatementExportSheet(
+                      context,
+                      initialMonth: filter.period?.startInclusive(),
+                    ),
+                    icon: const Icon(Icons.file_download_outlined),
+                  ),
                   IconButton(
                     key: const Key('tx_collapsed_search_button'),
                     tooltip: 'Cari transaksi',

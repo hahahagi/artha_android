@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/utils/month_period.dart';
+import '../../export/statement_export_models.dart';
 import '../app_database.dart';
 import '../tables/categories.dart';
 import '../tables/debts.dart';
@@ -404,6 +405,114 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
         );
       }).toList();
     });
+  }
+
+  Future<StatementReportData> getStatementReport(StatementFilter filter) async {
+    final walletIds = filter.walletIds.toList()..sort();
+
+    final List<Wallet> scopeWallets;
+    if (walletIds.isEmpty) {
+      scopeWallets = await (select(wallets)
+            ..where((w) => w.isArchived.equals(false))
+            ..orderBy([(w) => OrderingTerm(expression: w.id)]))
+          .get();
+    } else {
+      scopeWallets = await (select(wallets)
+            ..where((w) => w.id.isIn(walletIds))
+            ..orderBy([(w) => OrderingTerm(expression: w.id)]))
+          .get();
+    }
+
+    final clauses = <String>[
+      "t.type IN ('income', 'expense', 'transfer')",
+      't.transaction_date >= ? AND t.transaction_date <= ?',
+    ];
+    final variables = <Variable>[
+      Variable.withInt(filter.startEpochMs),
+      Variable.withInt(filter.endEpochMs),
+    ];
+
+    if (walletIds.isEmpty) {
+      clauses.add(
+        '(sw.is_archived = 0 OR (t.destination_wallet_id IS NOT NULL AND dw.is_archived = 0))',
+      );
+    } else {
+      final placeholders = List.filled(walletIds.length, '?').join(', ');
+      clauses.add(
+        '(t.wallet_id IN ($placeholders) OR t.destination_wallet_id IN ($placeholders))',
+      );
+      for (final id in walletIds) {
+        variables.add(Variable.withInt(id));
+      }
+      for (final id in walletIds) {
+        variables.add(Variable.withInt(id));
+      }
+    }
+
+    final sql = '''
+      SELECT
+        t.type AS tx_type,
+        t.amount AS tx_amount,
+        t.transaction_date AS tx_transaction_date,
+        t.note AS tx_note,
+        sw.name AS sw_name,
+        dw.name AS dw_name,
+        c.name AS cat_name
+      FROM transactions t
+      INNER JOIN wallets sw ON sw.id = t.wallet_id
+      LEFT JOIN wallets dw ON dw.id = t.destination_wallet_id
+      LEFT JOIN categories c ON c.id = t.category_id
+      WHERE ${clauses.join(' AND ')}
+      ORDER BY t.transaction_date ASC, t.id ASC
+    ''';
+
+    final queryRows = await customSelect(
+      sql,
+      variables: variables,
+      readsFrom: {transactions, wallets, categories},
+    ).get();
+
+    var totalIncome = 0;
+    var totalExpense = 0;
+    final rows = <StatementRow>[];
+
+    for (final row in queryRows) {
+      final type = row.read<String>('tx_type');
+      final amount = row.read<int>('tx_amount');
+      final txDateMs = row.read<int>('tx_transaction_date');
+      final note = row.readNullable<String>('tx_note') ?? '';
+      final walletName = row.read<String>('sw_name');
+      final destWalletName = row.readNullable<String>('dw_name');
+      final categoryName = row.readNullable<String>('cat_name') ??
+          (type == 'transfer' ? 'Transfer' : '');
+
+      if (type == 'income') {
+        totalIncome += amount;
+      } else if (type == 'expense') {
+        totalExpense += amount;
+      }
+
+      rows.add(
+        StatementRow(
+          dateTime: DateTime.fromMillisecondsSinceEpoch(txDateMs),
+          type: type,
+          walletName: walletName,
+          destinationWalletName: destWalletName,
+          categoryName: categoryName,
+          note: note,
+          amount: amount,
+        ),
+      );
+    }
+
+    return StatementReportData(
+      filter: filter,
+      walletNames: scopeWallets.map((w) => w.name).toList(),
+      totalIncome: totalIncome,
+      totalExpense: totalExpense,
+      netCashflow: totalIncome - totalExpense,
+      rows: rows,
+    );
   }
 
   Future<void> _syncLinkedAdminFee({

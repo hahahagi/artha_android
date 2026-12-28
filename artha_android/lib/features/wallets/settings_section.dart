@@ -10,6 +10,7 @@ import '../../data/backup/json_backup_service.dart';
 import '../../data/database/app_database.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
+import '../export/statement_export_sheet.dart';
 
 class SettingsSection extends ConsumerStatefulWidget {
   const SettingsSection({super.key});
@@ -49,6 +50,13 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
+              _SettingsRowTile(
+                icon: Icons.file_download_outlined,
+                title: 'Ekspor Mutasi',
+                subtitle: 'PDF atau CSV',
+                onTap: () => _openStatementExportSheet(context),
+              ),
+              Divider(height: 1, color: tokens.borderSubtle),
               _SettingsRowTile(
                 icon: Icons.category_rounded,
                 title: 'Kelola Kategori',
@@ -104,6 +112,16 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
         return 'Pine Night (Gelap)';
       case ThemeMode.system:
         return 'Ikuti Sistem';
+    }
+  }
+
+  Future<void> _openStatementExportSheet(BuildContext context) async {
+    if (_isSheetOpen) return;
+    _isSheetOpen = true;
+    try {
+      await showStatementExportSheet(context);
+    } finally {
+      _isSheetOpen = false;
     }
   }
 

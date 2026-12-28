@@ -223,3 +223,54 @@ Seluruh pasangan teks dan latar belakang berikut dirancang memenuhi standar kont
   * **Sukses:** Latar/aksen `surface/teal` dengan teks `surface/onTeal` dan ikon centang (`Icons.check_circle_rounded`), disertai `HapticFeedback.lightImpact()`.
   * **Gagal / Validasi:** Latar/aksen `accent/coral` dengan teks gelap `accent/onAccent` (mematuhi larangan teks putih di atas coral) dan ikon peringatan (`Icons.warning_rounded`).
 * **Interaksi:** Durasi tampil 2,5–3 detik, dapat digeser ke atas (*swipe up*) untuk menutup cepat, bebas prefix teknis (`Bad state:`), dan nominal Rupiah selalu terformat.
+
+---
+
+## 10. Delta UI v1.3.0 (Ekspor Mutasi, Transaksi Rutin, & Deteksi Notifikasi, DB v4)
+
+### A. Pemisahan Grup di `SettingsScreen` (`07_Pengaturan_*`)
+
+Agar layar `Pengaturan` tetap ringkas dan mudah dipindai saat fitur bertambah, baris menu dipecah menjadi **3 kartu grup** (`radius: 24dp`, `bg/card`, border `1dp` `border/subtle`, tinggi baris `54dp`, jarak antar grup `16dp`) dengan label seksi kecil (`type/label`, `text/secondary`) di atas tiap kartu:
+
+* **Otomatisasi:**
+  * `Transaksi Rutin` (subteks jumlah aturan aktif, mis. `2 jadwal aktif`)
+  * `Antrean Verifikasi` (tampilkan badge angka kecil `semantic/warningContainer` + teks `semantic/warning` di kanan hanya jika jumlah antrean > 0)
+  * `Deteksi Notifikasi (Beta)` (subteks status izin: `Aktif` atau `Belum diizinkan`)
+* **Laporan & Data:**
+  * `Ekspor Mutasi` (subteks `PDF atau CSV`, terpisah jelas dari backup)
+  * `Kelola Kategori`
+  * `Ekspor Backup (JSON)` (subteks `Terakhir backup: dd MMM, HH:mm`)
+  * `Pulihkan Backup (JSON)`
+* **Aplikasi:**
+  * `Tema Tampilan` (`Warm Retro (Terang)` / `Pine Night (Gelap)`)
+  * `Versi Aplikasi` (`v1.3.0 • DB v4`)
+
+### B. Ekspor Mutasi (`StatementExportSheet` & Titik Masuk `Transaksi`)
+
+* **Titik Masuk di `Transaksi`:** Cukup 1 `IconButton` sekunder (`Icons.file_download_outlined`, target sentuh `48 x 48dp`, warna `accent/onAccent`, tooltip `Ekspor Mutasi`) tepat di kiri ikon cari pada header `Transaksi`. Dilarang menambah teks tombol atau banner promosi di atas daftar transaksi.
+* **Bottom Sheet `StatementExportSheet`:** Mengikuti wadah baku modal Artha (`radius` atas `28dp`, `bg/canvas`, drag handle `32 x 4dp`, tanpa subjudul panjang):
+  1. Judul `Ekspor Mutasi` (`type/sectionTitle`).
+  2. **Periode:** 4 chip pil cepat (`Bulan Ini`, `Bulan Lalu`, `3 Bulan`, `Pilih Tanggal`, aktif `action/primary`) + 1 kotak rentang tanggal aktif (`bg/input`, `radius: 16dp`, `tnum`) yang dapat diketuk untuk membuka *date range picker*.
+  3. **Dompet:** Baris chip horizontal `Semua` + dompet aktif (mengikuti gaya chip dompet eksisting).
+  4. **Format:** Segmented control 2 opsi (`PDF` | `CSV`, `radius: 999dp`, `bg/input`).
+  5. **CTA Sticky:** 1 tombol pil penuh lebar (`height: 52dp`, `action/primary`) berlabel dinamis `Ekspor PDF` atau `Ekspor CSV`, dengan guard anti double-submit dan umpan balik via `ArthaToast`.
+* **Gaya Dokumen PDF (`Opsi A Ringkas`):** Kertas A4 minimalis, latar putih bersih, tipografi `Plus Jakarta Sans` dari `assets/fonts/` (fallback `Helvetica`), garis tipis netral (`1px`), tanpa blok warna pekat berlebihan. Struktur: Header `Laporan Mutasi Artha` + periode + daftar dompet -> 3 kolom ringkasan (`Pemasukan`, `Pengeluaran`, `Selisih Bersih`) -> tabel kronologis dengan nominal rata kanan -> footer `Halaman X / Y`.
+
+### C. Banner Antrean Verifikasi di `Dashboard` (`01_Dashboard_*`)
+
+* **Tampil kondisional (`pendingCount > 0`):** Strip kapsul ringkas (`328 x 48dp`, `radius: 16dp`) tepat di bawah kartu `Sisa Budget` (dan di atas strip `Utang aktif` bila keduanya muncul).
+* **Warna:** Latar `semantic/warningContainer`, ikon `Icons.pending_actions_rounded` + teks `semantic/warning` (`type/body` SemiBold, `tnum`, mis. `"2 transaksi perlu verifikasi"`), dan chevron kanan. Mengetuk strip membuka `PendingInboxScreen`.
+* **Jika `pendingCount == 0`:** Strip disembunyikan total agar Dashboard tetap bersih seperti `v1.2.0`.
+
+### D. Layar `Transaksi Rutin`, `Antrean Verifikasi`, & `PendingVerifySheet`
+
+* **`RecurringRulesScreen`:** Layar AppBar mandiri di atas `bg/canvas` dengan tombol pil `+ Jadwal` di kanan atas (tanpa FAB ganda). Tiap aturan memakai kartu `bg/card` (`radius: 22dp`, border `1dp` `border/subtle`) menampilkan judul, label `Setiap tgl XX` (`tnum`), nominal berwarna semantik (`income`/`expense`), lencana mode (`Verifikasi` atau `Otomatis` dengan `bg/subtle`), dan saklar aktif/nonaktif.
+* **`PendingInboxScreen`:** Layar AppBar mandiri di atas `bg/canvas`. Tiap item pending memakai kartu datar (`radius: 22dp`, `bg/card`) berisi badge sumber (`Rutin` atau nama aplikasi sumber), teks ringkas/catatan, waktu kejadian (`tnum`), nominal perkiraan, dan 2 aksi sebaris: tombol pil `Tinjau` (`action/primary`, tinggi `36dp`) dan tombol teks `Abaikan` (`text/secondary`).
+* **`PendingVerifySheet`:** Memakai ulang tata bahasa `TransactionFormSheet` (segmented control `Pengeluaran | Pemasukan | Transfer`, kotak nominal `type/amountHero`, chip dompet ber-saldo, pemilih dompet tujuan saat `Transfer` dipilih, kategori, tanggal, catatan) ditambah 1 strip info sumber tipis (`bg/subtle`, `radius: 16dp`, maksimal 2 baris) di paling atas agar pengguna dapat mencocokkan teks asli notifikasi sebelum menekan `Setujui & Catat`.
+
+### E. Layar `Deteksi Notifikasi (Beta)` (`NotificationCaptureScreen`)
+
+* Layar AppBar mandiri di atas `bg/canvas` yang disusun linear maksimal 3 blok agar tidak terasa teknis:
+  1. **Kartu Status Izin:** Menunjukkan status `Aktif` (`semantic/incomeContainer`) atau `Belum Aktif` (`semantic/warningContainer`) beserta tombol `Buka Izin Notifikasi`. Jika izin belum aktif, tampilkan kartu panduan ringkas Android 13+ *Restricted Settings* (3 langkah pendek + tombol `Buka Info Aplikasi`), dan sembunyikan panduan secara otomatis setelah izin aktif.
+  2. **Daftar Aplikasi Sumber:** Kartu grup berisi baris tiap aplikasi e-wallet/m-banking dengan saklar aktif/nonaktif dan pemilih dompet tujuan (format `Nama Dompet • Rp X.XXX`) tepat di bawah atau sampingnya.
+  3. **Uji Teks Notifikasi (Opsional, Ringkas):** 1 kolom teks standar (`bg/input`, `radius: 16dp`) + tombol `Uji` yang langsung menampilkan hasil baca (`Pengeluaran / Pemasukan • Rp X.XXX` atau `Diabaikan (Promo/OTP)`).
