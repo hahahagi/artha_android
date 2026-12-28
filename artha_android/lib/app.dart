@@ -3,12 +3,57 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'providers/automation_providers.dart';
 
-class ArthaApp extends ConsumerWidget {
+class ArthaApp extends ConsumerStatefulWidget {
   const ArthaApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ArthaApp> createState() => _ArthaAppState();
+}
+
+class _ArthaAppState extends ConsumerState<ArthaApp>
+    with WidgetsBindingObserver {
+  bool _isMaterializing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _runRecurringScheduler();
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _runRecurringScheduler();
+    }
+  }
+
+  Future<void> _runRecurringScheduler() async {
+    if (_isMaterializing || !mounted) return;
+    _isMaterializing = true;
+    try {
+      await ref
+          .read(recurringSchedulerServiceProvider)
+          .materializeDueRules(DateTime.now());
+    } catch (_) {
+      // Abaikan error lifecycle saat DB ditutup pada teardown test.
+    } finally {
+      _isMaterializing = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);
 

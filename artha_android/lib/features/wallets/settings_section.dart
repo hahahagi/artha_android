@@ -8,8 +8,11 @@ import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/backup/json_backup_service.dart';
 import '../../data/database/app_database.dart';
+import '../../providers/automation_providers.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
+import '../automation/pending_inbox_screen.dart';
+import '../automation/recurring_rules_screen.dart';
 import '../export/statement_export_sheet.dart';
 
 class SettingsSection extends ConsumerStatefulWidget {
@@ -30,6 +33,9 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
     final themeMode = ref.watch(themeModeProvider);
     final dbSchemaVersion = ref.watch(appDatabaseProvider).schemaVersion;
     final lastBackupAt = ref.watch(lastBackupAtProvider).value;
+    final recurringRules = ref.watch(recurringRulesProvider).value ?? const [];
+    final activeRuleCount = recurringRules.where((r) => r.isActive).length;
+    final pendingCount = ref.watch(pendingInboxCountProvider).value ?? 0;
     final backupSubtitle = _isBackupBusy
         ? 'Memproses backup...'
         : (lastBackupAt != null
@@ -39,66 +45,116 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Data & Pengaturan', style: textTheme.titleMedium),
-        const SizedBox(height: 12),
-        Container(
-          decoration: BoxDecoration(
-            color: tokens.card,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: tokens.borderSubtle),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              _SettingsRowTile(
-                icon: Icons.file_download_outlined,
-                title: 'Ekspor Mutasi',
-                subtitle: 'PDF atau CSV',
-                onTap: () => _openStatementExportSheet(context),
+        _SettingsGroupLabel(label: 'Otomatisasi'),
+        const SizedBox(height: 8),
+        _SettingsGroupCard(
+          children: [
+            _SettingsRowTile(
+              icon: Icons.event_repeat_rounded,
+              title: 'Transaksi Rutin',
+              subtitle: activeRuleCount > 0
+                  ? '$activeRuleCount jadwal aktif'
+                  : 'Belum ada jadwal aktif',
+              onTap: () => Navigator.of(context, rootNavigator: true).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const RecurringRulesScreen(),
+                ),
               ),
-              Divider(height: 1, color: tokens.borderSubtle),
-              _SettingsRowTile(
-                icon: Icons.category_rounded,
-                title: 'Kelola Kategori',
-                subtitle: 'Tambah, ubah, atau arsipkan kategori',
-                onTap: () => _openCategoryManagerSheet(context),
+            ),
+            Divider(height: 1, color: tokens.borderSubtle),
+            _SettingsRowTile(
+              icon: Icons.pending_actions_rounded,
+              title: 'Antrean Verifikasi',
+              subtitle: pendingCount > 0
+                  ? '$pendingCount transaksi menunggu ditinjau'
+                  : 'Tidak ada transaksi menunggu',
+              trailingBadge: pendingCount > 0
+                  ? Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tokens.warningContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '$pendingCount',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: tokens.warning,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: amountFontFeatures,
+                        ),
+                      ),
+                    )
+                  : null,
+              onTap: () => Navigator.of(context, rootNavigator: true).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PendingInboxScreen(),
+                ),
               ),
-              Divider(height: 1, color: tokens.borderSubtle),
-              _SettingsRowTile(
-                icon: Icons.upload_file_rounded,
-                title: 'Ekspor Backup (JSON)',
-                subtitle: backupSubtitle,
-                onTap: _isBackupBusy
-                    ? null
-                    : () => _handleExportBackup(context, ref),
-              ),
-              Divider(height: 1, color: tokens.borderSubtle),
-              _SettingsRowTile(
-                icon: Icons.restore_rounded,
-                title: 'Pulihkan Backup (JSON)',
-                subtitle: _isBackupBusy
-                    ? 'Memproses backup...'
-                    : 'Ganti data lokal dari file backup JSON',
-                onTap: _isBackupBusy
-                    ? null
-                    : () => _handleImportBackup(context, ref),
-              ),
-              Divider(height: 1, color: tokens.borderSubtle),
-              _SettingsRowTile(
-                icon: Icons.contrast_rounded,
-                title: 'Tema Tampilan',
-                subtitle: _themeModeLabel(themeMode),
-                onTap: () => _openThemePickerSheet(context, ref),
-              ),
-              Divider(height: 1, color: tokens.borderSubtle),
-              _SettingsRowTile(
-                leading: const ArthaBrandMark(size: 22),
-                title: 'Versi Aplikasi',
-                subtitle: formatAppVersionSubtitle(dbSchemaVersion),
-                showChevron: false,
-              ),
-            ],
-          ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _SettingsGroupLabel(label: 'Laporan & Data'),
+        const SizedBox(height: 8),
+        _SettingsGroupCard(
+          children: [
+            _SettingsRowTile(
+              icon: Icons.file_download_outlined,
+              title: 'Ekspor Mutasi',
+              subtitle: 'PDF atau CSV',
+              onTap: () => _openStatementExportSheet(context),
+            ),
+            Divider(height: 1, color: tokens.borderSubtle),
+            _SettingsRowTile(
+              icon: Icons.category_rounded,
+              title: 'Kelola Kategori',
+              subtitle: 'Tambah, ubah, atau arsipkan kategori',
+              onTap: () => _openCategoryManagerSheet(context),
+            ),
+            Divider(height: 1, color: tokens.borderSubtle),
+            _SettingsRowTile(
+              icon: Icons.upload_file_rounded,
+              title: 'Ekspor Backup (JSON)',
+              subtitle: backupSubtitle,
+              onTap: _isBackupBusy
+                  ? null
+                  : () => _handleExportBackup(context, ref),
+            ),
+            Divider(height: 1, color: tokens.borderSubtle),
+            _SettingsRowTile(
+              icon: Icons.restore_rounded,
+              title: 'Pulihkan Backup (JSON)',
+              subtitle: _isBackupBusy
+                  ? 'Memproses backup...'
+                  : 'Ganti data lokal dari file backup JSON',
+              onTap: _isBackupBusy
+                  ? null
+                  : () => _handleImportBackup(context, ref),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _SettingsGroupLabel(label: 'Aplikasi'),
+        const SizedBox(height: 8),
+        _SettingsGroupCard(
+          children: [
+            _SettingsRowTile(
+              icon: Icons.contrast_rounded,
+              title: 'Tema Tampilan',
+              subtitle: _themeModeLabel(themeMode),
+              onTap: () => _openThemePickerSheet(context, ref),
+            ),
+            Divider(height: 1, color: tokens.borderSubtle),
+            _SettingsRowTile(
+              leading: const ArthaBrandMark(size: 22),
+              title: 'Versi Aplikasi',
+              subtitle: formatAppVersionSubtitle(dbSchemaVersion),
+              showChevron: false,
+            ),
+          ],
         ),
       ],
     );
@@ -329,11 +385,53 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
   }
 }
 
+class _SettingsGroupLabel extends StatelessWidget {
+  final String label;
+
+  const _SettingsGroupLabel({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.arthaColors;
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: tokens.textSecondary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsGroupCard extends StatelessWidget {
+  final List<Widget> children;
+
+  const _SettingsGroupCard({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.arthaColors;
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.card,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: tokens.borderSubtle),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: children),
+    );
+  }
+}
+
 class _SettingsRowTile extends StatelessWidget {
   final IconData? icon;
   final Widget? leading;
   final String title;
   final String subtitle;
+  final Widget? trailingBadge;
   final VoidCallback? onTap;
   final bool showChevron;
 
@@ -342,6 +440,7 @@ class _SettingsRowTile extends StatelessWidget {
     this.leading,
     required this.title,
     required this.subtitle,
+    this.trailingBadge,
     this.onTap,
     this.showChevron = true,
   }) : assert(icon != null || leading != null);
@@ -354,7 +453,7 @@ class _SettingsRowTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 58),
+        constraints: const BoxConstraints(minHeight: 54),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
@@ -372,12 +471,18 @@ class _SettingsRowTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (showChevron)
+              if (trailingBadge != null) ...[
+                const SizedBox(width: 8),
+                trailingBadge!,
+              ],
+              if (showChevron) ...[
+                const SizedBox(width: 4),
                 Icon(
                   Icons.chevron_right_rounded,
                   size: 20,
                   color: tokens.textSecondary,
                 ),
+              ],
             ],
           ),
         ),

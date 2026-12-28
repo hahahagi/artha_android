@@ -282,7 +282,7 @@ void main() {
 
       final exported = await backupService.exportToJsonString();
       final decoded = jsonDecode(exported) as Map<String, dynamic>;
-      expect(decoded['app_schema_version'], 3);
+      expect(decoded['app_schema_version'], db.schemaVersion);
       final rawWallets = decoded['wallets'] as List<dynamic>;
       expect(
         (rawWallets.firstWhere((w) => w['name'] == 'Tunai')

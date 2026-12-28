@@ -9,11 +9,13 @@ import '../../core/widgets/artha_widgets.dart';
 import '../../data/database/daos/budget_report_dao.dart';
 import '../../data/database/daos/debt_dao.dart';
 import '../../data/database/daos/transaction_dao.dart';
+import '../../providers/automation_providers.dart';
 import '../../providers/budget_providers.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/debt_providers.dart';
 import '../../providers/navigation_providers.dart';
 import '../../providers/transaction_providers.dart';
+import '../automation/pending_inbox_screen.dart';
 import '../transactions/transactions_screen.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -46,6 +48,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final balanceSummaryAsync = ref.watch(dashboardBalanceSummaryProvider);
     final summaryAsync = ref.watch(monthlySummaryProvider);
     final budgetsAsync = ref.watch(monthlyBudgetsProvider);
+    final pendingCount = ref.watch(pendingInboxCountProvider).value ?? 0;
     final debtSummaryAsync = ref.watch(activeDebtSummaryProvider);
     final trendAsync = ref.watch(monthlyExpenseTrendProvider);
     final recentAsync = ref.watch(recentTransactionsProvider);
@@ -212,6 +215,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 budgets: budgets,
                 onTap: () => context.go('/budgets'),
               ),
+              if (pendingCount > 0) ...[
+                const SizedBox(height: 12),
+                _PendingInboxBanner(
+                  count: pendingCount,
+                  onTap: () => Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const PendingInboxScreen(),
+                    ),
+                  ),
+                ),
+              ],
               if (debtSummary != null && debtSummary.hasActiveDebts) ...[
                 const SizedBox(height: 12),
                 _ActiveDebtStrip(
@@ -381,6 +395,61 @@ class _KpiCapsuleCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PendingInboxBanner extends StatelessWidget {
+  final int count;
+  final VoidCallback onTap;
+
+  const _PendingInboxBanner({required this.count, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.arthaColors;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Material(
+      color: tokens.warningContainer,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        key: const Key('dashboard_pending_inbox_banner'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Icon(
+                Icons.pending_actions_rounded,
+                size: 18,
+                color: tokens.warning,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '$count transaksi perlu verifikasi',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: tokens.warning,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: amountFontFeatures,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: tokens.warning,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

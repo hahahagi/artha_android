@@ -16,10 +16,10 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  test('AppDatabase.schemaVersion adalah 3', () async {
+  test('AppDatabase.schemaVersion adalah 4', () async {
     final db = AppDatabase(NativeDatabase.memory());
     try {
-      expect(db.schemaVersion, 3);
+      expect(db.schemaVersion, 4);
     } finally {
       await db.close();
     }
@@ -162,7 +162,7 @@ void main() {
         expect(wallets.first.excludeFromOperationalBalance, isFalse);
 
         final versionRow = await db.customSelect('PRAGMA user_version;').getSingle();
-        expect(versionRow.read<int>('user_version'), 3);
+        expect(versionRow.read<int>('user_version'), db.schemaVersion);
 
         final fkCheck = await db.customSelect('PRAGMA foreign_key_check;').get();
         expect(fkCheck, isEmpty);

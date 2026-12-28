@@ -5,25 +5,45 @@ import '../seed/default_seed_data.dart';
 import 'daos/budget_report_dao.dart';
 import 'daos/category_dao.dart';
 import 'daos/debt_dao.dart';
+import 'daos/pending_inbox_dao.dart';
+import 'daos/recurring_dao.dart';
 import 'daos/transaction_dao.dart';
 import 'daos/wallet_dao.dart';
 import 'tables/budgets.dart';
 import 'tables/categories.dart';
 import 'tables/debts.dart';
+import 'tables/pending_transactions.dart';
+import 'tables/recurring_rules.dart';
 import 'tables/transactions.dart';
 import 'tables/wallets.dart';
 
 part 'app_database.g.dart';
 
 @DriftDatabase(
-  tables: [Wallets, Categories, Transactions, Budgets, Debts],
-  daos: [WalletDao, CategoryDao, TransactionDao, BudgetReportDao, DebtDao],
+  tables: [
+    Wallets,
+    Categories,
+    Transactions,
+    Budgets,
+    Debts,
+    RecurringRules,
+    PendingTransactions,
+  ],
+  daos: [
+    WalletDao,
+    CategoryDao,
+    TransactionDao,
+    BudgetReportDao,
+    DebtDao,
+    RecurringDao,
+    PendingInboxDao,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -52,6 +72,10 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 3) {
             await m.addColumn(wallets, wallets.excludeFromOperationalBalance);
+          }
+          if (from < 4) {
+            await m.createTable(recurringRules);
+            await m.createTable(pendingTransactions);
           }
         });
       } finally {

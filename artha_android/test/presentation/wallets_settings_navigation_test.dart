@@ -72,9 +72,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('Pengaturan'), findsOneWidget);
-        expect(find.text('Data & Pengaturan'), findsOneWidget);
+        expect(find.text('Otomatisasi'), findsOneWidget);
+        expect(find.text('Laporan & Data'), findsOneWidget);
+        expect(find.text('Aplikasi'), findsOneWidget);
         expect(find.text('Ekspor Backup (JSON)'), findsOneWidget);
-        expect(find.text('v1.2.0 • DB v3'), findsOneWidget);
+        expect(find.text('v1.2.0 • DB v4'), findsOneWidget);
       } finally {
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(milliseconds: 1));

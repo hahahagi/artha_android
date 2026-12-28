@@ -178,6 +178,7 @@ class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
       await (update(wallets)..where((w) => w.id.equals(walletId))).write(
         const WalletsCompanion(isArchived: Value(true)),
       );
+      await db.recurringDao.deactivateByWalletId(walletId);
     });
   }
 

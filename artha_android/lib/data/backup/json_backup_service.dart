@@ -19,8 +19,8 @@ class BackupValidationException implements Exception {
 }
 
 class JsonBackupService {
-  static const int currentBackupFormatVersion = 2;
-  static const Set<int> supportedBackupFormatVersions = {1, 2};
+  static const int currentBackupFormatVersion = 4;
+  static const Set<int> supportedBackupFormatVersions = {1, 2, 3, 4};
   static const String lastBackupAtPrefsKey = 'last_backup_at_ms';
 
   static Future<DateTime?> loadLastBackupAt() async {
@@ -67,6 +67,13 @@ class JsonBackupService {
           .get();
       final transactionsList = await (_db.select(_db.transactions)
             ..orderBy([(t) => OrderingTerm(expression: t.id)]))
+          .get();
+      final recurringRulesList = await (_db.select(_db.recurringRules)
+            ..orderBy([(r) => OrderingTerm(expression: r.id)]))
+          .get();
+      final pendingList = await (_db.select(_db.pendingTransactions)
+            ..where((p) => p.status.equals('pending'))
+            ..orderBy([(p) => OrderingTerm(expression: p.id)]))
           .get();
 
       final payload = <String, dynamic>{
@@ -151,6 +158,45 @@ class JsonBackupService {
               },
             )
             .toList(),
+        'recurring_rules': recurringRulesList
+            .map(
+              (r) => {
+                'id': r.id,
+                'title': r.title,
+                'type': r.type,
+                'amount': r.amount,
+                'wallet_id': r.walletId,
+                'target_wallet_id': r.targetWalletId,
+                'category_id': r.categoryId,
+                'day_of_month': r.dayOfMonth,
+                'is_active': r.isActive,
+                'auto_post': r.autoPost,
+                'last_triggered_period': r.lastTriggeredPeriod,
+                'created_at': r.createdAt,
+                'updated_at': r.updatedAt,
+              },
+            )
+            .toList(),
+        'pending_transactions': pendingList
+            .map(
+              (p) => {
+                'id': p.id,
+                'source': p.source,
+                'source_app_package': p.sourceAppPackage,
+                'source_rule_id': p.sourceRuleId,
+                'dedup_key': p.dedupKey,
+                'raw_text': p.rawText,
+                'type': p.type,
+                'amount': p.amount,
+                'suggested_wallet_id': p.suggestedWalletId,
+                'suggested_category_id': p.suggestedCategoryId,
+                'note': p.note,
+                'occurred_at': p.occurredAt,
+                'status': p.status,
+                'created_at': p.createdAt,
+              },
+            )
+            .toList(),
       };
 
       return const JsonEncoder.withIndent('  ').convert(payload);
@@ -194,6 +240,12 @@ class JsonBackupService {
       rawDebts = _requireList(decoded['debts'], 'debts');
     }
     final rawTransactions = _requireList(decoded['transactions'], 'transactions');
+    final rawRecurringRules = decoded['recurring_rules'] == null
+        ? const <dynamic>[]
+        : _requireList(decoded['recurring_rules'], 'recurring_rules');
+    final rawPendingTransactions = decoded['pending_transactions'] == null
+        ? const <dynamic>[]
+        : _requireList(decoded['pending_transactions'], 'pending_transactions');
 
     final parsedWallets = _parseWallets(rawWallets);
     final walletIds = parsedWallets.map((w) => w.id).toSet();
@@ -217,6 +269,18 @@ class JsonBackupService {
       debtsById: debtsById,
       backupFormatVersion: version,
     );
+    final parsedRecurringRules = _parseRecurringRules(
+      rawRecurringRules,
+      walletIds: walletIds,
+      categoriesById: categoriesById,
+    );
+    final recurringRuleIds = parsedRecurringRules.map((r) => r.id).toSet();
+    final parsedPendingTransactions = _parsePendingTransactions(
+      rawPendingTransactions,
+      walletIds: walletIds,
+      categoriesById: categoriesById,
+      recurringRuleIds: recurringRuleIds,
+    );
 
     final parentTxs = parsedTransactions
         .where((t) => t.parentTransferId == null)
@@ -226,6 +290,8 @@ class JsonBackupService {
         .toList();
 
     await _db.transaction(() async {
+      await _db.delete(_db.pendingTransactions).go();
+      await _db.delete(_db.recurringRules).go();
       await _db.delete(_db.transactions).go();
       await _db.delete(_db.budgets).go();
       await _db.delete(_db.debts).go();
@@ -341,6 +407,55 @@ class JsonBackupService {
           batch.insertAll(
             _db.transactions,
             childTxs.map(_txToCompanion).toList(),
+          );
+        }
+        if (parsedRecurringRules.isNotEmpty) {
+          batch.insertAll(
+            _db.recurringRules,
+            parsedRecurringRules
+                .map(
+                  (r) => RecurringRulesCompanion.insert(
+                    id: Value(r.id),
+                    title: r.title,
+                    type: r.type,
+                    amount: r.amount,
+                    walletId: r.walletId,
+                    targetWalletId: Value(r.targetWalletId),
+                    categoryId: Value(r.categoryId),
+                    dayOfMonth: r.dayOfMonth,
+                    isActive: Value(r.isActive),
+                    autoPost: Value(r.autoPost),
+                    lastTriggeredPeriod: Value(r.lastTriggeredPeriod),
+                    createdAt: r.createdAt,
+                    updatedAt: r.updatedAt,
+                  ),
+                )
+                .toList(),
+          );
+        }
+        if (parsedPendingTransactions.isNotEmpty) {
+          batch.insertAll(
+            _db.pendingTransactions,
+            parsedPendingTransactions
+                .map(
+                  (p) => PendingTransactionsCompanion.insert(
+                    id: Value(p.id),
+                    source: p.source,
+                    sourceAppPackage: Value(p.sourceAppPackage),
+                    sourceRuleId: Value(p.sourceRuleId),
+                    dedupKey: p.dedupKey,
+                    rawText: Value(p.rawText),
+                    type: p.type,
+                    amount: p.amount,
+                    suggestedWalletId: Value(p.suggestedWalletId),
+                    suggestedCategoryId: Value(p.suggestedCategoryId),
+                    note: Value(p.note),
+                    occurredAt: p.occurredAt,
+                    status: Value(p.status),
+                    createdAt: p.createdAt,
+                  ),
+                )
+                .toList(),
           );
         }
       });
@@ -855,6 +970,240 @@ class JsonBackupService {
       }
     }
 
+    return result;
+  }
+
+  List<RecurringRule> _parseRecurringRules(
+    List<dynamic> rawList, {
+    required Set<int> walletIds,
+    required Map<int, Category> categoriesById,
+  }) {
+    const allowedTypes = {'income', 'expense'};
+    final ids = <int>{};
+    final result = <RecurringRule>[];
+
+    for (final item in rawList) {
+      final map = _requireMap(item, 'recurring_rule');
+      final id = _requirePositiveInt(map['id'], 'recurring_rule.id');
+      if (!ids.add(id)) {
+        throw BackupValidationException('ID transaksi rutin duplikat: $id');
+      }
+      final title = _requireNonEmptyString(
+        map['title'],
+        'recurring_rule.title',
+      ).trim();
+      final type = _requireNonEmptyString(map['type'], 'recurring_rule.type');
+      if (!allowedTypes.contains(type)) {
+        throw BackupValidationException(
+          'Tipe transaksi rutin tidak valid: $type',
+        );
+      }
+      final amount = _requirePositiveInt(
+        map['amount'],
+        'recurring_rule.amount',
+      );
+      final walletId = _requirePositiveInt(
+        map['wallet_id'],
+        'recurring_rule.wallet_id',
+      );
+      if (!walletIds.contains(walletId)) {
+        throw BackupValidationException(
+          'Aturan rutin #$id merujuk dompet yatim ($walletId)',
+        );
+      }
+      final targetWalletId = _optionalInt(
+        map['target_wallet_id'],
+        'recurring_rule.target_wallet_id',
+      );
+      if (targetWalletId != null && !walletIds.contains(targetWalletId)) {
+        throw BackupValidationException(
+          'Aturan rutin #$id merujuk dompet tujuan yatim ($targetWalletId)',
+        );
+      }
+      final categoryId = _optionalInt(
+        map['category_id'],
+        'recurring_rule.category_id',
+      );
+      if (categoryId != null) {
+        final category = categoriesById[categoryId];
+        if (category == null) {
+          throw BackupValidationException(
+            'Aturan rutin #$id merujuk kategori yatim ($categoryId)',
+          );
+        }
+        if (category.type != type) {
+          throw BackupValidationException(
+            'Aturan rutin #$id bertipe $type tidak cocok dengan kategori ${category.type}',
+          );
+        }
+      }
+      final dayOfMonth = _requirePositiveInt(
+        map['day_of_month'],
+        'recurring_rule.day_of_month',
+      );
+      if (dayOfMonth > 31) {
+        throw BackupValidationException(
+          'day_of_month aturan rutin #$id harus antara 1..31',
+        );
+      }
+      final lastPeriod = _optionalString(
+        map['last_triggered_period'],
+        'recurring_rule.last_triggered_period',
+      );
+      if (lastPeriod != null) {
+        try {
+          MonthPeriod.fromKey(lastPeriod);
+        } on FormatException {
+          throw BackupValidationException(
+            'Format last_triggered_period tidak valid pada aturan rutin #$id: $lastPeriod',
+          );
+        }
+      }
+      result.add(
+        RecurringRule(
+          id: id,
+          title: title,
+          type: type,
+          amount: amount,
+          walletId: walletId,
+          targetWalletId: targetWalletId,
+          categoryId: categoryId,
+          dayOfMonth: dayOfMonth,
+          isActive: _requireBool(map['is_active'], 'recurring_rule.is_active'),
+          autoPost: _requireBool(map['auto_post'], 'recurring_rule.auto_post'),
+          lastTriggeredPeriod: lastPeriod,
+          createdAt: _requireInt(
+            map['created_at'],
+            'recurring_rule.created_at',
+          ),
+          updatedAt: _requireInt(
+            map['updated_at'],
+            'recurring_rule.updated_at',
+          ),
+        ),
+      );
+    }
+    return result;
+  }
+
+  List<PendingTransaction> _parsePendingTransactions(
+    List<dynamic> rawList, {
+    required Set<int> walletIds,
+    required Map<int, Category> categoriesById,
+    required Set<int> recurringRuleIds,
+  }) {
+    const allowedSources = {'recurring', 'notification'};
+    const allowedTypes = {'income', 'expense', 'transfer'};
+    const allowedStatuses = {'pending', 'approved', 'dismissed'};
+    final ids = <int>{};
+    final dedupKeys = <String>{};
+    final result = <PendingTransaction>[];
+
+    for (final item in rawList) {
+      final map = _requireMap(item, 'pending_transaction');
+      final id = _requirePositiveInt(map['id'], 'pending_transaction.id');
+      if (!ids.add(id)) {
+        throw BackupValidationException('ID pending transaksi duplikat: $id');
+      }
+      final source = _requireNonEmptyString(
+        map['source'],
+        'pending_transaction.source',
+      );
+      if (!allowedSources.contains(source)) {
+        throw BackupValidationException(
+          'Sumber pending transaksi tidak valid: $source',
+        );
+      }
+      final sourceRuleId = _optionalInt(
+        map['source_rule_id'],
+        'pending_transaction.source_rule_id',
+      );
+      if (sourceRuleId != null && !recurringRuleIds.contains(sourceRuleId)) {
+        throw BackupValidationException(
+          'Pending transaksi #$id merujuk aturan rutin yatim ($sourceRuleId)',
+        );
+      }
+      final dedupKey = _requireNonEmptyString(
+        map['dedup_key'],
+        'pending_transaction.dedup_key',
+      );
+      if (!dedupKeys.add(dedupKey)) {
+        throw BackupValidationException(
+          'dedup_key pending transaksi duplikat: $dedupKey',
+        );
+      }
+      final type = _requireNonEmptyString(
+        map['type'],
+        'pending_transaction.type',
+      );
+      if (!allowedTypes.contains(type)) {
+        throw BackupValidationException(
+          'Tipe pending transaksi tidak valid: $type',
+        );
+      }
+      final amount = _requirePositiveInt(
+        map['amount'],
+        'pending_transaction.amount',
+      );
+      final suggestedWalletId = _optionalInt(
+        map['suggested_wallet_id'],
+        'pending_transaction.suggested_wallet_id',
+      );
+      if (suggestedWalletId != null && !walletIds.contains(suggestedWalletId)) {
+        throw BackupValidationException(
+          'Pending transaksi #$id merujuk dompet yatim ($suggestedWalletId)',
+        );
+      }
+      final suggestedCategoryId = _optionalInt(
+        map['suggested_category_id'],
+        'pending_transaction.suggested_category_id',
+      );
+      if (suggestedCategoryId != null &&
+          !categoriesById.containsKey(suggestedCategoryId)) {
+        throw BackupValidationException(
+          'Pending transaksi #$id merujuk kategori yatim ($suggestedCategoryId)',
+        );
+      }
+      final status = map['status'] == null
+          ? 'pending'
+          : _requireNonEmptyString(map['status'], 'pending_transaction.status');
+      if (!allowedStatuses.contains(status)) {
+        throw BackupValidationException(
+          'Status pending transaksi tidak valid: $status',
+        );
+      }
+
+      result.add(
+        PendingTransaction(
+          id: id,
+          source: source,
+          sourceAppPackage: _optionalString(
+            map['source_app_package'],
+            'pending_transaction.source_app_package',
+          ),
+          sourceRuleId: sourceRuleId,
+          dedupKey: dedupKey,
+          rawText: _optionalString(
+            map['raw_text'],
+            'pending_transaction.raw_text',
+          ),
+          type: type,
+          amount: amount,
+          suggestedWalletId: suggestedWalletId,
+          suggestedCategoryId: suggestedCategoryId,
+          note: _optionalString(map['note'], 'pending_transaction.note') ?? '',
+          occurredAt: _requireInt(
+            map['occurred_at'],
+            'pending_transaction.occurred_at',
+          ),
+          status: status,
+          createdAt: _requireInt(
+            map['created_at'],
+            'pending_transaction.created_at',
+          ),
+        ),
+      );
+    }
     return result;
   }
 
