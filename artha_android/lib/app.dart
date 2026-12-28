@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/automation/pending_inbox_screen.dart';
 import 'providers/automation_providers.dart';
+import 'providers/database_providers.dart';
 
 class ArthaApp extends ConsumerStatefulWidget {
   const ArthaApp({super.key});
@@ -53,10 +55,35 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
       return;
     }
     try {
+      final bridge = ref.read(notificationBridgeServiceProvider);
+      final config = await bridge.loadConfig();
+      if (config.enabledPackages.isNotEmpty) {
+        await bridge.setEnabledPackages(
+          config.enabledPackages.toList()..sort(),
+        );
+      }
       await ref
           .read(notificationSyncServiceProvider)
           .syncBufferedNotifications();
       await ref.read(notificationPermissionProvider.notifier).refresh();
+      await ref.read(postNotificationPermissionProvider.notifier).refresh();
+      await syncRecurringAlarmsFromDatabase(
+        ref.read(appDatabaseProvider),
+        bridge,
+      );
+      final shouldOpenInbox = await bridge.consumeOpenPendingInboxFlag();
+      if (shouldOpenInbox && mounted) {
+        final navigator = ref
+            .read(appRouterProvider)
+            .routerDelegate
+            .navigatorKey
+            .currentState;
+        navigator?.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const PendingInboxScreen(),
+          ),
+        );
+      }
     } catch (_) {
       // Aman di platform non-Android, izin belum diberikan, atau teardown test.
     } finally {

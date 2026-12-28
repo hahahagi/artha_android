@@ -79,6 +79,40 @@ class SupportedFinancialApp {
   });
 }
 
+const List<SupportedFinancialApp> supportedFinancialApps = [
+  SupportedFinancialApp(packageName: 'com.gojek.app', displayName: 'GoPay / Gojek'),
+  SupportedFinancialApp(packageName: 'id.dana', displayName: 'DANA'),
+  SupportedFinancialApp(packageName: 'ovo.id', displayName: 'OVO'),
+  SupportedFinancialApp(packageName: 'com.shopee.id', displayName: 'ShopeePay'),
+  SupportedFinancialApp(
+    packageName: 'id.co.bankbkemobile.digitalbank',
+    displayName: 'SeaBank',
+  ),
+  SupportedFinancialApp(
+    packageName: 'com.jago.digitalBanking',
+    displayName: 'Bank Jago',
+  ),
+  SupportedFinancialApp(packageName: 'com.bca', displayName: 'BCA mobile'),
+  SupportedFinancialApp(
+    packageName: 'com.bca.mybca.omni.android',
+    displayName: 'myBCA',
+  ),
+  SupportedFinancialApp(
+    packageName: 'id.bmri.livin',
+    displayName: "Livin' by Mandiri",
+  ),
+  SupportedFinancialApp(packageName: 'id.co.bri.brimo', displayName: 'BRImo'),
+];
+
+String resolveFinancialAppName(String? packageName) {
+  final trimmed = packageName?.trim() ?? '';
+  if (trimmed.isEmpty) return 'Notifikasi';
+  for (final app in supportedFinancialApps) {
+    if (app.packageName == trimmed) return app.displayName;
+  }
+  return trimmed;
+}
+
 class NotificationCaptureConfig {
   final Set<String> enabledPackages;
   final Map<String, int> packageWalletMap;

@@ -8,6 +8,7 @@ import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/database/app_database.dart';
 import '../../data/database/daos/wallet_dao.dart';
+import '../../data/notifications/notification_models.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
 
@@ -87,7 +88,7 @@ class _PendingVerifySheetState extends ConsumerState<PendingVerifySheet> {
 
     final sourceLabel = widget.item.source == 'recurring'
         ? 'Rutin'
-        : (widget.item.sourceAppPackage ?? 'Notifikasi');
+        : resolveFinancialAppName(widget.item.sourceAppPackage);
     final sourceDetail =
         (widget.item.rawText != null && widget.item.rawText!.trim().isNotEmpty)
         ? widget.item.rawText!.trim()

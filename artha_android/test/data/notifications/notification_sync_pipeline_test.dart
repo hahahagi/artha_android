@@ -53,7 +53,7 @@ void main() {
   });
 
   test(
-    'sync memasukkan tepat 1 transaksi valid, buang duplikat 1 menit dan promo',
+    'sync memblokir duplikat 10 detik, menerima transaksi sama berjarak 2 menit, dan menolak promo',
     () async {
       final seabankId = await db.walletDao.createWallet(
         name: 'SeaBank',
@@ -72,7 +72,7 @@ void main() {
         ),
       );
 
-      // Base aligned to start of a 5-minute bucket so +1 minute shares bucket.
+      // Base aligned to start of a 30-second bucket so +10s shares bucket while +2m differs.
       const baseMs = 1735390200000;
       bufferedEvents.addAll([
         {
@@ -85,27 +85,36 @@ void main() {
           'packageName': 'id.co.bankbkemobile.digitalbank',
           'title': 'SeaBank',
           'text': 'Dana masuk Rp 150.000 dari Andi',
-          'postedAtMillis': baseMs + 60 * 1000,
+          'postedAtMillis': baseMs + 10 * 1000,
+        },
+        {
+          'packageName': 'id.co.bankbkemobile.digitalbank',
+          'title': 'SeaBank',
+          'text': 'Dana masuk Rp 150.000 dari Andi',
+          'postedAtMillis': baseMs + 2 * 60 * 1000,
         },
         {
           'packageName': 'com.gojek.app',
           'title': 'GoPay',
           'text': 'Promo gajian! Cashback hingga Rp 50.000 pakai QRIS',
-          'postedAtMillis': baseMs + 2 * 60 * 1000,
+          'postedAtMillis': baseMs + 3 * 60 * 1000,
         },
       ]);
 
       final inserted = await syncService.syncBufferedNotifications();
-      expect(inserted, 1);
+      expect(inserted, 2);
 
       final pending = await db.pendingInboxDao.watchPendingItems().first;
-      expect(pending, hasLength(1));
-      expect(pending.first.source, 'notification');
-      expect(pending.first.sourceAppPackage, 'id.co.bankbkemobile.digitalbank');
-      expect(pending.first.type, 'income');
-      expect(pending.first.amount, 150000);
-      expect(pending.first.suggestedWalletId, seabankId);
-      expect(pending.first.rawText, contains('Dana masuk Rp 150.000'));
+      expect(pending, hasLength(2));
+      for (final item in pending) {
+        expect(item.source, 'notification');
+        expect(item.sourceAppPackage, 'id.co.bankbkemobile.digitalbank');
+        expect(item.type, 'income');
+        expect(item.amount, 150000);
+        expect(item.suggestedWalletId, seabankId);
+        expect(item.rawText, contains('Dana masuk Rp 150.000'));
+      }
+      expect(pending[0].dedupKey, isNot(pending[1].dedupKey));
     },
   );
 

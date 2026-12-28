@@ -14,6 +14,18 @@ class RecurringSchedulerService {
   static int daysInMonth(int year, int month) =>
       DateTime(year, month + 1, 0).day;
 
+  /// Returns the initial `lastTriggeredPeriod` for a newly created rule so
+  /// schedules whose due day has already passed in [now]'s month start next month.
+  static String? initialLastTriggeredPeriod({
+    required int dayOfMonth,
+    required DateTime now,
+  }) {
+    if (dayOfMonth < now.day) {
+      return MonthPeriod.fromDateTime(now).toKey();
+    }
+    return null;
+  }
+
   /// Evaluates active monthly recurring rules for [now].
   ///
   /// Only the current period (`YYYY-MM`) is evaluated — previously missed

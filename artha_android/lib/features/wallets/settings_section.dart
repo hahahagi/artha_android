@@ -118,7 +118,7 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
             _SettingsRowTile(
               icon: Icons.file_download_outlined,
               title: 'Ekspor Mutasi',
-              subtitle: 'PDF atau CSV',
+              subtitle: 'PDF, Excel, atau CSV',
               onTap: () => _openStatementExportSheet(context),
             ),
             Divider(height: 1, color: tokens.borderSubtle),

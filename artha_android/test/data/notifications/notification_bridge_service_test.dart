@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:artha_android/data/database/app_database.dart';
 import 'package:artha_android/data/notifications/notification_bridge_service.dart';
 
 void main() {
@@ -84,4 +85,102 @@ void main() {
       expect(events[1].postedAtMillis, 1735390003000);
     },
   );
+
+  test('isPostNotificationGranted dan requestPostNotificationPermission memanggil MethodChannel', () async {
+    var postGranted = false;
+    final calls = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call.method);
+          switch (call.method) {
+            case 'isPostNotificationGranted':
+              return postGranted;
+            case 'requestPostNotificationPermission':
+              postGranted = true;
+              return true;
+            default:
+              return null;
+          }
+        });
+
+    expect(await service.isPostNotificationGranted(), isFalse);
+    expect(await service.requestPostNotificationPermission(), isTrue);
+    expect(await service.isPostNotificationGranted(), isTrue);
+    expect(calls, [
+      'isPostNotificationGranted',
+      'requestPostNotificationPermission',
+      'isPostNotificationGranted',
+    ]);
+  });
+
+  test('syncRecurringAlarms mengirim hanya aturan aktif ke MethodChannel', () async {
+    List<Object?>? sentRules;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'syncRecurringAlarms') {
+            final args = call.arguments as Map?;
+            sentRules = args?['rules'] as List<Object?>?;
+            return true;
+          }
+          return null;
+        });
+
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final rules = [
+      RecurringRule(
+        id: 1,
+        title: 'Gaji',
+        type: 'income',
+        amount: 5000000,
+        walletId: 1,
+        categoryId: null,
+        dayOfMonth: 25,
+        isActive: true,
+        autoPost: false,
+        lastTriggeredPeriod: null,
+        createdAt: now,
+        updatedAt: now,
+      ),
+      RecurringRule(
+        id: 2,
+        title: 'Netflix Nonaktif',
+        type: 'expense',
+        amount: 186000,
+        walletId: 1,
+        categoryId: null,
+        dayOfMonth: 5,
+        isActive: false,
+        autoPost: true,
+        lastTriggeredPeriod: null,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ];
+
+    expect(await service.syncRecurringAlarms(rules), isTrue);
+    expect(sentRules, isNotNull);
+    expect(sentRules, hasLength(1));
+    final first = sentRules!.first as Map;
+    expect(first['id'], 1);
+    expect(first['title'], 'Gaji');
+    expect(first['amount'], 5000000);
+    expect(first['dayOfMonth'], 25);
+    expect(first['autoPost'], isFalse);
+  });
+
+  test('consumeOpenPendingInboxFlag membaca lalu mengembalikan status boolean', () async {
+    var flag = true;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'consumeOpenPendingInboxFlag') {
+            final current = flag;
+            flag = false;
+            return current;
+          }
+          return null;
+        });
+
+    expect(await service.consumeOpenPendingInboxFlag(), isTrue);
+    expect(await service.consumeOpenPendingInboxFlag(), isFalse);
+  });
 }

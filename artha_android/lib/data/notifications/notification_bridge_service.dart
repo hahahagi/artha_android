@@ -70,6 +70,71 @@ class NotificationBridgeService {
     }
   }
 
+  Future<bool> isPostNotificationGranted() async {
+    try {
+      final result = await _channel.invokeMethod<bool>(
+        'isPostNotificationGranted',
+      );
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  Future<bool> requestPostNotificationPermission() async {
+    try {
+      final result = await _channel.invokeMethod<bool>(
+        'requestPostNotificationPermission',
+      );
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  Future<bool> syncRecurringAlarms(List<RecurringRule> rules) async {
+    final payload = rules
+        .where((r) => r.isActive)
+        .map(
+          (r) => <String, Object?>{
+            'id': r.id,
+            'title': r.title,
+            'amount': r.amount,
+            'dayOfMonth': r.dayOfMonth,
+            'autoPost': r.autoPost,
+          },
+        )
+        .toList();
+    try {
+      final result = await _channel.invokeMethod<bool>(
+        'syncRecurringAlarms',
+        {'rules': payload},
+      );
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  Future<bool> consumeOpenPendingInboxFlag() async {
+    try {
+      final result = await _channel.invokeMethod<bool>(
+        'consumeOpenPendingInboxFlag',
+      );
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   Future<List<RawNotificationEvent>> drainBufferedEvents() async {
     try {
       final rawList = await _channel.invokeMethod<List<Object?>>(

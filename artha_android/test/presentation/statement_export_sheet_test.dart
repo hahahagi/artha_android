@@ -124,8 +124,13 @@ void main() {
         expect(find.text('Semua'), findsOneWidget);
         expect(find.text('BCA Utama'), findsOneWidget);
         expect(find.text('PDF'), findsOneWidget);
+        expect(find.text('Excel'), findsOneWidget);
         expect(find.text('CSV'), findsOneWidget);
         expect(find.text('Ekspor PDF'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('export_format_xlsx')));
+        await tester.pumpAndSettle();
+        expect(find.text('Ekspor Excel'), findsOneWidget);
 
         expect(
           errors.where((e) => e.exceptionAsString().contains('overflowed')),
@@ -160,6 +165,10 @@ void main() {
 
       await tester.tap(find.byKey(const Key('export_wallet_1')));
       await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('export_format_xlsx')));
+      await tester.pumpAndSettle();
+      expect(find.text('Ekspor Excel'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('export_format_csv')));
       await tester.pumpAndSettle();

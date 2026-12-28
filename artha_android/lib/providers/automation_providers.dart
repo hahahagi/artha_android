@@ -63,6 +63,61 @@ final notificationPermissionProvider =
       NotificationPermissionNotifier.new,
     );
 
+class PostNotificationPermissionNotifier extends AsyncNotifier<bool> {
+  @override
+  Future<bool> build() {
+    return ref
+        .read(notificationBridgeServiceProvider)
+        .isPostNotificationGranted();
+  }
+
+  Future<void> refresh() async {
+    final granted = await ref
+        .read(notificationBridgeServiceProvider)
+        .isPostNotificationGranted();
+    state = AsyncData(granted);
+  }
+
+  Future<bool> requestPermission() async {
+    final granted = await ref
+        .read(notificationBridgeServiceProvider)
+        .requestPostNotificationPermission();
+    state = AsyncData(granted);
+    return granted;
+  }
+}
+
+final postNotificationPermissionProvider =
+    AsyncNotifierProvider<PostNotificationPermissionNotifier, bool>(
+      PostNotificationPermissionNotifier.new,
+    );
+
+Future<void> syncRecurringAlarmsFromDatabase(
+  AppDatabase db,
+  NotificationBridgeService bridge,
+) async {
+  final allRules = await db.recurringDao.watchAllRules().first;
+  final activeWallets = await (db.select(
+    db.wallets,
+  )..where((w) => w.isArchived.equals(false))).get();
+  final activeWalletIds = activeWallets.map((w) => w.id).toSet();
+  final eligibleRules = allRules
+      .where((r) => r.isActive && activeWalletIds.contains(r.walletId))
+      .toList();
+  await bridge.syncRecurringAlarms(eligibleRules);
+}
+
+Future<void> syncRecurringAlarmsSafely(
+  AppDatabase db,
+  NotificationBridgeService bridge,
+) async {
+  try {
+    await syncRecurringAlarmsFromDatabase(db, bridge);
+  } catch (_) {
+    // Aman no-op di luar Android atau saat DB ditutup di test.
+  }
+}
+
 class NotificationConfigNotifier
     extends AsyncNotifier<NotificationCaptureConfig> {
   @override

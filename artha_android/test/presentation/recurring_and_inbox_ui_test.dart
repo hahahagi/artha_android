@@ -1,6 +1,8 @@
 import 'package:artha_android/app.dart';
 import 'package:artha_android/core/theme/app_theme.dart';
 import 'package:artha_android/data/database/app_database.dart';
+import 'package:artha_android/domain/services/recurring_scheduler_service.dart';
+import 'package:artha_android/features/automation/pending_inbox_screen.dart';
 import 'package:artha_android/features/automation/pending_verify_sheet.dart';
 import 'package:artha_android/features/automation/recurring_rule_form_sheet.dart';
 import 'package:artha_android/features/automation/recurring_rules_screen.dart';
@@ -354,6 +356,141 @@ void main() {
         await tester.tap(find.text('Open Form'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 1));
+        await tester.runAsync(db.close);
+      }
+    },
+  );
+
+  testWidgets(
+    'PendingInboxScreen menampilkan nama ramah Bank Jago alih-alih com.jago.digitalBanking',
+    (tester) async {
+      _configureCompactViewport(tester);
+      final db = _openInMemoryTestDb();
+      try {
+        await tester.runAsync(() async {
+          final now = DateTime.now().millisecondsSinceEpoch;
+          await db.pendingInboxDao.insertIfNotDuplicate(
+            PendingTransactionsCompanion.insert(
+              source: 'notification',
+              sourceAppPackage: const Value('com.jago.digitalBanking'),
+              dedupKey: 'notif:jago:income:50000:1',
+              rawText: const Value(
+                'HAGI SUGARA PUTRA has sent Rp50.000 to you.',
+              ),
+              type: 'income',
+              amount: 50000,
+              note: const Value('HAGI SUGARA PUTRA has sent Rp50.000 to you.'),
+              occurredAt: now,
+              createdAt: now,
+            ),
+          );
+        });
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [appDatabaseProvider.overrideWithValue(db)],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: const PendingInboxScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Bank Jago'), findsOneWidget);
+        expect(find.text('com.jago.digitalBanking'), findsNothing);
+        expect(tester.takeException(), isNull);
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 1));
+        await tester.runAsync(db.close);
+      }
+    },
+  );
+
+  testWidgets(
+    'Tambah Transaksi Rutin tgl 6 pada 28 Des menampilkan caption mulai bulan depan dan menyimpan lastTriggeredPeriod sehingga tidak memicu pending bulan berjalan',
+    (tester) async {
+      _configureCompactViewport(tester);
+      final db = _openInMemoryTestDb();
+      final referenceDate = DateTime(2026, 12, 28, 10, 0);
+      try {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [appDatabaseProvider.overrideWithValue(db)],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: RecurringRulesScreen(referenceDate: referenceDate),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('recurring_add_button')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('recurring_start_hint')), findsOneWidget);
+        expect(find.text('Mulai aktif bulan ini (tgl 28)'), findsOneWidget);
+
+        // Stepper '-' updates caption real-time to next month.
+        await tester.tap(find.byTooltip('Kurangi tanggal'));
+        await tester.pumpAndSettle();
+        expect(find.text('Mulai aktif bulan depan (27 Jan)'), findsOneWidget);
+
+        // Stepper '+' updates caption real-time back to current month.
+        await tester.tap(find.byTooltip('Tambah tanggal'));
+        await tester.pumpAndSettle();
+        expect(find.text('Mulai aktif bulan ini (tgl 28)'), findsOneWidget);
+
+        await tester.enterText(
+          find.byKey(const Key('recurring_title_field')),
+          'Cicilan Motor',
+        );
+        await tester.enterText(
+          find.byKey(const Key('recurring_amount_field')),
+          '500000',
+        );
+        await tester.enterText(
+          find.byKey(const Key('recurring_day_field')),
+          '6',
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('Mulai aktif bulan depan'), findsOneWidget);
+        expect(find.text('Mulai aktif bulan depan (6 Jan)'), findsOneWidget);
+
+        final saveBtn = find.byKey(const Key('recurring_save_button'));
+        await tester.ensureVisible(saveBtn);
+        await tester.tap(saveBtn);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+
+        final rules = (await tester.runAsync(
+          () => db.select(db.recurringRules).get(),
+        ))!;
+        expect(rules, hasLength(1));
+        expect(rules.single.dayOfMonth, 6);
+        expect(rules.single.lastTriggeredPeriod, '2026-12');
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 1));
+
+        final verification = (await tester.runAsync(() async {
+          final scheduler = RecurringSchedulerService(db);
+          final materialized = await scheduler.materializeDueRules(
+            referenceDate,
+          );
+          final pending = await db.select(db.pendingTransactions).get();
+          return (materialized: materialized, pending: pending);
+        }))!;
+
+        expect(verification.materialized, 0);
+        expect(verification.pending, isEmpty);
       } finally {
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(milliseconds: 1));

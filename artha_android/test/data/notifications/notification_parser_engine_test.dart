@@ -118,9 +118,9 @@ void main() {
       );
     });
 
-    test('12. buildDedupKey identik dalam 2 menit dan beda jika 15 menit', () {
-      // Align to start of a 5-minute bucket so +2 minutes stays in same bucket.
-      const base = 1735390200000; // divisible by 300000 (5 min)
+    test('12. buildDedupKey identik dalam 10 detik dan beda jika 2 menit', () {
+      // Align to start of a 30-second bucket so +10 seconds stays in same bucket.
+      const base = 1735390200000; // divisible by 30000 (30 sec)
       final keyA = NotificationParserEngine.buildDedupKey(
         packageName: 'id.dana',
         type: 'expense',
@@ -131,13 +131,13 @@ void main() {
         packageName: 'id.dana',
         type: 'expense',
         amount: 25000,
-        postedAtMillis: base + 2 * 60 * 1000,
+        postedAtMillis: base + 10 * 1000,
       );
       final keyC = NotificationParserEngine.buildDedupKey(
         packageName: 'id.dana',
         type: 'expense',
         amount: 25000,
-        postedAtMillis: base + 15 * 60 * 1000,
+        postedAtMillis: base + 2 * 60 * 1000,
       );
 
       expect(keyA, keyB);
@@ -153,6 +153,51 @@ void main() {
       expect(result, isNotNull);
       expect(result!.note.length, lessThanOrEqualTo(160));
       expect(result.rawText, longText);
+    });
+
+    test('14. Bank Jago pengirim eksternal "has sent Rp50.000 to you" adalah income', () {
+      final result = NotificationParserEngine.parse(
+        _event(
+          'HAGI SUGARA PUTRA has sent Rp50.000 to you. Need help? Contact Tanya Jago at 1500 746.',
+          packageName: 'com.jago.digitalBanking',
+        ),
+      );
+      expect(result, isNotNull);
+      expect(result!.type, 'income');
+      expect(result.amount, 50000);
+    });
+
+    test('15. Pengeluaran "You sent Rp50.000 to BUDI" tetap expense', () {
+      final result = NotificationParserEngine.parse(
+        _event(
+          'You sent Rp50.000 to BUDI',
+          packageName: 'com.jago.digitalBanking',
+        ),
+      );
+      expect(result, isNotNull);
+      expect(result!.type, 'expense');
+      expect(result.amount, 50000);
+    });
+
+    test('16. Pola "transferred ... to you" dan "kirim ... ke anda/kamu/rekeningmu" adalah income', () {
+      final r1 = NotificationParserEngine.parse(
+        _event('ANDI transferred Rp75.000 to you'),
+      );
+      final r2 = NotificationParserEngine.parse(
+        _event('BUDI kirim Rp25.000 ke rekeningmu'),
+      );
+      expect(r1?.type, 'income');
+      expect(r1?.amount, 75000);
+      expect(r2?.type, 'income');
+      expect(r2?.amount, 25000);
+    });
+
+    test('17. resolveFinancialAppName memetakan package terdaftar dan fallback ke package ID', () {
+      expect(resolveFinancialAppName('com.jago.digitalBanking'), 'Bank Jago');
+      expect(resolveFinancialAppName('id.co.bankbkemobile.digitalbank'), 'SeaBank');
+      expect(resolveFinancialAppName('com.gojek.app'), 'GoPay / Gojek');
+      expect(resolveFinancialAppName('com.unknown.bank'), 'com.unknown.bank');
+      expect(resolveFinancialAppName(null), 'Notifikasi');
     });
   });
 }

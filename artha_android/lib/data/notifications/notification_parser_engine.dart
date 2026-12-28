@@ -2,39 +2,13 @@ import 'notification_models.dart';
 
 class NotificationParserEngine {
   static const int maxNoteLength = 160;
-  static const int _dedupBucketMillis = 5 * 60 * 1000;
+  static const int _dedupBucketMillis = 30 * 1000;
 
-  static const List<SupportedFinancialApp> supportedApps = [
-    SupportedFinancialApp(packageName: 'com.gojek.app', displayName: 'GoPay / Gojek'),
-    SupportedFinancialApp(packageName: 'id.dana', displayName: 'DANA'),
-    SupportedFinancialApp(packageName: 'ovo.id', displayName: 'OVO'),
-    SupportedFinancialApp(packageName: 'com.shopee.id', displayName: 'ShopeePay'),
-    SupportedFinancialApp(
-      packageName: 'id.co.bankbkemobile.digitalbank',
-      displayName: 'SeaBank',
-    ),
-    SupportedFinancialApp(
-      packageName: 'com.jago.digitalBanking',
-      displayName: 'Bank Jago',
-    ),
-    SupportedFinancialApp(packageName: 'com.bca', displayName: 'BCA mobile'),
-    SupportedFinancialApp(
-      packageName: 'com.bca.mybca.omni.android',
-      displayName: 'myBCA',
-    ),
-    SupportedFinancialApp(
-      packageName: 'id.bmri.livin',
-      displayName: "Livin' by Mandiri",
-    ),
-    SupportedFinancialApp(packageName: 'id.co.bri.brimo', displayName: 'BRImo'),
-  ];
+  static const List<SupportedFinancialApp> supportedApps =
+      supportedFinancialApps;
 
-  static String displayNameForPackage(String packageName) {
-    for (final app in supportedApps) {
-      if (app.packageName == packageName) return app.displayName;
-    }
-    return packageName;
-  }
+  static String displayNameForPackage(String packageName) =>
+      resolveFinancialAppName(packageName);
 
   static const List<String> _rejectKeywords = [
     'otp',
@@ -66,6 +40,12 @@ class NotificationParserEngine {
     'saldo:',
     'balance:',
     'biaya admin',
+  ];
+
+  static final List<RegExp> _incomeSenderPatterns = [
+    RegExp(r'\bsent\s+.+\s+to\s+you\b', caseSensitive: false),
+    RegExp(r'\btransferred\s+.+\s+to\s+you\b', caseSensitive: false),
+    RegExp(r'\bkirim\s+.+\s+ke\s+(?:anda|kamu|rekeningmu)\b', caseSensitive: false),
   ];
 
   static const List<String> _incomePhrases = [
@@ -214,6 +194,9 @@ class NotificationParserEngine {
 
   static String? _classifyDirection(String lower) {
     final cleaned = lower.replaceAll('terima kasih', ' ');
+    for (final pattern in _incomeSenderPatterns) {
+      if (pattern.hasMatch(cleaned)) return 'income';
+    }
     for (final phrase in _incomePhrases) {
       if (cleaned.contains(phrase)) return 'income';
     }

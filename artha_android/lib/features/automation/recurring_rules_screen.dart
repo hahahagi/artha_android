@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,10 +11,13 @@ import '../../data/database/app_database.dart';
 import '../../providers/automation_providers.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
+import 'post_notification_banner.dart';
 import 'recurring_rule_form_sheet.dart';
 
 class RecurringRulesScreen extends ConsumerWidget {
-  const RecurringRulesScreen({super.key});
+  final DateTime? referenceDate;
+
+  const RecurringRulesScreen({super.key, this.referenceDate});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,7 +45,10 @@ class RecurringRulesScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
-              onPressed: () => showRecurringRuleFormSheet(context),
+              onPressed: () => showRecurringRuleFormSheet(
+                context,
+                referenceDate: referenceDate,
+              ),
               child: const Text('+ Jadwal'),
             ),
           ),
@@ -48,7 +56,14 @@ class RecurringRulesScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         top: false,
-        child: rulesAsync.when(
+        child: Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: PostNotificationPermissionBanner(),
+            ),
+            Expanded(
+              child: rulesAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (err, _) => Center(
             child: Padding(
@@ -113,11 +128,11 @@ class RecurringRulesScreen extends ConsumerWidget {
                     existing: rule,
                   ),
                   onToggle: (active) async {
+                    final db = ref.read(appDatabaseProvider);
+                    final bridge = ref.read(notificationBridgeServiceProvider);
                     try {
-                      await ref
-                          .read(appDatabaseProvider)
-                          .recurringDao
-                          .setRuleActive(rule.id, active);
+                      await db.recurringDao.setRuleActive(rule.id, active);
+                      unawaited(syncRecurringAlarmsSafely(db, bridge));
                     } catch (e) {
                       if (!context.mounted) return;
                       showArthaToast(
@@ -131,6 +146,9 @@ class RecurringRulesScreen extends ConsumerWidget {
               },
             );
           },
+        ),
+            ),
+          ],
         ),
       ),
     );

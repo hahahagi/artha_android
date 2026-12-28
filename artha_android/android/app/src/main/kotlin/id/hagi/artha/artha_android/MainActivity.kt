@@ -2,7 +2,9 @@ package id.hagi.artha.artha_android
 
 import android.app.UiModeManager
 import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -10,6 +12,34 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     companion object {
         private const val THEME_CHANNEL = "id.hagi.artha/theme"
+    }
+
+    private var openPendingInboxFlag = false
+    private var notificationBridgeHandler: NotificationBridgeHandler? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        ArthaLocalNotifier.ensureChannels(this)
+        captureOpenPendingInboxIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureOpenPendingInboxIntent(intent)
+    }
+
+    private fun captureOpenPendingInboxIntent(incomingIntent: Intent?) {
+        if (incomingIntent?.getBooleanExtra(ArthaLocalNotifier.EXTRA_OPEN_PENDING_INBOX, false) == true) {
+            openPendingInboxFlag = true
+            incomingIntent.removeExtra(ArthaLocalNotifier.EXTRA_OPEN_PENDING_INBOX)
+        }
+    }
+
+    private fun consumeOpenPendingInboxFlag(): Boolean {
+        val flag = openPendingInboxFlag
+        openPendingInboxFlag = false
+        return flag
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -33,9 +63,25 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        val handler = NotificationBridgeHandler(
+            activity = this,
+            consumeOpenPendingInbox = ::consumeOpenPendingInboxFlag,
+        )
+        notificationBridgeHandler = handler
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             NotificationBridgeHandler.CHANNEL_NAME,
-        ).setMethodCallHandler(NotificationBridgeHandler(this))
+        ).setMethodCallHandler(handler)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        if (notificationBridgeHandler?.onRequestPermissionsResult(requestCode) == true) {
+            return
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 }

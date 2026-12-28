@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +10,7 @@ import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/database/app_database.dart';
 import '../../data/database/daos/wallet_dao.dart';
+import '../../providers/automation_providers.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
 import '../../providers/transaction_providers.dart';
@@ -439,10 +442,10 @@ class _WalletDetailSheetState extends ConsumerState<_WalletDetailSheet> {
         ),
       );
       if (confirmed != true) return;
-      await ref
-          .read(appDatabaseProvider)
-          .walletDao
-          .archiveWallet(wallet.id);
+      final db = ref.read(appDatabaseProvider);
+      final bridge = ref.read(notificationBridgeServiceProvider);
+      await db.walletDao.archiveWallet(wallet.id);
+      unawaited(syncRecurringAlarmsSafely(db, bridge));
       if (sheetCtx.mounted) {
         showArthaToast(sheetCtx, 'Dompet "${wallet.name}" dipindahkan ke Arsip.');
         Navigator.of(sheetCtx).pop();

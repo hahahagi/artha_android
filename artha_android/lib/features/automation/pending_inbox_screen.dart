@@ -7,6 +7,7 @@ import '../../core/utils/currency_formatter.dart';
 import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/database/app_database.dart';
+import '../../data/notifications/notification_models.dart';
 import '../../providers/automation_providers.dart';
 import '../../providers/database_providers.dart';
 import 'pending_verify_sheet.dart';
@@ -123,7 +124,7 @@ class _PendingItemCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final sourceLabel = item.source == 'recurring'
         ? 'Rutin'
-        : (item.sourceAppPackage ?? 'Notifikasi');
+        : resolveFinancialAppName(item.sourceAppPackage);
     final occurredAt = DateTime.fromMillisecondsSinceEpoch(item.occurredAt);
     final Color amountColor;
     final String amountText;

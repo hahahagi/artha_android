@@ -12,10 +12,11 @@ import '../../data/database/daos/wallet_dao.dart';
 import '../../data/export/csv_statement_exporter.dart';
 import '../../data/export/pdf_statement_exporter.dart';
 import '../../data/export/statement_export_models.dart';
+import '../../data/export/xlsx_statement_exporter.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
 
-enum StatementExportFormat { pdf, csv }
+enum StatementExportFormat { pdf, xlsx, csv }
 
 enum _PeriodPreset { thisMonth, lastMonth, threeMonths, custom }
 
@@ -171,9 +172,14 @@ class _StatementExportSheetState extends ConsumerState<StatementExportSheet> {
 
       if (!mounted) return;
       if (saved) {
+        final label = switch (selectedFormat) {
+          StatementExportFormat.pdf => 'PDF',
+          StatementExportFormat.xlsx => 'Excel',
+          StatementExportFormat.csv => 'CSV',
+        };
         showArthaToast(
           context,
-          'Laporan mutasi ${selectedFormat.name.toUpperCase()} berhasil disimpan.',
+          'Laporan mutasi $label berhasil disimpan.',
           type: ArthaToastType.success,
         );
         if (Navigator.of(context).canPop()) {
@@ -206,15 +212,25 @@ class _StatementExportSheetState extends ConsumerState<StatementExportSheet> {
   ) async {
     final db = ref.read(appDatabaseProvider);
     final report = await db.transactionDao.getStatementReport(filter);
-    final ext = format == StatementExportFormat.pdf ? 'pdf' : 'csv';
+    final ext = switch (format) {
+      StatementExportFormat.pdf => 'pdf',
+      StatementExportFormat.xlsx => 'xlsx',
+      StatementExportFormat.csv => 'csv',
+    };
     final fileName = formatStatementFileName(filter, ext);
 
     final Uint8List bytes;
-    if (format == StatementExportFormat.pdf) {
-      bytes = await const PdfStatementExporter().generate(report);
-    } else {
-      final csv = const CsvStatementExporter().generate(report);
-      bytes = Uint8List.fromList(utf8.encode(csv));
+    switch (format) {
+      case StatementExportFormat.pdf:
+        bytes = await const PdfStatementExporter().generate(report);
+        break;
+      case StatementExportFormat.xlsx:
+        bytes = const XlsxStatementExporter().generate(report);
+        break;
+      case StatementExportFormat.csv:
+        final csv = const CsvStatementExporter().generate(report);
+        bytes = Uint8List.fromList(utf8.encode(csv));
+        break;
     }
 
     final savedLocation = await FilePicker.saveFile(
@@ -242,7 +258,11 @@ class _StatementExportSheetState extends ConsumerState<StatementExportSheet> {
         '${_formatDateLabel(_startDate)} - ${_formatDateLabel(_endDate)}';
     final ctaLabel = _isExporting
         ? 'Mengekspor...'
-        : (_format == StatementExportFormat.pdf ? 'Ekspor PDF' : 'Ekspor CSV');
+        : switch (_format) {
+            StatementExportFormat.pdf => 'Ekspor PDF',
+            StatementExportFormat.xlsx => 'Ekspor Excel',
+            StatementExportFormat.csv => 'Ekspor CSV',
+          };
 
     return Container(
       constraints: BoxConstraints(
@@ -529,6 +549,16 @@ class _FormatSegmentedControl extends StatelessWidget {
               onTap: () => onChanged(StatementExportFormat.pdf),
             ),
           ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _SegmentOption(
+              key: const Key('export_format_xlsx'),
+              label: 'Excel',
+              selected: selected == StatementExportFormat.xlsx,
+              onTap: () => onChanged(StatementExportFormat.xlsx),
+            ),
+          ),
+          const SizedBox(width: 4),
           Expanded(
             child: _SegmentOption(
               key: const Key('export_format_csv'),
@@ -567,14 +597,21 @@ class _SegmentOption extends StatelessWidget {
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 40),
-          child: Center(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.labelMedium?.copyWith(
-                color: selected ? tokens.actionOnPrimary : tokens.textPrimary,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: selected
+                        ? tokens.actionOnPrimary
+                        : tokens.textPrimary,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  ),
+                ),
               ),
             ),
           ),

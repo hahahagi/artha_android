@@ -257,4 +257,55 @@ void main() {
       expect(sourceAfterIncome, sourceAfter + 75000);
     },
   );
+
+  test(
+    'aturan baru dengan dayOfMonth < today.day (7 pada 2026-12-28) tidak memicu bulan ini dan baru aktif 2027-01-07',
+    () async {
+      final createdAt = DateTime(2026, 12, 28);
+      final initialPeriod =
+          RecurringSchedulerService.initialLastTriggeredPeriod(
+            dayOfMonth: 7,
+            now: createdAt,
+          );
+      expect(initialPeriod, '2026-12');
+      expect(
+        RecurringSchedulerService.initialLastTriggeredPeriod(
+          dayOfMonth: 28,
+          now: createdAt,
+        ),
+        isNull,
+      );
+      expect(
+        RecurringSchedulerService.initialLastTriggeredPeriod(
+          dayOfMonth: 30,
+          now: createdAt,
+        ),
+        isNull,
+      );
+
+      final ruleId = await db.recurringDao.createRule(
+        title: 'Sewa Kost',
+        type: 'expense',
+        amount: 1000000,
+        walletId: primaryWalletId,
+        categoryId: expenseCategoryId,
+        dayOfMonth: 7,
+        autoPost: false,
+        lastTriggeredPeriod: initialPeriod,
+      );
+
+      final sameDayCount = await scheduler.materializeDueRules(createdAt);
+      expect(sameDayCount, 0);
+      expect(await db.pendingInboxDao.watchPendingItems().first, isEmpty);
+
+      final nextMonthCount = await scheduler.materializeDueRules(
+        DateTime(2027, 1, 7),
+      );
+      expect(nextMonthCount, 1);
+
+      final pending = await db.pendingInboxDao.watchPendingItems().first;
+      expect(pending.length, 1);
+      expect(pending.first.dedupKey, 'recurring:$ruleId:2027-01');
+    },
+  );
 }

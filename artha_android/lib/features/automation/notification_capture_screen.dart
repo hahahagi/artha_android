@@ -10,6 +10,7 @@ import '../../data/notifications/notification_models.dart';
 import '../../data/notifications/notification_parser_engine.dart';
 import '../../providers/automation_providers.dart';
 import '../../providers/dashboard_providers.dart';
+import 'post_notification_banner.dart';
 
 class NotificationCaptureScreen extends ConsumerStatefulWidget {
   const NotificationCaptureScreen({super.key});
@@ -33,6 +34,7 @@ class _NotificationCaptureScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(notificationPermissionProvider.notifier).refresh();
+      ref.read(postNotificationPermissionProvider.notifier).refresh();
       ref.read(notificationConfigProvider.notifier).refresh();
     });
   }
@@ -48,6 +50,7 @@ class _NotificationCaptureScreenState
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
       ref.read(notificationPermissionProvider.notifier).refresh();
+      ref.read(postNotificationPermissionProvider.notifier).refresh();
     }
   }
 
@@ -172,6 +175,8 @@ class _NotificationCaptureScreenState
             24 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
+            const PostNotificationPermissionBanner(),
+            const SizedBox(height: 12),
             _PermissionStatusBlock(
               isGranted: isGranted,
               onOpenListenerSettings: _openNotificationSettings,

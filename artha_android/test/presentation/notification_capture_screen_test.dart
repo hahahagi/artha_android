@@ -62,9 +62,15 @@ void main() {
   testWidgets(
     'saat izin belum aktif: tampil status Belum Aktif dan panduan Android 13+ tanpa overflow (Light)',
     (tester) async {
+      var requested = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             if (call.method == 'isPermissionGranted') return false;
+            if (call.method == 'isPostNotificationGranted') return requested;
+            if (call.method == 'requestPostNotificationPermission') {
+              requested = true;
+              return true;
+            }
             return true;
           });
 
@@ -73,10 +79,25 @@ void main() {
         await pumpCaptureScreen(tester, db: db, theme: AppTheme.light());
         expect(find.text('Belum Aktif'), findsOneWidget);
         expect(
+          find.byKey(const Key('post_notif_permission_banner')),
+          findsOneWidget,
+        );
+        expect(find.text('Aktifkan notifikasi Artha'), findsOneWidget);
+        expect(find.text('Izinkan'), findsOneWidget);
+        expect(
           find.byKey(const Key('restricted_settings_guide_card')),
           findsOneWidget,
         );
         expect(find.text('Buka Info Aplikasi'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.byKey(const Key('post_notif_allow_button')));
+        await tester.pumpAndSettle();
+        expect(requested, isTrue);
+        expect(
+          find.byKey(const Key('post_notif_permission_banner')),
+          findsNothing,
+        );
         expect(tester.takeException(), isNull);
       } finally {
         await tester.pumpWidget(const SizedBox());
@@ -94,6 +115,8 @@ void main() {
           .setMockMethodCallHandler(channel, (call) async {
             switch (call.method) {
               case 'isPermissionGranted':
+                return true;
+              case 'isPostNotificationGranted':
                 return true;
               case 'setEnabledPackages':
                 final args = call.arguments as Map?;
@@ -117,6 +140,10 @@ void main() {
 
         await pumpCaptureScreen(tester, db: db, theme: AppTheme.dark());
         expect(find.text('Aktif'), findsOneWidget);
+        expect(
+          find.byKey(const Key('post_notif_permission_banner')),
+          findsNothing,
+        );
         expect(
           find.byKey(const Key('restricted_settings_guide_card')),
           findsNothing,

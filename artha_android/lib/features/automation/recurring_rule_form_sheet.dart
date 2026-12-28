@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,26 +12,37 @@ import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/database/app_database.dart';
 import '../../data/database/daos/wallet_dao.dart';
+import '../../domain/services/recurring_scheduler_service.dart';
+import '../../providers/automation_providers.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
 
 Future<void> showRecurringRuleFormSheet(
   BuildContext context, {
   RecurringRule? existing,
+  DateTime? referenceDate,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => RecurringRuleFormSheet(existing: existing),
+    builder: (_) => RecurringRuleFormSheet(
+      existing: existing,
+      referenceDate: referenceDate,
+    ),
   );
 }
 
 class RecurringRuleFormSheet extends ConsumerStatefulWidget {
   final RecurringRule? existing;
+  final DateTime? referenceDate;
 
-  const RecurringRuleFormSheet({super.key, this.existing});
+  const RecurringRuleFormSheet({
+    super.key,
+    this.existing,
+    this.referenceDate,
+  });
 
   @override
   ConsumerState<RecurringRuleFormSheet> createState() =>
@@ -49,6 +63,11 @@ class _RecurringRuleFormSheetState
   bool _isSaving = false;
 
   bool get _isEditing => widget.existing != null;
+  DateTime get _now => widget.referenceDate ?? DateTime.now();
+
+  void _onDayChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
@@ -69,12 +88,14 @@ class _RecurringRuleFormSheetState
       _autoPost = false;
       _titleController = TextEditingController();
       _amountController = TextEditingController();
-      _dayController = TextEditingController(text: '${DateTime.now().day}');
+      _dayController = TextEditingController(text: '${_now.day}');
     }
+    _dayController.addListener(_onDayChanged);
   }
 
   @override
   void dispose() {
+    _dayController.removeListener(_onDayChanged);
     _titleController.dispose();
     _amountController.dispose();
     _dayController.dispose();
@@ -286,6 +307,16 @@ class _RecurringRuleFormSheetState
                     ),
                   ],
                 ),
+                if (_buildStartHint() case final startHint?) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    startHint,
+                    key: const Key('recurring_start_hint'),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Text('Dompet', style: textTheme.labelMedium),
                 const SizedBox(height: 6),
@@ -449,6 +480,36 @@ class _RecurringRuleFormSheetState
     }
   }
 
+  String? _buildStartHint() {
+    if (_isEditing) return null;
+    final day = int.tryParse(_dayController.text.trim());
+    if (day == null || day < 1 || day > 31) return null;
+    final now = _now;
+    if (day < now.day) {
+      final nextMonth = DateTime(now.year, now.month + 1, 1);
+      final effectiveDay = min(
+        day,
+        RecurringSchedulerService.daysInMonth(nextMonth.year, nextMonth.month),
+      );
+      const monthLabels = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'Mei',
+        'Jun',
+        'Jul',
+        'Agu',
+        'Sep',
+        'Okt',
+        'Nov',
+        'Des',
+      ];
+      return 'Mulai aktif bulan depan ($effectiveDay ${monthLabels[nextMonth.month - 1]})';
+    }
+    return 'Mulai aktif bulan ini (tgl $day)';
+  }
+
   void _adjustDay(int delta) {
     final current = int.tryParse(_dayController.text.trim()) ?? 1;
     final next = (current + delta).clamp(1, 31);
@@ -484,6 +545,7 @@ class _RecurringRuleFormSheetState
     });
 
     final db = ref.read(appDatabaseProvider);
+    final bridge = ref.read(notificationBridgeServiceProvider);
     try {
       if (_isEditing) {
         await db.recurringDao.updateRule(
@@ -506,8 +568,14 @@ class _RecurringRuleFormSheetState
           categoryId: _categoryId,
           dayOfMonth: day,
           autoPost: _autoPost,
+          lastTriggeredPeriod:
+              RecurringSchedulerService.initialLastTriggeredPeriod(
+                dayOfMonth: day,
+                now: _now,
+              ),
         );
       }
+      unawaited(syncRecurringAlarmsSafely(db, bridge));
       if (!mounted) return;
       showArthaToast(
         context,
@@ -528,10 +596,13 @@ class _RecurringRuleFormSheetState
   Future<void> _delete() async {
     if (_isSaving || !_isEditing) return;
     setState(() => _isSaving = true);
+    final db = ref.read(appDatabaseProvider);
+    final bridge = ref.read(notificationBridgeServiceProvider);
     try {
-      await ref.read(appDatabaseProvider).recurringDao.deleteRule(
+      await db.recurringDao.deleteRule(
         widget.existing!.id,
       );
+      unawaited(syncRecurringAlarmsSafely(db, bridge));
       if (!mounted) return;
       showArthaToast(context, 'Jadwal rutin dihapus.');
       Navigator.of(context).pop();
