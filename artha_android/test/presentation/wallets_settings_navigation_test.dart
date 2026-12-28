@@ -76,7 +76,7 @@ void main() {
         expect(find.text('Laporan & Data'), findsOneWidget);
         expect(find.text('Aplikasi'), findsOneWidget);
         expect(find.text('Ekspor Backup (JSON)'), findsOneWidget);
-        expect(find.text('v1.2.0 • DB v4'), findsOneWidget);
+        expect(find.text('v1.3.0 • DB v4'), findsOneWidget);
       } finally {
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(milliseconds: 1));

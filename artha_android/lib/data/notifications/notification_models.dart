@@ -1,0 +1,100 @@
+class RawNotificationEvent {
+  final String packageName;
+  final String title;
+  final String text;
+  final int postedAtMillis;
+
+  const RawNotificationEvent({
+    required this.packageName,
+    required this.title,
+    required this.text,
+    required this.postedAtMillis,
+  });
+
+  String get combinedText {
+    final trimmedTitle = title.trim();
+    final trimmedText = text.trim();
+    if (trimmedTitle.isEmpty) return trimmedText;
+    if (trimmedText.isEmpty) return trimmedTitle;
+    return '$trimmedTitle - $trimmedText';
+  }
+
+  static RawNotificationEvent? tryFromMap(Object? raw) {
+    if (raw is! Map) return null;
+    final packageName = raw['packageName'];
+    final title = raw['title'];
+    final text = raw['text'];
+    final postedAt = raw['postedAtMillis'];
+
+    if (packageName is! String || packageName.trim().isEmpty) return null;
+    final normalizedTitle = title is String ? title.trim() : '';
+    final normalizedText = text is String ? text.trim() : '';
+    if (normalizedTitle.isEmpty && normalizedText.isEmpty) return null;
+
+    final int millis;
+    if (postedAt is int) {
+      millis = postedAt;
+    } else if (postedAt is num) {
+      millis = postedAt.toInt();
+    } else {
+      return null;
+    }
+
+    return RawNotificationEvent(
+      packageName: packageName.trim(),
+      title: normalizedTitle,
+      text: normalizedText,
+      postedAtMillis: millis,
+    );
+  }
+}
+
+class ParsedNotificationResult {
+  final String packageName;
+  final String type; // 'expense' | 'income'
+  final int amount;
+  final String note;
+  final String rawText;
+  final int postedAtMillis;
+  final String dedupKey;
+
+  const ParsedNotificationResult({
+    required this.packageName,
+    required this.type,
+    required this.amount,
+    required this.note,
+    required this.rawText,
+    required this.postedAtMillis,
+    required this.dedupKey,
+  });
+}
+
+class SupportedFinancialApp {
+  final String packageName;
+  final String displayName;
+
+  const SupportedFinancialApp({
+    required this.packageName,
+    required this.displayName,
+  });
+}
+
+class NotificationCaptureConfig {
+  final Set<String> enabledPackages;
+  final Map<String, int> packageWalletMap;
+
+  const NotificationCaptureConfig({
+    this.enabledPackages = const {},
+    this.packageWalletMap = const {},
+  });
+
+  NotificationCaptureConfig copyWith({
+    Set<String>? enabledPackages,
+    Map<String, int>? packageWalletMap,
+  }) {
+    return NotificationCaptureConfig(
+      enabledPackages: enabledPackages ?? this.enabledPackages,
+      packageWalletMap: packageWalletMap ?? this.packageWalletMap,
+    );
+  }
+}

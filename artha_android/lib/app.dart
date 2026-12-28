@@ -47,6 +47,18 @@ class _ArthaAppState extends ConsumerState<ArthaApp>
           .materializeDueRules(DateTime.now());
     } catch (_) {
       // Abaikan error lifecycle saat DB ditutup pada teardown test.
+    }
+    if (!mounted) {
+      _isMaterializing = false;
+      return;
+    }
+    try {
+      await ref
+          .read(notificationSyncServiceProvider)
+          .syncBufferedNotifications();
+      await ref.read(notificationPermissionProvider.notifier).refresh();
+    } catch (_) {
+      // Aman di platform non-Android, izin belum diberikan, atau teardown test.
     } finally {
       _isMaterializing = false;
     }

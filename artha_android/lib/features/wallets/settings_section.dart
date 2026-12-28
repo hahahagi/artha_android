@@ -11,6 +11,7 @@ import '../../data/database/app_database.dart';
 import '../../providers/automation_providers.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
+import '../automation/notification_capture_screen.dart';
 import '../automation/pending_inbox_screen.dart';
 import '../automation/recurring_rules_screen.dart';
 import '../export/statement_export_sheet.dart';
@@ -36,6 +37,8 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
     final recurringRules = ref.watch(recurringRulesProvider).value ?? const [];
     final activeRuleCount = recurringRules.where((r) => r.isActive).length;
     final pendingCount = ref.watch(pendingInboxCountProvider).value ?? 0;
+    final notifPermissionGranted =
+        ref.watch(notificationPermissionProvider).value ?? false;
     final backupSubtitle = _isBackupBusy
         ? 'Memproses backup...'
         : (lastBackupAt != null
@@ -91,6 +94,17 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
               onTap: () => Navigator.of(context, rootNavigator: true).push(
                 MaterialPageRoute<void>(
                   builder: (_) => const PendingInboxScreen(),
+                ),
+              ),
+            ),
+            Divider(height: 1, color: tokens.borderSubtle),
+            _SettingsRowTile(
+              icon: Icons.notifications_active_outlined,
+              title: 'Deteksi Notifikasi (Beta)',
+              subtitle: notifPermissionGranted ? 'Aktif' : 'Belum diizinkan',
+              onTap: () => Navigator.of(context, rootNavigator: true).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const NotificationCaptureScreen(),
                 ),
               ),
             ),

@@ -33,5 +33,9 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            NotificationBridgeHandler.CHANNEL_NAME,
+        ).setMethodCallHandler(NotificationBridgeHandler(this))
     }
 }
