@@ -3,6 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/utils/currency_formatter.dart';
+import '../../domain/models/financial_insight_models.dart';
 import 'statement_export_models.dart';
 
 /// Generates an Option A compact, minimalist m-banking style A4 PDF statement.
@@ -69,6 +70,14 @@ class PdfStatementExporter {
           _buildHeader(periodLabel, walletsLabel),
           pw.SizedBox(height: 18),
           _buildSummaryRow(report),
+          if (report.insight != null) ...[
+            pw.SizedBox(height: 14),
+            _buildInsightBlock(report.insight!),
+          ],
+          if (report.aiSummary != null) ...[
+            pw.SizedBox(height: 14),
+            ..._buildAiSummaryBlocks(report.aiSummary!),
+          ],
           pw.SizedBox(height: 20),
           if (report.rows.isEmpty)
             _buildEmptyState()
@@ -193,6 +202,196 @@ class PdfStatementExporter {
         ),
       ],
     );
+  }
+
+  pw.Widget _buildInsightBlock(PeriodInsightReport insight) {
+    final savingsText = insight.savingsRatePercent == null
+        ? '-'
+        : '${insight.savingsRatePercent!.toStringAsFixed(1)}%';
+    final topText = insight.topCategories.isEmpty
+        ? '-'
+        : insight.topCategories
+              .map(
+                (c) =>
+                    '${c.categoryName} (${c.sharePercent.toStringAsFixed(1)}%)',
+              )
+              .join(', ');
+
+    return pw.Container(
+      width: double.infinity,
+      padding: const pw.EdgeInsets.all(10),
+      decoration: pw.BoxDecoration(
+        color: PdfColors.white,
+        border: pw.Border.all(color: _borderColor, width: 1),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            'Ringkasan Insight',
+            style: pw.TextStyle(
+              fontSize: 9.5,
+              fontWeight: pw.FontWeight.bold,
+              color: _inkColor,
+            ),
+          ),
+          pw.SizedBox(height: 6),
+          pw.Row(
+            children: [
+              pw.Expanded(
+                child: _buildInsightMetric('Status', insight.status.label),
+              ),
+              pw.Expanded(
+                child: _buildInsightMetric('Rasio Tabungan', savingsText),
+              ),
+              pw.Expanded(
+                child: _buildInsightMetric(
+                  'Rata-rata Harian',
+                  formatRupiah(insight.dailyAverageExpense),
+                ),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 6),
+          pw.Text(
+            'Top Kategori: $topText',
+            style: pw.TextStyle(fontSize: 8.5, color: _mutedColor),
+          ),
+        ],
+      ),
+    );
+  }
+
+  pw.Widget _buildInsightMetric(String label, String value) {
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(
+          label,
+          style: pw.TextStyle(fontSize: 7.5, color: _mutedColor),
+        ),
+        pw.SizedBox(height: 2),
+        pw.Text(
+          value,
+          style: pw.TextStyle(
+            fontSize: 9,
+            fontWeight: pw.FontWeight.bold,
+            color: _inkColor,
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<pw.Widget> _buildAiSummaryBlocks(StatementAiSummary aiSummary) {
+    final rawParagraphs = aiSummary.summaryText
+        .split(RegExp(r'\r?\n+'))
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty)
+        .toList();
+    final paragraphs = rawParagraphs.isEmpty
+        ? <String>[aiSummary.summaryText.trim()]
+        : rawParagraphs;
+
+    final chunks = <String>[];
+    for (final p in paragraphs) {
+      if (p.length <= 500) {
+        chunks.add(p);
+      } else {
+        var remaining = p;
+        while (remaining.length > 500) {
+          var splitAt = remaining.lastIndexOf(' ', 500);
+          if (splitAt < 200) splitAt = 500;
+          chunks.add(remaining.substring(0, splitAt).trim());
+          remaining = remaining.substring(splitAt).trim();
+        }
+        if (remaining.isNotEmpty) {
+          chunks.add(remaining);
+        }
+      }
+    }
+
+    final meta =
+        '${aiSummary.providerLabel} - ${_formatDate(aiSummary.generatedAt)}';
+    final sideBorder = pw.BorderSide(color: _borderColor, width: 1);
+
+    final widgets = <pw.Widget>[
+      pw.Container(
+        width: double.infinity,
+        padding: const pw.EdgeInsets.fromLTRB(10, 10, 10, 4),
+        decoration: pw.BoxDecoration(
+          color: PdfColors.white,
+          border: pw.Border(
+            top: sideBorder,
+            left: sideBorder,
+            right: sideBorder,
+          ),
+        ),
+        child: pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text(
+              'Catatan Analisis AI',
+              style: pw.TextStyle(
+                fontSize: 9.5,
+                fontWeight: pw.FontWeight.bold,
+                color: _inkColor,
+              ),
+            ),
+            pw.SizedBox(height: 2),
+            pw.Text(
+              meta,
+              style: pw.TextStyle(fontSize: 7.5, color: _mutedColor),
+            ),
+          ],
+        ),
+      ),
+    ];
+
+    for (var i = 0; i < chunks.length; i++) {
+      final isLastChunk = i == chunks.length - 1 && !aiSummary.isStale;
+      widgets.add(
+        pw.Container(
+          width: double.infinity,
+          padding: pw.EdgeInsets.fromLTRB(10, 3, 10, isLastChunk ? 10 : 3),
+          decoration: pw.BoxDecoration(
+            color: PdfColors.white,
+            border: pw.Border(
+              left: sideBorder,
+              right: sideBorder,
+              bottom: isLastChunk ? sideBorder : pw.BorderSide.none,
+            ),
+          ),
+          child: pw.Text(
+            chunks[i],
+            style: pw.TextStyle(fontSize: 8.5, color: _inkColor, lineSpacing: 2),
+          ),
+        ),
+      );
+    }
+
+    if (aiSummary.isStale) {
+      widgets.add(
+        pw.Container(
+          width: double.infinity,
+          padding: const pw.EdgeInsets.fromLTRB(10, 4, 10, 10),
+          decoration: pw.BoxDecoration(
+            color: PdfColors.white,
+            border: pw.Border(
+              left: sideBorder,
+              right: sideBorder,
+              bottom: sideBorder,
+            ),
+          ),
+          child: pw.Text(
+            'Catatan: Dibuat sebelum perubahan transaksi terakhir.',
+            style: pw.TextStyle(fontSize: 7.5, color: _mutedColor),
+          ),
+        ),
+      );
+    }
+
+    return widgets;
   }
 
   pw.Widget _buildEmptyState() {

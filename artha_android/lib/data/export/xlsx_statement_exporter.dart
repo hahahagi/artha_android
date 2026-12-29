@@ -185,7 +185,239 @@ class XlsxStatementExporter {
         : report.walletNames.join(', ');
 
     final colWidths = _computeColumnWidths(report);
-    final lastRow = report.rows.isEmpty ? 9 : 8 + report.rows.length;
+    final rowsBuf = StringBuffer();
+    final merges = <String>['A1:G1', 'A2:G2', 'A3:G3'];
+
+    // Row 1: Title
+    rowsBuf.write('<row r="1" ht="26" customHeight="1">');
+    rowsBuf.write(_inlineStrCell('A1', 'Laporan Mutasi Artha', styleIndex: 1));
+    rowsBuf.write('</row>');
+
+    // Row 2: Period
+    rowsBuf.write('<row r="2" ht="18" customHeight="1">');
+    rowsBuf.write(_inlineStrCell('A2', 'Periode: $periodLabel', styleIndex: 2));
+    rowsBuf.write('</row>');
+
+    // Row 3: Wallets
+    rowsBuf.write('<row r="3" ht="18" customHeight="1">');
+    rowsBuf.write(_inlineStrCell('A3', 'Dompet: $walletsLabel', styleIndex: 2));
+    rowsBuf.write('</row>');
+
+    // Row 5-6: Summary (3 columns)
+    rowsBuf.write('<row r="5" ht="22" customHeight="1">');
+    rowsBuf.write(_inlineStrCell('A5', 'Pemasukan', styleIndex: 3));
+    rowsBuf.write(_inlineStrCell('B5', 'Pengeluaran', styleIndex: 3));
+    rowsBuf.write(_inlineStrCell('C5', 'Selisih Bersih', styleIndex: 3));
+    rowsBuf.write('</row>');
+
+    final netStyle = report.netCashflow > 0
+        ? 4
+        : report.netCashflow < 0
+        ? 5
+        : 6;
+    rowsBuf.write('<row r="6" ht="24" customHeight="1">');
+    rowsBuf.write(_numericCell('A6', report.totalIncome, styleIndex: 4));
+    rowsBuf.write(_numericCell('B6', report.totalExpense, styleIndex: 5));
+    rowsBuf.write(_numericCell('C6', report.netCashflow, styleIndex: netStyle));
+    rowsBuf.write('</row>');
+
+    var nextRow = 8;
+
+    final insight = report.insight;
+    if (insight != null) {
+      final headerRow = nextRow++;
+      rowsBuf.write('<row r="$headerRow" ht="22" customHeight="1">');
+      rowsBuf.write(
+        _inlineStrCell('A$headerRow', 'Ringkasan Insight', styleIndex: 3),
+      );
+      for (var i = 1; i < _tableHeaders.length; i++) {
+        rowsBuf.write('<c r="${_colLetter(i)}$headerRow" s="3"/>');
+      }
+      rowsBuf.write('</row>');
+      merges.add('A$headerRow:G$headerRow');
+
+      final metricLabelRow = nextRow++;
+      rowsBuf.write('<row r="$metricLabelRow" ht="20" customHeight="1">');
+      rowsBuf.write(
+        _inlineStrCell('A$metricLabelRow', 'Status', styleIndex: 3),
+      );
+      rowsBuf.write(
+        _inlineStrCell('B$metricLabelRow', 'Rasio Tabungan', styleIndex: 3),
+      );
+      rowsBuf.write(
+        _inlineStrCell('C$metricLabelRow', 'Rata-rata Harian', styleIndex: 3),
+      );
+      rowsBuf.write(
+        _inlineStrCell('D$metricLabelRow', 'Jumlah Transaksi', styleIndex: 3),
+      );
+      rowsBuf.write('</row>');
+
+      final metricValRow = nextRow++;
+      final savingsText = insight.savingsRatePercent == null
+          ? '-'
+          : '${insight.savingsRatePercent!.toStringAsFixed(1)}%';
+      rowsBuf.write('<row r="$metricValRow" ht="22" customHeight="1">');
+      rowsBuf.write(
+        _inlineStrCell('A$metricValRow', insight.status.label, styleIndex: 9),
+      );
+      rowsBuf.write(
+        _inlineStrCell('B$metricValRow', savingsText, styleIndex: 9),
+      );
+      rowsBuf.write(
+        _numericCell(
+          'C$metricValRow',
+          insight.dailyAverageExpense,
+          styleIndex: 10,
+        ),
+      );
+      rowsBuf.write(
+        _numericCell('D$metricValRow', insight.transactionCount, styleIndex: 10),
+      );
+      rowsBuf.write('</row>');
+
+      if (insight.topCategories.isNotEmpty) {
+        final topHeaderRow = nextRow++;
+        rowsBuf.write('<row r="$topHeaderRow" ht="20" customHeight="1">');
+        rowsBuf.write(
+          _inlineStrCell('A$topHeaderRow', 'Top Kategori', styleIndex: 3),
+        );
+        rowsBuf.write(
+          _inlineStrCell('B$topHeaderRow', 'Nominal', styleIndex: 3),
+        );
+        rowsBuf.write(
+          _inlineStrCell('C$topHeaderRow', 'Porsi (%)', styleIndex: 3),
+        );
+        rowsBuf.write('</row>');
+
+        for (final cat in insight.topCategories) {
+          final r = nextRow++;
+          rowsBuf.write('<row r="$r" ht="20" customHeight="1">');
+          rowsBuf.write(_inlineStrCell('A$r', cat.categoryName, styleIndex: 9));
+          rowsBuf.write(_numericCell('B$r', cat.amount, styleIndex: 10));
+          rowsBuf.write(
+            _inlineStrCell(
+              'C$r',
+              '${cat.sharePercent.toStringAsFixed(1)}%',
+              styleIndex: 9,
+            ),
+          );
+          rowsBuf.write('</row>');
+        }
+      }
+
+      nextRow++;
+    }
+
+    final aiSummary = report.aiSummary;
+    if (aiSummary != null) {
+      final headerRow = nextRow++;
+      rowsBuf.write('<row r="$headerRow" ht="22" customHeight="1">');
+      rowsBuf.write(
+        _inlineStrCell('A$headerRow', 'Catatan Analisis AI', styleIndex: 3),
+      );
+      for (var i = 1; i < _tableHeaders.length; i++) {
+        rowsBuf.write('<c r="${_colLetter(i)}$headerRow" s="3"/>');
+      }
+      rowsBuf.write('</row>');
+      merges.add('A$headerRow:G$headerRow');
+
+      final metaRow = nextRow++;
+      final metaText =
+          '${aiSummary.providerLabel} - ${_formatDisplayDate(aiSummary.generatedAt)}';
+      rowsBuf.write('<row r="$metaRow" ht="18" customHeight="1">');
+      rowsBuf.write(_inlineStrCell('A$metaRow', metaText, styleIndex: 2));
+      for (var i = 1; i < _tableHeaders.length; i++) {
+        rowsBuf.write('<c r="${_colLetter(i)}$metaRow" s="2"/>');
+      }
+      rowsBuf.write('</row>');
+      merges.add('A$metaRow:G$metaRow');
+
+      final bodyRow = nextRow++;
+      final estimatedLines = math.max(1, (aiSummary.summaryText.length / 95).ceil());
+      final bodyHeight = math.max(24, estimatedLines * 16 + 8);
+      rowsBuf.write('<row r="$bodyRow" ht="$bodyHeight" customHeight="1">');
+      rowsBuf.write(
+        _inlineStrCell('A$bodyRow', aiSummary.summaryText, styleIndex: 9),
+      );
+      for (var i = 1; i < _tableHeaders.length; i++) {
+        rowsBuf.write('<c r="${_colLetter(i)}$bodyRow" s="9"/>');
+      }
+      rowsBuf.write('</row>');
+      merges.add('A$bodyRow:G$bodyRow');
+
+      if (aiSummary.isStale) {
+        final noteRow = nextRow++;
+        rowsBuf.write('<row r="$noteRow" ht="18" customHeight="1">');
+        rowsBuf.write(
+          _inlineStrCell(
+            'A$noteRow',
+            'Dibuat sebelum perubahan transaksi terakhir',
+            styleIndex: 2,
+          ),
+        );
+        for (var i = 1; i < _tableHeaders.length; i++) {
+          rowsBuf.write('<c r="${_colLetter(i)}$noteRow" s="2"/>');
+        }
+        rowsBuf.write('</row>');
+        merges.add('A$noteRow:G$noteRow');
+      }
+
+      nextRow++;
+    }
+
+    // Table Header
+    final tableHeaderRow = nextRow++;
+    rowsBuf.write('<row r="$tableHeaderRow" ht="24" customHeight="1">');
+    for (var i = 0; i < _tableHeaders.length; i++) {
+      final ref = '${_colLetter(i)}$tableHeaderRow';
+      final style = i == _tableHeaders.length - 1 ? 8 : 7;
+      rowsBuf.write(_inlineStrCell(ref, _tableHeaders[i], styleIndex: style));
+    }
+    rowsBuf.write('</row>');
+
+    // Data rows or empty state
+    if (report.rows.isEmpty) {
+      final emptyRow = nextRow;
+      rowsBuf.write('<row r="$emptyRow" ht="28" customHeight="1">');
+      rowsBuf.write(
+        _inlineStrCell(
+          'A$emptyRow',
+          'Tidak ada transaksi pada periode ini.',
+          styleIndex: 11,
+        ),
+      );
+      for (var i = 1; i < _tableHeaders.length; i++) {
+        rowsBuf.write('<c r="${_colLetter(i)}$emptyRow" s="11"/>');
+      }
+      rowsBuf.write('</row>');
+      merges.add('A$emptyRow:G$emptyRow');
+    } else {
+      for (var i = 0; i < report.rows.length; i++) {
+        final rowNum = nextRow + i;
+        final row = report.rows[i];
+        rowsBuf.write('<row r="$rowNum">');
+        rowsBuf.write(
+          _inlineStrCell('A$rowNum', _formatIsoDate(row.dateTime), styleIndex: 9),
+        );
+        rowsBuf.write(
+          _inlineStrCell('B$rowNum', _formatTime(row.dateTime), styleIndex: 9),
+        );
+        rowsBuf.write(_inlineStrCell('C$rowNum', row.typeLabel, styleIndex: 9));
+        rowsBuf.write(_inlineStrCell('D$rowNum', row.displayWallet, styleIndex: 9));
+        rowsBuf.write(_inlineStrCell('E$rowNum', row.categoryName, styleIndex: 9));
+        rowsBuf.write(
+          _inlineStrCell(
+            'F$rowNum',
+            row.note.isEmpty ? '-' : row.note,
+            styleIndex: 9,
+          ),
+        );
+        rowsBuf.write(_numericCell('G$rowNum', row.amount, styleIndex: 10));
+        rowsBuf.write('</row>');
+      }
+    }
+
+    final lastRow = report.rows.isEmpty ? nextRow : nextRow + report.rows.length - 1;
 
     final buf = StringBuffer()
       ..write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
@@ -204,98 +436,12 @@ class XlsxStatementExporter {
       );
     }
     buf.write('</cols><sheetData>');
-
-    // Row 1: Title
-    buf.write('<row r="1" ht="26" customHeight="1">');
-    buf.write(_inlineStrCell('A1', 'Laporan Mutasi Artha', styleIndex: 1));
-    buf.write('</row>');
-
-    // Row 2: Period
-    buf.write('<row r="2" ht="18" customHeight="1">');
-    buf.write(_inlineStrCell('A2', 'Periode: $periodLabel', styleIndex: 2));
-    buf.write('</row>');
-
-    // Row 3: Wallets
-    buf.write('<row r="3" ht="18" customHeight="1">');
-    buf.write(_inlineStrCell('A3', 'Dompet: $walletsLabel', styleIndex: 2));
-    buf.write('</row>');
-
-    // Row 5-6: Summary (3 columns)
-    buf.write('<row r="5" ht="22" customHeight="1">');
-    buf.write(_inlineStrCell('A5', 'Pemasukan', styleIndex: 3));
-    buf.write(_inlineStrCell('B5', 'Pengeluaran', styleIndex: 3));
-    buf.write(_inlineStrCell('C5', 'Selisih Bersih', styleIndex: 3));
-    buf.write('</row>');
-
-    final netStyle = report.netCashflow > 0
-        ? 4
-        : report.netCashflow < 0
-        ? 5
-        : 6;
-    buf.write('<row r="6" ht="24" customHeight="1">');
-    buf.write(_numericCell('A6', report.totalIncome, styleIndex: 4));
-    buf.write(_numericCell('B6', report.totalExpense, styleIndex: 5));
-    buf.write(_numericCell('C6', report.netCashflow, styleIndex: netStyle));
-    buf.write('</row>');
-
-    // Row 8: Table Header
-    buf.write('<row r="8" ht="24" customHeight="1">');
-    for (var i = 0; i < _tableHeaders.length; i++) {
-      final ref = '${_colLetter(i)}8';
-      final style = i == _tableHeaders.length - 1 ? 8 : 7;
-      buf.write(_inlineStrCell(ref, _tableHeaders[i], styleIndex: style));
-    }
-    buf.write('</row>');
-
-    // Row 9+: Data rows or empty state
-    if (report.rows.isEmpty) {
-      buf.write('<row r="9" ht="28" customHeight="1">');
-      buf.write(
-        _inlineStrCell(
-          'A9',
-          'Tidak ada transaksi pada periode ini.',
-          styleIndex: 11,
-        ),
-      );
-      for (var i = 1; i < _tableHeaders.length; i++) {
-        buf.write('<c r="${_colLetter(i)}9" s="11"/>');
-      }
-      buf.write('</row>');
-    } else {
-      for (var i = 0; i < report.rows.length; i++) {
-        final rowNum = 9 + i;
-        final row = report.rows[i];
-        buf.write('<row r="$rowNum">');
-        buf.write(
-          _inlineStrCell('A$rowNum', _formatIsoDate(row.dateTime), styleIndex: 9),
-        );
-        buf.write(
-          _inlineStrCell('B$rowNum', _formatTime(row.dateTime), styleIndex: 9),
-        );
-        buf.write(_inlineStrCell('C$rowNum', row.typeLabel, styleIndex: 9));
-        buf.write(_inlineStrCell('D$rowNum', row.displayWallet, styleIndex: 9));
-        buf.write(_inlineStrCell('E$rowNum', row.categoryName, styleIndex: 9));
-        buf.write(
-          _inlineStrCell(
-            'F$rowNum',
-            row.note.isEmpty ? '-' : row.note,
-            styleIndex: 9,
-          ),
-        );
-        buf.write(_numericCell('G$rowNum', row.amount, styleIndex: 10));
-        buf.write('</row>');
-      }
-    }
-
+    buf.write(rowsBuf.toString());
     buf.write('</sheetData>');
 
-    // Merged header banner rows (+ empty state row when applicable)
-    buf.write('<mergeCells count="${report.rows.isEmpty ? 4 : 3}">');
-    buf.write('<mergeCell ref="A1:G1"/>');
-    buf.write('<mergeCell ref="A2:G2"/>');
-    buf.write('<mergeCell ref="A3:G3"/>');
-    if (report.rows.isEmpty) {
-      buf.write('<mergeCell ref="A9:G9"/>');
+    buf.write('<mergeCells count="${merges.length}">');
+    for (final m in merges) {
+      buf.write('<mergeCell ref="$m"/>');
     }
     buf.write('</mergeCells>');
     buf.write('</worksheet>');

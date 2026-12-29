@@ -211,7 +211,7 @@ void main() {
   );
 
   testWidgets(
-    'SettingsScreen menampilkan Deteksi Notifikasi (Beta) di grup Otomatisasi dan versi v1.3.1 • DB v4',
+    'SettingsScreen menampilkan Deteksi Notifikasi (Beta) di grup Otomatisasi dan versi v1.3.1 • DB v5',
     (tester) async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
@@ -244,7 +244,7 @@ void main() {
         expect(find.text('Otomatisasi'), findsOneWidget);
         expect(find.text('Deteksi Notifikasi (Beta)'), findsOneWidget);
         expect(find.text('Belum diizinkan'), findsOneWidget);
-        final versionText = find.text('v1.3.1 • DB v4');
+        final versionText = find.text('v1.3.1 • DB v5');
         await tester.scrollUntilVisible(versionText, 200);
         expect(versionText, findsOneWidget);
         expect(tester.takeException(), isNull);

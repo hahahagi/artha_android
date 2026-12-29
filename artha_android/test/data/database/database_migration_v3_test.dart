@@ -16,10 +16,10 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  test('AppDatabase.schemaVersion adalah 4', () async {
+  test('AppDatabase.schemaVersion adalah 5', () async {
     final db = AppDatabase(NativeDatabase.memory());
     try {
-      expect(db.schemaVersion, 4);
+      expect(db.schemaVersion, 5);
     } finally {
       await db.close();
     }

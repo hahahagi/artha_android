@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../domain/models/financial_insight_models.dart';
+
 /// Filter parameters for generating a flexible cashflow statement report.
 ///
 /// An empty [walletIds] set means all active (non-archived) wallets.
@@ -26,6 +28,19 @@ class StatementFilter {
   int get startEpochMs => startInclusive.millisecondsSinceEpoch;
 
   int get endEpochMs => endInclusive.millisecondsSinceEpoch;
+
+  /// Returns `YYYY-MM` only when the filter covers a single full calendar
+  /// month across all active wallets (`walletIds.isEmpty`).
+  String? get fullCalendarMonthKey {
+    if (walletIds.isNotEmpty) return null;
+    final start = startInclusive;
+    final end = endInclusive;
+    if (start.year != end.year || start.month != end.month) return null;
+    if (start.day != 1) return null;
+    final lastDay = DateTime(start.year, start.month + 1, 0).day;
+    if (end.day != lastDay) return null;
+    return '${start.year.toString().padLeft(4, '0')}-${start.month.toString().padLeft(2, '0')}';
+  }
 
   StatementFilter copyWith({
     DateTime? startDate,
@@ -97,6 +112,22 @@ class StatementRow {
   }
 }
 
+/// Stored monthly AI narrative attached to full-month PDF/XLSX statements.
+@immutable
+class StatementAiSummary {
+  final String summaryText;
+  final String providerLabel;
+  final DateTime generatedAt;
+  final bool isStale;
+
+  const StatementAiSummary({
+    required this.summaryText,
+    required this.providerLabel,
+    required this.generatedAt,
+    required this.isStale,
+  });
+}
+
 /// Aggregated Option A compact statement data (no opening/running balance).
 @immutable
 class StatementReportData {
@@ -106,6 +137,8 @@ class StatementReportData {
   final int totalExpense;
   final int netCashflow;
   final List<StatementRow> rows;
+  final PeriodInsightReport? insight;
+  final StatementAiSummary? aiSummary;
 
   const StatementReportData({
     required this.filter,
@@ -114,7 +147,25 @@ class StatementReportData {
     required this.totalExpense,
     required this.netCashflow,
     required this.rows,
+    this.insight,
+    this.aiSummary,
   });
+
+  StatementReportData copyWith({
+    PeriodInsightReport? insight,
+    StatementAiSummary? aiSummary,
+  }) {
+    return StatementReportData(
+      filter: filter,
+      walletNames: walletNames,
+      totalIncome: totalIncome,
+      totalExpense: totalExpense,
+      netCashflow: netCashflow,
+      rows: rows,
+      insight: insight ?? this.insight,
+      aiSummary: aiSummary ?? this.aiSummary,
+    );
+  }
 }
 
 /// Formats a deterministic filename for statement exports:

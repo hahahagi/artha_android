@@ -19,6 +19,7 @@ class AiChatMessages extends Table {
     onDelete: KeyAction.cascade,
   )();
 
+  // ignore: recursive_getters
   TextColumn get role => text().check(role.isIn(const ['user', 'assistant']))();
 
   TextColumn get content => text()();
@@ -26,7 +27,9 @@ class AiChatMessages extends Table {
   TextColumn get proposalJson => text().nullable()();
 
   TextColumn get proposalStatus => text().nullable().check(
+    // ignore: recursive_getters
     proposalStatus.isNull() |
+        // ignore: recursive_getters
         proposalStatus.isIn(const [
           'pending',
           'executed',

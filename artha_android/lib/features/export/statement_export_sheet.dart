@@ -13,6 +13,7 @@ import '../../data/export/csv_statement_exporter.dart';
 import '../../data/export/pdf_statement_exporter.dart';
 import '../../data/export/statement_export_models.dart';
 import '../../data/export/xlsx_statement_exporter.dart';
+import '../../domain/services/financial_insight_service.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
 
@@ -211,7 +212,30 @@ class _StatementExportSheetState extends ConsumerState<StatementExportSheet> {
     StatementExportFormat format,
   ) async {
     final db = ref.read(appDatabaseProvider);
-    final report = await db.transactionDao.getStatementReport(filter);
+    final baseReport = await db.transactionDao.getStatementReport(filter);
+    final StatementReportData report;
+    if (format == StatementExportFormat.csv) {
+      report = baseReport;
+    } else {
+      final insight = await FinancialInsightService(db)
+          .computeStatementInsight(filter);
+      StatementAiSummary? aiSummary;
+      final monthKey = filter.fullCalendarMonthKey;
+      if (monthKey != null) {
+        final stored = await db.aiDao.getMonthlyInsight(monthKey);
+        if (stored != null) {
+          aiSummary = StatementAiSummary(
+            summaryText: stored.summaryText,
+            providerLabel: stored.providerLabel,
+            generatedAt: DateTime.fromMillisecondsSinceEpoch(
+              stored.generatedAt,
+            ),
+            isStale: stored.dataFingerprint != insight.dataFingerprint,
+          );
+        }
+      }
+      report = baseReport.copyWith(insight: insight, aiSummary: aiSummary);
+    }
     final ext = switch (format) {
       StatementExportFormat.pdf => 'pdf',
       StatementExportFormat.xlsx => 'xlsx',
