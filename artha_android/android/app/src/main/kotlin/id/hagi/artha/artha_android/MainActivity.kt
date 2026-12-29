@@ -84,6 +84,10 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             NotificationBridgeHandler.CHANNEL_NAME,
         ).setMethodCallHandler(handler)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            ArthaSecureStorageHandler.CHANNEL_NAME,
+        ).setMethodCallHandler(ArthaSecureStorageHandler(applicationContext))
     }
 
     override fun onRequestPermissionsResult(
