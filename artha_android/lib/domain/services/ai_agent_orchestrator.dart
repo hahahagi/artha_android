@@ -57,7 +57,7 @@ class AiAgentOrchestrator {
     final (settings, apiKey) = await _requireReadyCredentials();
     final nowMs = _nowProvider().millisecondsSinceEpoch;
 
-    final priorMessages = await _db.aiDao.watchMessages(sessionId).first;
+    final priorMessages = await _db.aiDao.getMessages(sessionId);
     final conversation = <AiMessagePayload>[
       ..._buildHistoryPayload(priorMessages),
       AiMessagePayload(role: 'user', text: trimmed),

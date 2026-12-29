@@ -82,7 +82,7 @@ void main() {
       await tester.tap(find.byTooltip('Pengaturan'));
       await tester.pumpAndSettle();
       expect(find.text('Versi Aplikasi'), findsOneWidget);
-      expect(find.text('v1.3.1 • DB v5'), findsOneWidget);
+      expect(find.text('v1.4.0 • DB v5'), findsOneWidget);
       expect(find.byType(ArthaBrandMark), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();

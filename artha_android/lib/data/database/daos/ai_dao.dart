@@ -120,6 +120,16 @@ class AiDao extends DatabaseAccessor<AppDatabase> with _$AiDaoMixin {
     });
   }
 
+  Future<List<AiChatMessage>> getMessages(int sessionId) {
+    return (select(aiChatMessages)
+          ..where((m) => m.sessionId.equals(sessionId))
+          ..orderBy([
+            (m) => OrderingTerm.asc(m.createdAt),
+            (m) => OrderingTerm.asc(m.id),
+          ]))
+        .get();
+  }
+
   Stream<List<AiChatMessage>> watchMessages(int sessionId) {
     return (select(aiChatMessages)
           ..where((m) => m.sessionId.equals(sessionId))

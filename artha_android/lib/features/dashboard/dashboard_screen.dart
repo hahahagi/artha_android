@@ -17,6 +17,7 @@ import '../../providers/debt_providers.dart';
 import '../../providers/insight_ai_providers.dart';
 import '../../providers/navigation_providers.dart';
 import '../../providers/transaction_providers.dart';
+import '../ai/ai_assistant_screen.dart';
 import '../automation/pending_inbox_screen.dart';
 import '../insights/financial_insight_screen.dart';
 import '../transactions/transactions_screen.dart';
@@ -143,7 +144,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         minHeight: 48,
                       ),
                       padding: EdgeInsets.zero,
-                      onPressed: () {},
+                      onPressed: () =>
+                          Navigator.of(context, rootNavigator: true).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AiAssistantScreen(),
+                            ),
+                          ),
                       icon: Icon(
                         Icons.auto_awesome_outlined,
                         size: 22,
