@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/artha_error.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/widgets/artha_motion.dart';
 import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/database/app_database.dart';
@@ -133,26 +134,42 @@ class _FinancialInsightScreenState
                 data: (report) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _HeroInsightStatusCard(report: report),
+                    ArthaFadeSlide(
+                      child: _HeroInsightStatusCard(report: report),
+                    ),
                     const SizedBox(height: 12),
-                    _MetricsRow(report: report),
+                    ArthaFadeSlide(
+                      delay: const Duration(milliseconds: 40),
+                      child: _MetricsRow(report: report),
+                    ),
                     const SizedBox(height: 12),
-                    _TopCategoriesCard(categories: report.topCategories),
+                    ArthaFadeSlide(
+                      delay: const Duration(milliseconds: 80),
+                      child: _TopCategoriesCard(
+                        categories: report.topCategories,
+                      ),
+                    ),
                     const SizedBox(height: 12),
-                    _ContextSummaryStrip(report: report),
+                    ArthaFadeSlide(
+                      delay: const Duration(milliseconds: 120),
+                      child: _ContextSummaryStrip(report: report),
+                    ),
                     const SizedBox(height: 16),
-                    _AiSummaryCard(
-                      isByokReady: aiSettings?.isReady ?? false,
-                      storedInsight: storedAiAsync.value,
-                      currentFingerprint: report.dataFingerprint,
-                      isGenerating: _isGenerating,
-                      onOpenSettings: () =>
-                          Navigator.of(context, rootNavigator: true).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const AiSettingsScreen(),
+                    ArthaFadeSlide(
+                      delay: const Duration(milliseconds: 160),
+                      child: _AiSummaryCard(
+                        isByokReady: aiSettings?.isReady ?? false,
+                        storedInsight: storedAiAsync.value,
+                        currentFingerprint: report.dataFingerprint,
+                        isGenerating: _isGenerating,
+                        onOpenSettings: () =>
+                            Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const AiSettingsScreen(),
+                              ),
                             ),
-                          ),
-                      onGenerate: _handleGenerateAiSummary,
+                        onGenerate: _handleGenerateAiSummary,
+                      ),
                     ),
                   ],
                 ),
@@ -307,9 +324,8 @@ class _MetricsRow extends StatelessWidget {
 
     Widget buildCard({
       required String title,
-      required String value,
+      required Widget valueWidget,
       required String subtitle,
-      Color? valueColor,
     }) {
       return Expanded(
         child: Container(
@@ -334,15 +350,7 @@ class _MetricsRow extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  style: textTheme.titleMedium?.copyWith(
-                    color: valueColor ?? tokens.textPrimary,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: amountFontFeatures,
-                  ),
-                ),
+                child: valueWidget,
               ),
               const SizedBox(height: 4),
               Text(
@@ -365,14 +373,29 @@ class _MetricsRow extends StatelessWidget {
       children: [
         buildCard(
           title: 'Perbandingan MoM',
-          value: momValue,
+          valueWidget: Text(
+            momValue,
+            maxLines: 1,
+            style: textTheme.titleMedium?.copyWith(
+              color: momColor,
+              fontWeight: FontWeight.w700,
+              fontFeatures: amountFontFeatures,
+            ),
+          ),
           subtitle: momSub,
-          valueColor: momColor,
         ),
         const SizedBox(width: 12),
         buildCard(
           title: 'Rata-rata Harian',
-          value: formatRupiah(report.dailyAverageExpense),
+          valueWidget: ArthaAnimatedRupiah(
+            amount: report.dailyAverageExpense,
+            maxLines: 1,
+            style: textTheme.titleMedium?.copyWith(
+              color: tokens.textPrimary,
+              fontWeight: FontWeight.w700,
+              fontFeatures: amountFontFeatures,
+            ),
+          ),
           subtitle: burnSub,
         ),
       ],
@@ -459,25 +482,15 @@ class _CategoryBarRow extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: SizedBox(
-            height: 6,
-            child: Stack(
-              children: [
-                Positioned.fill(child: ColoredBox(color: tokens.subtle)),
-                FractionallySizedBox(
-                  widthFactor: ratio,
-                  heightFactor: 1,
-                  child: ColoredBox(color: tokens.coral),
-                ),
-              ],
-            ),
-          ),
+        ArthaAnimatedBar(
+          value: ratio,
+          color: tokens.coral,
+          trackColor: tokens.subtle,
+          height: 6,
         ),
         const SizedBox(height: 4),
-        Text(
-          formatRupiah(item.amount),
+        ArthaAnimatedRupiah(
+          amount: item.amount,
           style: textTheme.labelSmall?.copyWith(
             color: tokens.textSecondary,
             fontFeatures: amountFontFeatures,

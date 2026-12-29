@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/widgets/artha_motion.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/database/daos/budget_report_dao.dart';
 import '../../data/database/daos/debt_dao.dart';
@@ -165,9 +166,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 style: textTheme.labelMedium,
               ),
               const SizedBox(height: 2),
-              Text(
-                formatRupiah(heroBalance),
-                key: const Key('dashboard_hero_balance'),
+              ArthaAnimatedRupiah(
+                amount: heroBalance,
+                textKey: const Key('dashboard_hero_balance'),
                 style: textTheme.displaySmall?.copyWith(
                   color: heroBalance < 0 ? tokens.expense : tokens.textPrimary,
                   fontFeatures: amountFontFeatures,
@@ -215,10 +216,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   Expanded(
                     child: _KpiCapsuleCard(
                       label: 'Pemasukan',
-                      amountText: formatRupiah(
-                        summary.totalIncome,
-                        forcePlusSign: true,
-                      ),
+                      amount: summary.totalIncome,
+                      forcePlusSign: true,
                       icon: Icons.south_west_rounded,
                       accentColor: tokens.income,
                       containerColor: tokens.incomeContainer,
@@ -228,7 +227,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   Expanded(
                     child: _KpiCapsuleCard(
                       label: 'Pengeluaran',
-                      amountText: formatRupiah(-summary.totalExpense),
+                      amount: -summary.totalExpense,
                       icon: Icons.north_east_rounded,
                       accentColor: tokens.expense,
                       containerColor: tokens.expenseContainer,
@@ -370,14 +369,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
 class _KpiCapsuleCard extends StatelessWidget {
   final String label;
-  final String amountText;
+  final int amount;
+  final bool forcePlusSign;
   final IconData icon;
   final Color accentColor;
   final Color containerColor;
 
   const _KpiCapsuleCard({
     required this.label,
-    required this.amountText,
+    required this.amount,
+    this.forcePlusSign = false,
     required this.icon,
     required this.accentColor,
     required this.containerColor,
@@ -420,8 +421,9 @@ class _KpiCapsuleCard extends StatelessWidget {
                 style: textTheme.labelMedium,
               ),
               const SizedBox(height: 2),
-              Text(
-                amountText,
+              ArthaAnimatedRupiah(
+                amount: amount,
+                forcePlusSign: forcePlusSign,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 softWrap: false,
@@ -469,66 +471,68 @@ class _InsightMonthStrip extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final (badgeBg, badgeFg) = insightStatusColors(report.status, tokens);
 
-    return Material(
-      color: tokens.card,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        key: const Key('dashboard_insight_strip'),
+    return ArthaSpringTap(
+      child: Material(
+        color: tokens.card,
         borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: tokens.borderSubtle),
-          ),
-          child: Row(
-            children: [
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    report.status.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.labelSmall?.copyWith(
-                      color: badgeFg,
-                      fontWeight: FontWeight.w700,
+        child: InkWell(
+          key: const Key('dashboard_insight_strip'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: tokens.borderSubtle),
+            ),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeBg,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      report.status.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: badgeFg,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              if (report.status != InsightHealthStatus.noData) ...[
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    _buildMetricSummary(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.labelMedium?.copyWith(
-                      color: tokens.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: amountFontFeatures,
+                if (report.status != InsightHealthStatus.noData) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _buildMetricSummary(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelMedium?.copyWith(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: amountFontFeatures,
+                      ),
                     ),
                   ),
+                ] else
+                  const Spacer(),
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: tokens.textSecondary,
                 ),
-              ] else
-                const Spacer(),
-              const SizedBox(width: 6),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: tokens.textSecondary,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -547,43 +551,45 @@ class _PendingInboxBanner extends StatelessWidget {
     final tokens = context.arthaColors;
     final textTheme = Theme.of(context).textTheme;
 
-    return Material(
-      color: tokens.warningContainer,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        key: const Key('dashboard_pending_inbox_banner'),
+    return ArthaSpringTap(
+      child: Material(
+        color: tokens.warningContainer,
         borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            children: [
-              Icon(
-                Icons.pending_actions_rounded,
-                size: 18,
-                color: tokens.warning,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  '$count transaksi perlu verifikasi',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: tokens.warning,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: amountFontFeatures,
+        child: InkWell(
+          key: const Key('dashboard_pending_inbox_banner'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.pending_actions_rounded,
+                  size: 18,
+                  color: tokens.warning,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '$count transaksi perlu verifikasi',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: tokens.warning,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: amountFontFeatures,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: tokens.warning,
-              ),
-            ],
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: tokens.warning,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -614,47 +620,49 @@ class _ActiveDebtStrip extends StatelessWidget {
     final tokens = context.arthaColors;
     final textTheme = Theme.of(context).textTheme;
 
-    return Material(
-      color: tokens.subtle,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        key: const Key('dashboard_active_debt_strip'),
+    return ArthaSpringTap(
+      child: Material(
+        color: tokens.subtle,
         borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: tokens.borderSubtle),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.handshake_outlined,
-                size: 18,
-                color: tokens.transfer,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  _buildLabel(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.labelMedium?.copyWith(
-                    color: tokens.textPrimary,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: amountFontFeatures,
+        child: InkWell(
+          key: const Key('dashboard_active_debt_strip'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: tokens.borderSubtle),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.handshake_outlined,
+                  size: 18,
+                  color: tokens.transfer,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _buildLabel(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: tokens.textPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: amountFontFeatures,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: tokens.textSecondary,
-              ),
-            ],
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: tokens.textSecondary,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -683,43 +691,49 @@ class _BudgetDashCard extends StatelessWidget {
     final remaining = totalLimit - totalSpent;
     final pct = totalLimit > 0 ? ((totalSpent * 100) / totalLimit).round() : 0;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(22),
-      child: CustomPaint(
-        painter: ArthaDashedBorderPainter(color: tokens.borderStrong, radius: 22),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 64),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  'Sisa Budget $monthLongLabel',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
+    return ArthaSpringTap(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: CustomPaint(
+          painter: ArthaDashedBorderPainter(
+            color: tokens.borderStrong,
+            radius: 22,
+          ),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 64),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Sisa Budget $monthLongLabel',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyMedium?.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  totalLimit > 0
-                      ? '${formatRupiah(remaining)} ($pct%)'
-                      : 'Belum diatur',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleSmall?.copyWith(
-                    color: remaining < 0 ? tokens.expense : tokens.textPrimary,
-                    fontFeatures: amountFontFeatures,
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    totalLimit > 0
+                        ? '${formatRupiah(remaining)} ($pct%)'
+                        : 'Belum diatur',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleSmall?.copyWith(
+                      color:
+                          remaining < 0 ? tokens.expense : tokens.textPrimary,
+                      fontFeatures: amountFontFeatures,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

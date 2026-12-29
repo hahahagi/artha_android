@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/artha_error.dart';
+import '../../core/widgets/artha_motion.dart';
 import '../../core/widgets/artha_toast.dart';
 import '../../core/widgets/artha_widgets.dart';
 import '../../data/ai/ai_action_proposal.dart';
@@ -399,25 +400,27 @@ class _ReadyEmptyState extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final prompt in prompts)
-                ActionChip(
-                  label: Text(
-                    prompt,
-                    style: textTheme.labelMedium?.copyWith(
-                      color: tokens.textPrimary,
-                      fontWeight: FontWeight.w600,
+                ArthaSpringTap(
+                  child: ActionChip(
+                    label: Text(
+                      prompt,
+                      style: textTheme.labelMedium?.copyWith(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
+                    backgroundColor: tokens.subtle,
+                    side: BorderSide.none,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    onPressed: () => onSelectPrompt(prompt),
                   ),
-                  backgroundColor: tokens.subtle,
-                  side: BorderSide.none,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  onPressed: () => onSelectPrompt(prompt),
                 ),
             ],
           ),
@@ -438,26 +441,29 @@ class _UserMessageBubble extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final maxWidth = MediaQuery.sizeOf(context).width * 0.82;
 
-    return Align(
-      alignment: Alignment.centerRight,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: tokens.actionPrimary,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(20),
-              topRight: Radius.circular(20),
-              bottomLeft: Radius.circular(20),
-              bottomRight: Radius.circular(6),
+    return ArthaFadeSlide(
+      duration: kArthaMotionFast,
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: tokens.actionPrimary,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(20),
+                topRight: Radius.circular(20),
+                bottomLeft: Radius.circular(20),
+                bottomRight: Radius.circular(6),
+              ),
             ),
-          ),
-          child: Text(
-            text,
-            style: textTheme.bodyMedium?.copyWith(
-              color: tokens.actionOnPrimary,
-              fontFeatures: amountFontFeatures,
+            child: Text(
+              text,
+              style: textTheme.bodyMedium?.copyWith(
+                color: tokens.actionOnPrimary,
+                fontFeatures: amountFontFeatures,
+              ),
             ),
           ),
         ),
@@ -492,50 +498,57 @@ class _AssistantMessageBlock extends StatelessWidget {
       }
     }
 
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (message.content.trim().isNotEmpty)
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxWidth),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: tokens.card,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(20),
-                    topRight: Radius.circular(20),
-                    bottomLeft: Radius.circular(6),
-                    bottomRight: Radius.circular(20),
+    return ArthaFadeSlide(
+      duration: kArthaMotionFast,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (message.content.trim().isNotEmpty)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
                   ),
-                  border: Border.all(color: tokens.borderSubtle),
-                ),
-                child: Text(
-                  message.content,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: tokens.textPrimary,
-                    fontFeatures: amountFontFeatures,
+                  decoration: BoxDecoration(
+                    color: tokens.card,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(20),
+                      topRight: Radius.circular(20),
+                      bottomLeft: Radius.circular(6),
+                      bottomRight: Radius.circular(20),
+                    ),
+                    border: Border.all(color: tokens.borderSubtle),
+                  ),
+                  child: Text(
+                    message.content,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: tokens.textPrimary,
+                      fontFeatures: amountFontFeatures,
+                    ),
                   ),
                 ),
               ),
-            ),
-          if (proposal != null) ...[
-            if (message.content.trim().isNotEmpty) const SizedBox(height: 8),
-            AiActionProposalCard(
-              messageId: message.id,
-              proposal: proposal,
-              status: message.proposalStatus ?? 'pending',
-              executionResult: message.executionResult,
-              onConfirm: onConfirm,
-              onCancel: onCancel,
-            ),
+            if (proposal != null) ...[
+              if (message.content.trim().isNotEmpty) const SizedBox(height: 8),
+              ArthaFadeSlide(
+                duration: kArthaMotionBase,
+                delay: const Duration(milliseconds: 40),
+                child: AiActionProposalCard(
+                  messageId: message.id,
+                  proposal: proposal,
+                  status: message.proposalStatus ?? 'pending',
+                  executionResult: message.executionResult,
+                  onConfirm: onConfirm,
+                  onCancel: onCancel,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

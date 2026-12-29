@@ -158,7 +158,17 @@ class _AiActionProposalCardState extends State<AiActionProposalCard> {
             ),
           ],
           const SizedBox(height: 12),
-          _buildFooter(tokens, textTheme, isDestructive),
+          AnimatedSwitcher(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: KeyedSubtree(
+              key: ValueKey<String>(widget.status),
+              child: _buildFooter(tokens, textTheme, isDestructive),
+            ),
+          ),
         ],
       ),
     );
