@@ -43,6 +43,13 @@
                 <action android:name="id.hagi.artha.ACTION_RECURRING_REMINDER" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".ArthaNotificationActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="id.artha.app.ACTION_DISMISS_PENDING_NOTIF" />
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

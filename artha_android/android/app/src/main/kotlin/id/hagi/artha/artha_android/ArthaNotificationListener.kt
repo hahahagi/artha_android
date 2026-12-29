@@ -7,14 +7,17 @@ import android.service.notification.StatusBarNotification
 import android.util.Log
 import org.json.JSONObject
 import java.io.File
+import java.util.UUID
 
 class ArthaNotificationListener : NotificationListenerService() {
     companion object {
         private const val TAG = "ArthaNotifListener"
         const val PREFS_NAME = "artha_notif_prefs"
         const val KEY_ENABLED_PACKAGES = "enabled_packages"
+        const val KEY_DISMISSED_EVENT_IDS = "dismissed_event_ids"
         const val QUEUE_FILE_NAME = "pending_notif_queue.jsonl"
         private const val MAX_QUEUE_LINES = 200
+        private const val MAX_DISMISSED_IDS = 200
         private val QUEUE_LOCK = Any()
         private val JUNK_KEYWORDS = listOf(
             "otp",
@@ -64,14 +67,30 @@ class ArthaNotificationListener : NotificationListenerService() {
                 .commit()
         }
 
+        private fun writeLinesAtomic(queueFile: File, lines: List<String>) {
+            val content = if (lines.isEmpty()) {
+                ""
+            } else {
+                lines.joinToString(separator = "\n", postfix = "\n")
+            }
+            val tmpFile = File(queueFile.parentFile, "${queueFile.name}.tmp")
+            tmpFile.writeText(content, Charsets.UTF_8)
+            if (!tmpFile.renameTo(queueFile)) {
+                queueFile.writeText(content, Charsets.UTF_8)
+                tmpFile.delete()
+            }
+        }
+
         fun appendEvent(
             context: Context,
             packageName: String,
             title: String,
             text: String,
             postedAtMillis: Long,
-        ) {
+            eventId: String = UUID.randomUUID().toString(),
+        ): String {
             val payload = JSONObject().apply {
+                put("eventId", eventId)
                 put("packageName", packageName)
                 put("title", title)
                 put("text", text)
@@ -86,11 +105,64 @@ class ArthaNotificationListener : NotificationListenerService() {
                     emptyList()
                 }
                 val updated = (existing + payload).takeLast(MAX_QUEUE_LINES)
-                queueFile.writeText(
-                    updated.joinToString(separator = "\n", postfix = "\n"),
-                    Charsets.UTF_8,
-                )
+                writeLinesAtomic(queueFile, updated)
             }
+            return eventId
+        }
+
+        fun removeEventById(context: Context, eventId: String): Boolean {
+            val target = eventId.trim()
+            if (target.isEmpty()) return false
+
+            synchronized(QUEUE_LOCK) {
+                val queueFile = File(context.filesDir, QUEUE_FILE_NAME)
+                if (!queueFile.exists()) return false
+                val existing = queueFile.readLines(Charsets.UTF_8).filter { it.isNotBlank() }
+                if (existing.isEmpty()) return false
+
+                var removed = false
+                val remaining = existing.filter { line ->
+                    try {
+                        val obj = JSONObject(line)
+                        val lineEventId = obj.optString("eventId", "")
+                        if (lineEventId == target) {
+                            removed = true
+                            false
+                        } else {
+                            true
+                        }
+                    } catch (_: Exception) {
+                        true
+                    }
+                }
+                if (removed) {
+                    writeLinesAtomic(queueFile, remaining)
+                }
+                return removed
+            }
+        }
+
+        fun markEventDismissed(context: Context, eventId: String) {
+            val target = eventId.trim()
+            if (target.isEmpty()) return
+            synchronized(QUEUE_LOCK) {
+                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                val existing = prefs.getStringSet(KEY_DISMISSED_EVENT_IDS, emptySet())
+                    ?.toMutableList()
+                    ?: mutableListOf()
+                if (!existing.contains(target)) {
+                    existing.add(target)
+                }
+                val trimmed = existing.takeLast(MAX_DISMISSED_IDS).toSet()
+                prefs.edit()
+                    .putStringSet(KEY_DISMISSED_EVENT_IDS, HashSet(trimmed))
+                    .commit()
+            }
+        }
+
+        fun getDismissedEventIds(context: Context): Set<String> {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return prefs.getStringSet(KEY_DISMISSED_EVENT_IDS, emptySet())?.toSet() ?: emptySet()
         }
 
         fun drainEvents(context: Context): List<Map<String, Any?>> {
@@ -100,7 +172,7 @@ class ArthaNotificationListener : NotificationListenerService() {
                     return emptyList()
                 }
                 val lines = queueFile.readLines(Charsets.UTF_8).filter { it.isNotBlank() }
-                queueFile.writeText("", Charsets.UTF_8)
+                writeLinesAtomic(queueFile, emptyList())
                 lines
             }
 
@@ -108,8 +180,10 @@ class ArthaNotificationListener : NotificationListenerService() {
             for (line in rawLines) {
                 try {
                     val obj = JSONObject(line)
+                    val eventId = obj.optString("eventId", "").trim().ifEmpty { null }
                     events.add(
                         mapOf(
+                            "eventId" to eventId,
                             "packageName" to obj.optString("packageName", ""),
                             "title" to obj.optString("title", ""),
                             "text" to obj.optString("text", ""),
@@ -168,17 +242,19 @@ class ArthaNotificationListener : NotificationListenerService() {
             return
         }
 
-        try {
+        val eventId = try {
             appendEvent(
                 context = applicationContext,
                 packageName = packageName,
                 title = title,
                 text = text,
                 postedAtMillis = sbn.postTime,
-            )
-            Log.d(TAG, "saved to buffer pkg=$packageName")
+            ).also {
+                Log.d(TAG, "saved to buffer pkg=$packageName")
+            }
         } catch (e: Exception) {
             Log.e(TAG, "appendEvent failed pkg=$packageName", e)
+            UUID.randomUUID().toString()
         }
 
         try {
@@ -190,6 +266,7 @@ class ArthaNotificationListener : NotificationListenerService() {
                     context = applicationContext,
                     appLabel = resolveAppLabel(packageName),
                     previewText = combined,
+                    eventId = eventId,
                 )
             }
         } catch (e: Exception) {

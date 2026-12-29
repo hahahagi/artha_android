@@ -110,6 +110,11 @@ class NotificationBridgeHandler(
                 result.success(consumeOpenPendingInbox())
             }
 
+            "clearPendingCaptureNotifications" -> {
+                ArthaLocalNotifier.cancelAllPendingCaptureNotifications(context)
+                result.success(true)
+            }
+
             else -> result.notImplemented()
         }
     }

@@ -1,10 +1,12 @@
 class RawNotificationEvent {
+  final String? eventId;
   final String packageName;
   final String title;
   final String text;
   final int postedAtMillis;
 
   const RawNotificationEvent({
+    this.eventId,
     required this.packageName,
     required this.title,
     required this.text,
@@ -21,6 +23,7 @@ class RawNotificationEvent {
 
   static RawNotificationEvent? tryFromMap(Object? raw) {
     if (raw is! Map) return null;
+    final rawEventId = raw['eventId'];
     final packageName = raw['packageName'];
     final title = raw['title'];
     final text = raw['text'];
@@ -30,6 +33,11 @@ class RawNotificationEvent {
     final normalizedTitle = title is String ? title.trim() : '';
     final normalizedText = text is String ? text.trim() : '';
     if (normalizedTitle.isEmpty && normalizedText.isEmpty) return null;
+
+    final normalizedEventId =
+        rawEventId is String && rawEventId.trim().isNotEmpty
+        ? rawEventId.trim()
+        : null;
 
     final int millis;
     if (postedAt is int) {
@@ -41,6 +49,7 @@ class RawNotificationEvent {
     }
 
     return RawNotificationEvent(
+      eventId: normalizedEventId,
       packageName: packageName.trim(),
       title: normalizedTitle,
       text: normalizedText,

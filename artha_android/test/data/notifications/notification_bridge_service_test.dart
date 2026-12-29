@@ -183,4 +183,68 @@ void main() {
     expect(await service.consumeOpenPendingInboxFlag(), isTrue);
     expect(await service.consumeOpenPendingInboxFlag(), isFalse);
   });
+
+  test('drainBufferedEvents mem-parse eventId opsional dan tetap kompatibel mundur', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'drainBufferedEvents') {
+            return [
+              {
+                'eventId': 'evt-123',
+                'packageName': 'com.jago.digitalBanking',
+                'title': 'Uang Masuk',
+                'text': 'Kamu menerima Rp10.000',
+                'postedAtMillis': 1735390004000,
+              },
+              {
+                'packageName': 'id.dana',
+                'title': 'Pembayaran',
+                'text': 'Bayar Rp15.000',
+                'postedAtMillis': 1735390005000,
+              },
+              {
+                'eventId': '   ',
+                'packageName': 'com.bca',
+                'title': 'm-Transfer',
+                'text': 'Transfer ke ANDI Rp50.000',
+                'postedAtMillis': 1735390006000,
+              },
+              {
+                'eventId': 999,
+                'packageName': 'ovo.id',
+                'title': 'Top Up',
+                'text': 'Top up berhasil Rp20.000',
+                'postedAtMillis': 1735390007000,
+              },
+            ];
+          }
+          return null;
+        });
+
+    final events = await service.drainBufferedEvents();
+    expect(events, hasLength(4));
+    expect(events[0].eventId, 'evt-123');
+    expect(events[1].eventId, isNull);
+    expect(events[2].eventId, isNull);
+    expect(events[3].eventId, isNull);
+  });
+
+  test('clearPendingCaptureNotifications memanggil MethodChannel dan aman saat MissingPluginException', () async {
+    final calls = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call.method);
+          if (call.method == 'clearPendingCaptureNotifications') {
+            return true;
+          }
+          return null;
+        });
+
+    expect(await service.clearPendingCaptureNotifications(), isTrue);
+    expect(calls, ['clearPendingCaptureNotifications']);
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+    expect(await service.clearPendingCaptureNotifications(), isFalse);
+  });
 }

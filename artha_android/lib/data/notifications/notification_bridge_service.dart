@@ -135,6 +135,19 @@ class NotificationBridgeService {
     }
   }
 
+  Future<bool> clearPendingCaptureNotifications() async {
+    try {
+      final result = await _channel.invokeMethod<bool>(
+        'clearPendingCaptureNotifications',
+      );
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   Future<List<RawNotificationEvent>> drainBufferedEvents() async {
     try {
       final rawList = await _channel.invokeMethod<List<Object?>>(

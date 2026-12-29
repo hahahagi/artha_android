@@ -12,11 +12,27 @@ import '../../providers/automation_providers.dart';
 import '../../providers/database_providers.dart';
 import 'pending_verify_sheet.dart';
 
-class PendingInboxScreen extends ConsumerWidget {
+class PendingInboxScreen extends ConsumerStatefulWidget {
   const PendingInboxScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PendingInboxScreen> createState() => _PendingInboxScreenState();
+}
+
+class _PendingInboxScreenState extends ConsumerState<PendingInboxScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref
+          .read(notificationBridgeServiceProvider)
+          .clearPendingCaptureNotifications();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final tokens = context.arthaColors;
     final textTheme = Theme.of(context).textTheme;
     final itemsAsync = ref.watch(pendingInboxProvider);

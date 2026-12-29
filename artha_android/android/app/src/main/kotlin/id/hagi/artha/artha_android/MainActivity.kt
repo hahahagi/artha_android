@@ -30,7 +30,19 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun captureOpenPendingInboxIntent(incomingIntent: Intent?) {
-        if (incomingIntent?.getBooleanExtra(ArthaLocalNotifier.EXTRA_OPEN_PENDING_INBOX, false) == true) {
+        if (incomingIntent == null) return
+        val cancelNotifId = incomingIntent.getIntExtra(
+            ArthaLocalNotifier.EXTRA_CANCEL_NOTIFICATION_ID,
+            -1,
+        )
+        if (cancelNotifId > 0) {
+            ArthaLocalNotifier.cancelNotification(this, cancelNotifId)
+            incomingIntent.removeExtra(ArthaLocalNotifier.EXTRA_CANCEL_NOTIFICATION_ID)
+        }
+        if (incomingIntent.hasExtra(ArthaLocalNotifier.EXTRA_TARGET_EVENT_ID)) {
+            incomingIntent.removeExtra(ArthaLocalNotifier.EXTRA_TARGET_EVENT_ID)
+        }
+        if (incomingIntent.getBooleanExtra(ArthaLocalNotifier.EXTRA_OPEN_PENDING_INBOX, false)) {
             openPendingInboxFlag = true
             incomingIntent.removeExtra(ArthaLocalNotifier.EXTRA_OPEN_PENDING_INBOX)
         }
