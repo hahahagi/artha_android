@@ -164,6 +164,18 @@ class _AiActionProposalCardState extends State<AiActionProposalCard> {
     );
   }
 
+  String _confirmLabel(AiActionProposal proposal) {
+    if (proposal.isDestructive) {
+      final op = proposal.operation.toLowerCase();
+      final title = proposal.title.toLowerCase();
+      if (op.contains('archive') || title.contains('arsip')) {
+        return 'Ya, Arsipkan';
+      }
+      return 'Ya, Hapus';
+    }
+    return 'Ya, Simpan';
+  }
+
   Widget _buildFooter(
     ArthaColors tokens,
     TextTheme textTheme,
@@ -213,7 +225,7 @@ class _AiActionProposalCardState extends State<AiActionProposalCard> {
                         color: confirmFg,
                       ),
                     )
-                  : const Text('Jalankan Aksi'),
+                  : Text(_confirmLabel(widget.proposal)),
             ),
           ],
         );
@@ -285,7 +297,7 @@ class _AiActionProposalCardState extends State<AiActionProposalCard> {
                 child: Text(
                   (widget.executionResult ?? '').trim().isNotEmpty
                       ? widget.executionResult!.trim()
-                      : 'Aksi gagal dijalankan.',
+                      : 'Aksi nggak berhasil dijalankan.',
                   style: textTheme.labelMedium?.copyWith(
                     color: tokens.expense,
                     fontWeight: FontWeight.w600,

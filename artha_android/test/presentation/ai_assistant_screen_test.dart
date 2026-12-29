@@ -190,7 +190,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(AiAssistantScreen), findsOneWidget);
-        expect(find.text('Hubungkan API Key Anda'), findsOneWidget);
+        expect(find.text('Hubungkan API key kamu'), findsOneWidget);
         expect(find.text('Buka Pengaturan AI'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
@@ -210,7 +210,7 @@ void main() {
   );
 
   testWidgets(
-    'kartu proposal pending: double-tap Jalankan Aksi hanya mengeksekusi 1 kali dan berubah jadi Tersimpan (Dark)',
+    'kartu proposal pending: double-tap Ya, Simpan hanya mengeksekusi 1 kali dan berubah jadi Tersimpan (Dark)',
     (tester) async {
       configureViewport(tester);
       final db = _openInMemoryTestDb();
@@ -273,11 +273,11 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Batal'), findsOneWidget);
-        expect(find.text('Jalankan Aksi'), findsOneWidget);
+        expect(find.text('Ya, Simpan'), findsOneWidget);
         expect(find.textContaining('45.000'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
-        final confirmBtn = find.text('Jalankan Aksi');
+        final confirmBtn = find.text('Ya, Simpan');
         await tester.ensureVisible(confirmBtn);
         await tester.pumpAndSettle();
 
@@ -302,7 +302,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Tersimpan'), findsOneWidget);
-        expect(find.text('Jalankan Aksi'), findsNothing);
+        expect(find.text('Ya, Simpan'), findsNothing);
         expect(tester.takeException(), isNull);
       } finally {
         await tester.pumpWidget(const SizedBox());
@@ -381,6 +381,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        expect(find.text('Ya, Hapus'), findsOneWidget);
+        expect(find.text('Ya, Arsipkan'), findsOneWidget);
+
         final cancelBtn = find.byKey(Key('ai_proposal_cancel_$cancelMsgId'));
         await tester.ensureVisible(cancelBtn);
         await tester.tap(cancelBtn);
@@ -392,7 +395,7 @@ void main() {
         await tester.tap(failConfirmBtn);
         await tester.pumpAndSettle();
 
-        expect(find.text('Jalankan Aksi'), findsNothing);
+        expect(find.text('Ya, Arsipkan'), findsNothing);
         expect(find.textContaining('tidak ditemukan'), findsWidgets);
         expect(tester.takeException(), isNull);
       } finally {

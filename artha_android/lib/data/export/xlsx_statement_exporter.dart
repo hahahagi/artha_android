@@ -351,7 +351,7 @@ class XlsxStatementExporter {
         rowsBuf.write(
           _inlineStrCell(
             'A$noteRow',
-            'Dibuat sebelum perubahan transaksi terakhir',
+            'Ringkasan ini dibuat sebelum ada transaksi terbaru',
             styleIndex: 2,
           ),
         );

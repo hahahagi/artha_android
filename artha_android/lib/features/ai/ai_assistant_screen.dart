@@ -78,7 +78,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     if (settings == null || !settings.isReady) {
       showArthaToast(
         context,
-        'Atur API key terlebih dahulu di Pengaturan AI.',
+        'Atur API key dulu di Pengaturan AI ya.',
         type: ArthaToastType.error,
       );
       return;
@@ -93,7 +93,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
 
     setState(() {
       _isSending = true;
-      _toolProgressLabel = 'Memproses permintaan...';
+      _toolProgressLabel = 'Lagi memproses...';
     });
 
     try {
@@ -143,7 +143,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     if (!mounted) return;
     showArthaToast(
       context,
-      'Aksi dibatalkan.',
+      'Oke, aksi dibatalkan.',
       type: ArthaToastType.success,
     );
   }
@@ -240,7 +240,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                     error: (err, _) => Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(
-                        'Gagal memuat pesan: ${formatUserError(err)}',
+                        'Gagal memuat obrolan: ${formatUserError(err)}',
                         style: textTheme.bodyMedium?.copyWith(
                           color: tokens.expense,
                         ),
@@ -266,7 +266,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                               child: _ToolProgressPill(
                                 label:
                                     _toolProgressLabel ??
-                                    'Memproses permintaan...',
+                                    'Lagi memproses...',
                               ),
                             );
                           }
@@ -334,7 +334,7 @@ class _ByokEmptyStateCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            'Hubungkan API Key Anda',
+            'Hubungkan API key kamu',
             style: textTheme.titleMedium?.copyWith(
               color: tokens.textPrimary,
               fontWeight: FontWeight.w700,
@@ -342,7 +342,7 @@ class _ByokEmptyStateCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Asisten AI bersifat opsional dan memakai metode BYOK (Google Gemini atau endpoint OpenAI-Compatible). API key disimpan terenkripsi di perangkat dan tidak ikut Backup JSON.',
+            'Fitur ini opsional dan pakai API key kamu sendiri (Google Gemini atau layanan OpenAI-Compatible). Key disimpan terenkripsi di HP dan nggak ikut Backup JSON.',
             style: textTheme.bodyMedium?.copyWith(
               color: tokens.textSecondary,
             ),
@@ -388,7 +388,7 @@ class _ReadyEmptyState extends StatelessWidget {
         children: [
           const SizedBox(height: 16),
           Text(
-            'Tanyakan kondisi keuangan atau minta catat transaksi dengan konfirmasi 1 ketuk.',
+            'Tanya kondisi keuanganmu atau minta catat transaksi, nanti tinggal konfirmasi satu ketuk.',
             style: textTheme.bodyMedium?.copyWith(
               color: tokens.textSecondary,
             ),
@@ -622,7 +622,7 @@ class _InputBar extends StatelessWidget {
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => onSend(),
                   decoration: InputDecoration(
-                    hintText: 'Tulis pertanyaan atau perintah...',
+                    hintText: 'Tanya sesuatu atau minta catat...',
                     filled: true,
                     fillColor: tokens.input,
                     contentPadding: const EdgeInsets.symmetric(
@@ -733,7 +733,7 @@ class _SessionsHistorySheet extends ConsumerWidget {
                     return Padding(
                       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
                       child: Text(
-                        'Belum ada sesi percakapan tersimpan.',
+                        'Belum ada obrolan tersimpan.',
                         style: textTheme.bodyMedium?.copyWith(
                           color: tokens.textSecondary,
                         ),

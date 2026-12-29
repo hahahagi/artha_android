@@ -9,11 +9,11 @@ enum InsightHealthStatus {
   String get label {
     switch (this) {
       case InsightHealthStatus.noData:
-        return 'Belum Ada Data';
+        return 'Belum Ada Catatan';
       case InsightHealthStatus.frugal:
         return 'Hemat';
       case InsightHealthStatus.tight:
-        return 'Ketat';
+        return 'Mepet';
       case InsightHealthStatus.overspending:
         return 'Boros';
     }

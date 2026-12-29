@@ -77,16 +77,16 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
 
     if (_protocol == AiProtocol.openAiCompatible &&
         !AiSettings.isValidHttpUrl(baseUrl)) {
-      return 'Masukkan Base URL valid (diawali http:// atau https://).';
+      return 'Isi Base URL yang valid (diawali http:// atau https://).';
     }
     if (modelId.isEmpty) {
-      return 'Masukkan Model ID terlebih dahulu.';
+      return 'Isi Model ID dulu ya.';
     }
     if (typedKey.isEmpty && !_hasStoredKey) {
-      return 'Masukkan API Key terlebih dahulu.';
+      return 'Isi API key dulu ya.';
     }
     if (requireConsent && !_privacyConsentAccepted) {
-      return 'Centang persetujuan privasi sebelum menyimpan pengaturan.';
+      return 'Centang izin kirim data ke AI sebelum menyimpan.';
     }
     return null;
   }
@@ -110,7 +110,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
         if (!mounted) return;
         showArthaToast(
           context,
-          'API Key tidak ditemukan. Masukkan API Key baru.',
+          'API key nggak ketemu. Coba isi ulang ya.',
           type: ArthaToastType.error,
         );
         return;
@@ -136,7 +136,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
       if (!mounted) return;
       showArthaToast(
         context,
-        'Gagal menguji koneksi: ${formatUserError(e)}',
+        'Tes koneksi gagal: ${formatUserError(e)}',
         type: ArthaToastType.error,
       );
     } finally {
@@ -184,7 +184,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
       if (!mounted) return;
       showArthaToast(
         context,
-        'Gagal menyimpan pengaturan: ${formatUserError(e)}',
+        'Gagal menyimpan: ${formatUserError(e)}',
         type: ArthaToastType.error,
       );
     } finally {
@@ -207,14 +207,14 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
       });
       showArthaToast(
         context,
-        'API Key tersimpan berhasil dihapus.',
+        'API key tersimpan udah dihapus.',
         type: ArthaToastType.info,
       );
     } catch (e) {
       if (!mounted) return;
       showArthaToast(
         context,
-        'Gagal menghapus API Key: ${formatUserError(e)}',
+        'Gagal menghapus API key: ${formatUserError(e)}',
         type: ArthaToastType.error,
       );
     } finally {
@@ -331,8 +331,8 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                             decoration: _inputDecoration(
                               context,
                               hintText: _hasStoredKey
-                                  ? 'Tersimpan (kosongkan untuk tetap memakai)'
-                                  : 'Tempel API Key Anda',
+                                  ? 'Tersimpan (kosongkan kalau nggak diganti)'
+                                  : 'Tempel API key kamu',
                               suffixIcon: IconButton(
                                 constraints: const BoxConstraints(
                                   minWidth: 48,
@@ -355,7 +355,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Disimpan terenkripsi di perangkat, tidak ikut Backup JSON.',
+                            'Disimpan terenkripsi di HP, nggak ikut Backup JSON.',
                             style: textTheme.labelSmall?.copyWith(
                               color: tokens.textSecondary,
                             ),
@@ -383,7 +383,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                                 label: Text(
                                   _isDeletingKey
                                       ? 'Menghapus...'
-                                      : 'Hapus API Key Tersimpan',
+                                      : 'Hapus API key tersimpan',
                                 ),
                               ),
                             ),
@@ -428,7 +428,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                           vertical: 4,
                         ),
                         title: Text(
-                          'Persetujuan Privasi (Opt-in)',
+                          'Izin kirim data ke AI',
                           style: textTheme.titleSmall?.copyWith(
                             color: tokens.warning,
                             fontWeight: FontWeight.w700,
@@ -437,7 +437,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                         subtitle: Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
-                            'Ringkasan keuangan dan data yang saya tanyakan akan dikirim langsung dari perangkat ke endpoint AI pilihan saya.',
+                            'Ringkasan keuangan dan data yang kamu tanyakan akan dikirim langsung dari HP ke layanan AI pilihanmu.',
                             style: textTheme.bodyMedium?.copyWith(
                               color: tokens.textPrimary,
                             ),
@@ -469,7 +469,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                               ),
                             )
                           : const Icon(Icons.wifi_tethering_rounded, size: 18),
-                      label: Text(_isTesting ? 'Menguji...' : 'Tes Koneksi'),
+                      label: Text(_isTesting ? 'Lagi mengecek...' : 'Tes Koneksi'),
                     ),
                     const SizedBox(height: 12),
                     FilledButton(

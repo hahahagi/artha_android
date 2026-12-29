@@ -446,7 +446,7 @@ class _InsightMonthStrip extends StatelessWidget {
 
   String _buildMetricSummary() {
     if (report.status == InsightHealthStatus.noData) {
-      return 'Belum ada data bulan ini';
+      return 'Belum ada catatan bulan ini';
     }
     final parts = <String>[];
     if (report.expenseDeltaPercent != null) {
@@ -460,7 +460,7 @@ class _InsightMonthStrip extends StatelessWidget {
       final top = report.topCategories.first;
       parts.add('${top.categoryName} ${top.sharePercent.toStringAsFixed(0)}%');
     }
-    return parts.isEmpty ? 'Lihat detail evaluasi bulan ini' : parts.join(' • ');
+    return parts.isEmpty ? 'Lihat ringkasan bulan ini' : parts.join(' • ');
   }
 
   @override

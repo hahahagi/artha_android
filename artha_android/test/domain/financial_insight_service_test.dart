@@ -49,7 +49,7 @@ void main() {
     );
 
     expect(report.status, InsightHealthStatus.noData);
-    expect(report.status.label, 'Belum Ada Data');
+    expect(report.status.label, 'Belum Ada Catatan');
     expect(report.totalIncome, 0);
     expect(report.totalExpense, 0);
     expect(report.netCashflow, 0);
@@ -132,7 +132,7 @@ void main() {
   );
 
   test(
-    '3. surplus 12% tanpa overbudget atau surplus 25% dengan 1 kategori budget >= 85% menghasilkan tight',
+    '3. surplus 12% tanpa overbudget atau overbudget saat savings >= 10% menghasilkan tight (Mepet)',
     () async {
       final novDate = DateTime(2026, 11, 10).millisecondsSinceEpoch;
       // Case A: surplus 12% tanpa overbudget
@@ -156,10 +156,10 @@ void main() {
         now: DateTime(2026, 12, 20),
       );
       expect(reportA.status, InsightHealthStatus.tight);
-      expect(reportA.status.label, 'Ketat');
+      expect(reportA.status.label, 'Mepet');
       expect(reportA.savingsRatePercent, closeTo(12.0, 0.001));
 
-      // Case B: surplus 25% dengan 1 budget 85%..100%
+      // Case B: overbudget 1 kategori saat savings rate masih 25% (>= 10%)
       final decDate = DateTime(2026, 12, 10).millisecondsSinceEpoch;
       await db.transactionDao.recordSingleTransaction(
         type: 'income',
@@ -178,7 +178,7 @@ void main() {
       await db.budgetReportDao.upsertBudget(
         categoryId: foodCatId,
         period: MonthPeriod(2026, 12),
-        limitAmount: 3500000, // 85.7%
+        limitAmount: 2500000, // 120% -> overbudget
       );
 
       final reportB = await service.computeMonthlyInsight(
@@ -186,8 +186,71 @@ void main() {
         now: DateTime(2026, 12, 10),
       );
       expect(reportB.status, InsightHealthStatus.tight);
-      expect(reportB.warningBudgetCount, 1);
-      expect(reportB.overBudgetCount, 0);
+      expect(reportB.status.label, 'Mepet');
+      expect(reportB.overBudgetCount, 1);
+    },
+  );
+
+  test(
+    '3b. rasio tabungan 53% dengan warningBudgetCount == 3 (>= 80%..100%) dan overBudgetCount == 0 tetap Hemat',
+    () async {
+      final date = DateTime(2026, 12, 10).millisecondsSinceEpoch;
+      await db.transactionDao.recordSingleTransaction(
+        type: 'income',
+        amount: 10000000,
+        walletId: walletA,
+        categoryId: incomeCatId,
+        transactionDate: date,
+      );
+      // Total pengeluaran = 4.700.000 -> rasio tabungan = 53%
+      await db.transactionDao.recordSingleTransaction(
+        type: 'expense',
+        amount: 2000000,
+        walletId: walletA,
+        categoryId: foodCatId,
+        transactionDate: date,
+      );
+      await db.transactionDao.recordSingleTransaction(
+        type: 'expense',
+        amount: 1600000,
+        walletId: walletA,
+        categoryId: transportCatId,
+        transactionDate: date,
+      );
+      await db.transactionDao.recordSingleTransaction(
+        type: 'expense',
+        amount: 1100000,
+        walletId: walletA,
+        categoryId: shoppingCatId,
+        transactionDate: date,
+      );
+      // 3 budget pada rentang peringatan 80%..100%
+      await db.budgetReportDao.upsertBudget(
+        categoryId: foodCatId,
+        period: MonthPeriod(2026, 12),
+        limitAmount: 2500000, // 80.0%
+      );
+      await db.budgetReportDao.upsertBudget(
+        categoryId: transportCatId,
+        period: MonthPeriod(2026, 12),
+        limitAmount: 1800000, // 88.9%
+      );
+      await db.budgetReportDao.upsertBudget(
+        categoryId: shoppingCatId,
+        period: MonthPeriod(2026, 12),
+        limitAmount: 1100000, // 100.0%
+      );
+
+      final report = await service.computeMonthlyInsight(
+        MonthPeriod(2026, 12),
+        now: DateTime(2026, 12, 10),
+      );
+
+      expect(report.savingsRatePercent, closeTo(53.0, 0.001));
+      expect(report.warningBudgetCount, 3);
+      expect(report.overBudgetCount, 0);
+      expect(report.status, InsightHealthStatus.frugal);
+      expect(report.status.label, 'Hemat');
     },
   );
 

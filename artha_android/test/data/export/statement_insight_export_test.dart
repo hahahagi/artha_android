@@ -163,7 +163,7 @@ void main() {
       expect(xml, contains('Rata-rata Harian'));
       expect(xml, contains('Catatan Analisis AI'));
       expect(xml, contains('Arus kas bulan Desember sehat'));
-      expect(xml, contains('Dibuat sebelum perubahan transaksi terakhir'));
+      expect(xml, contains('Ringkasan ini dibuat sebelum ada transaksi terbaru'));
       // Numeric values remain numeric (<v>...</v>)
       expect(xml, contains('<v>5000000</v>'));
       expect(xml, contains('<v>3500000</v>'));
@@ -233,7 +233,7 @@ void main() {
       expect(csv, isNot(contains('Ringkasan Insight')));
       expect(csv, isNot(contains('Catatan Analisis AI')));
       expect(csv, isNot(contains('Narasi AI')));
-      expect(csv, isNot(contains('Dibuat sebelum perubahan')));
+      expect(csv, isNot(contains('sebelum ada transaksi terbaru')));
       expect(csv.trim().split('\r\n'), hasLength(3));
     },
   );

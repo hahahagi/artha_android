@@ -384,7 +384,7 @@ class PdfStatementExporter {
             ),
           ),
           child: pw.Text(
-            'Catatan: Dibuat sebelum perubahan transaksi terakhir.',
+            'Catatan: Ringkasan ini dibuat sebelum ada transaksi terbaru.',
             style: pw.TextStyle(fontSize: 7.5, color: _mutedColor),
           ),
         ),

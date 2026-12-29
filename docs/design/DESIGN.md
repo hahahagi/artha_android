@@ -292,9 +292,9 @@ Layar AppBar mandiri di atas `bg/canvas` dengan pemilih bulan `< Des >` di kanan
 
 1. **Kartu Status Kesehatan (Hero Insight):** Kartu `radius: 24dp`, warna flat solid tanpa gradien sesuai status deterministik:
    * `Hemat`: latar `surface/teal`, teks `surface/onTeal`.
-   * `Ketat`: latar `accent/mustard`, teks wajib gelap `accent/onAccent`.
+   * `Mepet`: latar `accent/mustard`, teks wajib gelap `accent/onAccent`.
    * `Boros`: latar `accent/coral`, teks wajib gelap `accent/onAccent`.
-   * `Belum Ada Data`: latar `bg/subtle`, teks `text/primary` + `text/secondary`.
+   * `Belum Ada Catatan`: latar `bg/subtle`, teks `text/primary` + `text/secondary`.
    * Menampilkan label status (`type/screenTitle`), rasio tabungan (`tnum`), serta 1 kalimat ringkas selisih bersih bulan berjalan.
 2. **Grid Metrik Deterministik (Offline):**
    * 2 kartu metrik sejajar (`radius: 20dp`, `bg/card`, border `1dp` `border/subtle`) untuk **Perbandingan Bulan Lalu (MoM)** dan **Rata-rata Harian (Burn Rate)**, seluruh angka memakai `tnum`.
@@ -304,7 +304,7 @@ Layar AppBar mandiri di atas `bg/canvas` dengan pemilih bulan `< Des >` di kanan
    * Wadah `radius: 24dp`, `bg/card`, border garis putus-putus `1dp` `border/strong` saat kosong atau border solid `1dp` `border/subtle` saat sudah berisi narasi.
    * **Jika BYOK belum aktif:** Tampilkan 1 kalimat penjelasan opt-in dan tombol pil sekunder (`bg/subtle`, teks `text/primary`, tinggi `44dp`) berlabel `Atur API Key (BYOK)`.
    * **Jika BYOK aktif & belum ada narasi bulan ini:** Tampilkan tombol pil penuh lebar (`action/primary`, tinggi `48dp`) berlabel `Buat Analisis AI`.
-   * **Jika narasi tersimpan:** Tampilkan teks narasi terstruktur (`type/body`, `text/primary`), metadata kecil (`provider_label` + tanggal buat, `type/caption`), dan tombol teks `Perbarui`. Jika `data_fingerprint` sudah berubah, tampilkan strip kecil `semantic/warningContainer` + teks `semantic/warning`: `"Data transaksi berubah sejak analisis dibuat"`.
+   * **Jika narasi tersimpan:** Tampilkan teks narasi terstruktur (`type/body`, `text/primary`), metadata kecil (`provider_label` + tanggal buat, `type/caption`), dan tombol teks `Perbarui`. Jika `data_fingerprint` sudah berubah, tampilkan strip kecil `semantic/warningContainer` + teks `semantic/warning`: `"Ada transaksi baru sejak ringkasan ini dibuat"`.
 
 ### C. Layar `Asisten AI` (`AiAssistantScreen`)
 
@@ -322,7 +322,7 @@ Layar AppBar mandiri (`Asisten AI`) di atas `bg/canvas`. Dilarang memakai gradie
   * **Header kartu:** Lencana domain (`Transaksi` / `Budget` / `Dompet` / `Utang` / `Rutin` / `Laporan`, latar `bg/subtle`) + judul aksi (`type/sectionTitle`, mis. `"Catat Pengeluaran"` atau `"Hapus Transaksi"`). Untuk aksi destruktif (`delete` / `archive`), gunakan lencana `semantic/expenseContainer` + teks `semantic/expense`.
   * **Isi pratinjau:** Daftar pasangan label-nilai ringkas (`Nominal`, `Dompet`, `Kategori`, `Catatan`, `Tanggal`) dengan nominal `type/amountRow` + `tnum` berwarna semantik.
   * **Footer 4 status:**
-    * `pending`: 2 tombol sebaris, `Batal` (teks/outlined `text/secondary`, min tinggi `44dp`) dan `Jalankan Aksi` (pil `action/primary`, min tinggi `44dp`, guard anti double-submit; untuk aksi destruktif gunakan `accent/coral` + teks gelap `accent/onAccent`).
+    * `pending`: 2 tombol sebaris, `Batal` (teks/outlined `text/secondary`, min tinggi `44dp`) dan tombol konfirmasi kontekstual singkat (`Ya, Hapus` / `Ya, Arsipkan` untuk destruktif dengan `accent/coral` + teks gelap `accent/onAccent`; `Ya, Simpan` untuk create/update/budget/laporan dengan `action/primary`, min tinggi `44dp`, guard anti double-submit).
     * `executed`: strip lencana `semantic/incomeContainer` + ikon centang + teks `semantic/income` (`"Tersimpan"`).
     * `cancelled`: label ringkas `text/secondary` (`"Dibatalkan"`).
     * `failed`: strip `semantic/expenseContainer` + teks `semantic/expense` menampilkan pesan error ramah dari DAO.
@@ -335,7 +335,7 @@ Layar AppBar mandiri (`Asisten AI`) di atas `bg/canvas`. Dilarang memakai gradie
 * **Layar `AiSettingsScreen`:** Layar AppBar mandiri di atas `bg/canvas`, disusun linear dalam kartu `bg/card` (`radius: 24dp`, border `1dp` `border/subtle`):
   1. **Pilihan Protokol:** Segmented control 2 opsi (`Google Gemini` | `OpenAI-Compatible`, `radius: 999dp`, `bg/input`).
   2. **Kredensial & Model:** Input `Base URL` (hanya tampil pada mode `OpenAI-Compatible`), input `API Key` (`obscureText: true` dengan tombol lihat/sembunyikan & tombol hapus key tersimpan, keterangan *"Disimpan terenkripsi di perangkat, tidak ikut Backup JSON"*), dan input `Model ID` (`bg/input`, `radius: 16dp`).
-  3. **Persetujuan Privasi (Opt-in):** Kotak ringkas `semantic/warningContainer` (`radius: 16dp`) + `CheckboxListTile` konfirmasi bahwa ringkasan keuangan dan data yang ditanyakan akan dikirim langsung dari HP ke endpoint pilihan pengguna.
+  3. **Izin kirim data ke AI:** Kotak ringkas `semantic/warningContainer` (`radius: 16dp`) + `CheckboxListTile` dengan deskripsi `"Ringkasan keuangan dan data yang kamu tanyakan akan dikirim langsung dari HP ke layanan AI pilihanmu."`.
   4. **Aksi:** Tombol sekunder `Tes Koneksi` (menampilkan hasil lewat `ArthaToast`) dan tombol utama pil `Simpan Pengaturan` (`height: 52dp`, `action/primary`).
 * **Versi Aplikasi di `SettingsScreen`:** Diperbarui menjadi `v1.4.0 • DB v5` pada tahap akhir rilis.
 

@@ -35,7 +35,7 @@ class _FinancialInsightScreenState
       if (!mounted) return;
       showArthaToast(
         context,
-        'Analisis AI bulan ${period.longLabel} tersimpan.',
+        'Ringkasan AI bulan ${period.longLabel} udah disimpan.',
         type: ArthaToastType.success,
       );
     } catch (e) {
@@ -124,7 +124,7 @@ class _FinancialInsightScreenState
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    'Gagal menghitung insight: ${formatUserError(err)}',
+                    'Gagal memuat ringkasan: ${formatUserError(err)}',
                     style: textTheme.bodyMedium?.copyWith(
                       color: tokens.expense,
                     ),
@@ -203,13 +203,13 @@ class _HeroInsightStatusCard extends StatelessWidget {
     final String summarySentence;
     if (report.status == InsightHealthStatus.noData) {
       summarySentence =
-          'Catat pemasukan atau pengeluaran untuk melihat evaluasi kesehatan keuangan bulan ini.';
+          'Catat pemasukan atau pengeluaran biar ringkasan bulan ini mulai kelihatan.';
     } else if (report.netCashflow >= 0) {
       summarySentence =
-          'Selisih bersih surplus ${formatRupiah(report.netCashflow, forcePlusSign: true)} bulan ini.';
+          'Uangmu masih sisa ${formatRupiah(report.netCashflow, forcePlusSign: true)} bulan ini.';
     } else {
       summarySentence =
-          'Selisih bersih defisit ${formatRupiah(report.netCashflow)} bulan ini.';
+          'Pengeluaranmu lebih besar ${formatRupiah(report.netCashflow.abs())} dari pemasukan bulan ini.';
     }
 
     return Container(
@@ -283,7 +283,7 @@ class _MetricsRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     String momValue = 'Belum ada';
-    String momSub = 'Data bulan lalu kosong';
+    String momSub = 'Bulan lalu belum ada catatan';
     Color momColor = tokens.textPrimary;
 
     final deltaPct = report.expenseDeltaPercent;
@@ -302,8 +302,8 @@ class _MetricsRow extends StatelessWidget {
 
     final prevAvg = report.previousDailyAverageExpense;
     final burnSub = prevAvg != null
-        ? 'Lalu ${formatRupiah(prevAvg)}/hari'
-        : 'Rata-rata pengeluaran/hari';
+        ? 'Bulan lalu ${formatRupiah(prevAvg)}/hari'
+        : 'Rata-rata keluar/hari';
 
     Widget buildCard({
       required String title,
@@ -401,13 +401,13 @@ class _TopCategoriesCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Konsentrasi Pengeluaran (Top 3)',
+            '3 Kategori Terbesar',
             style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
           if (categories.isEmpty)
             Text(
-              'Belum ada pengeluaran tercatat pada bulan ini.',
+              'Belum ada pengeluaran bulan ini.',
               style: textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
             )
           else
@@ -537,7 +537,7 @@ class _ContextSummaryStrip extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'Budget: ${report.overBudgetCount} lewat • ${report.warningBudgetCount} ketat • ${report.safeBudgetCount} aman',
+            'Budget: ${report.overBudgetCount} lewat • ${report.warningBudgetCount} mepet • ${report.safeBudgetCount} aman',
             style: textTheme.bodyMedium?.copyWith(
               fontFeatures: amountFontFeatures,
             ),
@@ -617,7 +617,7 @@ class _AiSummaryCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  'Data transaksi berubah sejak analisis dibuat',
+                  'Ada transaksi baru sejak ringkasan ini dibuat',
                   style: textTheme.labelMedium?.copyWith(
                     color: tokens.warning,
                     fontWeight: FontWeight.w600,
@@ -654,13 +654,13 @@ class _AiSummaryCard extends StatelessWidget {
                       minimumSize: const Size(48, 44),
                       foregroundColor: tokens.income,
                     ),
-                    child: Text(isGenerating ? 'Memperbarui...' : 'Perbarui'),
+                    child: Text(isGenerating ? 'Lagi memperbarui...' : 'Perbarui'),
                   ),
               ],
             ),
           ] else if (!isByokReady) ...[
             Text(
-              'Fitur opsional. Hubungkan API key Anda sendiri untuk membuat ringkasan narasi bulanan.',
+              'Opsional. Pakai API key kamu sendiri buat bikin ringkasan bulanan.',
               style: textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
             ),
             const SizedBox(height: 12),
@@ -679,7 +679,7 @@ class _AiSummaryCard extends StatelessWidget {
             ),
           ] else ...[
             Text(
-              'Analisis hanya mengirim angka agregat bulan ini ke endpoint AI pilihan Anda.',
+              'Cuma angka ringkasan bulan ini yang dikirim ke layanan AI pilihanmu.',
               style: textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
             ),
             const SizedBox(height: 12),

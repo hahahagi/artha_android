@@ -263,7 +263,6 @@ class FinancialInsightService {
       netCashflow: netCashflow,
       savingsRatePercent: savingsRatePercent,
       overBudgetCount: overBudgetCount,
-      warningBudgetCount: warningBudgetCount,
     );
 
     final sortedById = List<_CategoryAggregate>.from(currentCategories)
@@ -376,22 +375,22 @@ class FinancialInsightService {
     required int netCashflow,
     required double? savingsRatePercent,
     required int overBudgetCount,
-    required int warningBudgetCount,
   }) {
+    // Prioritas tegas: warningBudgetCount (>= 80%..100%) tetap dicatat sebagai
+    // info, tetapi tidak menurunkan status bulan dari Hemat ke Mepet.
     if (totalIncome == 0 && totalExpense == 0) {
       return InsightHealthStatus.noData;
     }
     if (netCashflow < 0 ||
-        totalIncome == 0 ||
         (overBudgetCount > 0 && (savingsRatePercent ?? 0) < 10.0)) {
       return InsightHealthStatus.overspending;
     }
-    if ((savingsRatePercent ?? 0) < 20.0 ||
-        overBudgetCount > 0 ||
-        warningBudgetCount > 0) {
-      return InsightHealthStatus.tight;
+    if (netCashflow > 0 &&
+        (savingsRatePercent ?? 0) >= 20.0 &&
+        overBudgetCount == 0) {
+      return InsightHealthStatus.frugal;
     }
-    return InsightHealthStatus.frugal;
+    return InsightHealthStatus.tight;
   }
 
   MonthPeriod? _tryResolveFullCalendarMonth(StatementFilter filter) {

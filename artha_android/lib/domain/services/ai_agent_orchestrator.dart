@@ -51,7 +51,7 @@ class AiAgentOrchestrator {
   }) async {
     final trimmed = userText.trim();
     if (trimmed.isEmpty) {
-      throw ArthaValidationException('Pesan tidak boleh kosong.');
+      throw ArthaValidationException('Pesan masih kosong.');
     }
 
     final (settings, apiKey) = await _requireReadyCredentials();
@@ -88,7 +88,7 @@ class AiAgentOrchestrator {
           sessionId: sessionId,
           role: 'assistant',
           content: replyText.isEmpty
-              ? 'Tidak ada balasan teks dari asisten AI.'
+              ? 'Nggak ada balasan teks dari asisten AI.'
               : replyText,
           createdAt: _nowProvider().millisecondsSinceEpoch,
         );
@@ -115,7 +115,7 @@ class AiAgentOrchestrator {
         }
 
         if (isWriteTool(call.name)) {
-          onToolProgress?.call('Menyiapkan pratinjau aksi...');
+          onToolProgress?.call('Lagi nyiapin pratinjau aksi...');
           final validation = await actionExecutor.validateAndBuildProposal(call);
           if (validation.isValid) {
             validProposal = validation.proposal;
@@ -128,7 +128,7 @@ class AiAgentOrchestrator {
               toolCallId: call.id,
               toolName: call.name,
               toolResponse: <String, dynamic>{
-                'error': validation.validationError ?? 'Argumen aksi tidak valid.',
+                'error': validation.validationError ?? 'Argumen aksi nggak valid.',
               },
             ),
           );
@@ -141,7 +141,7 @@ class AiAgentOrchestrator {
             toolCallId: call.id,
             toolName: call.name,
             toolResponse: <String, dynamic>{
-              'error': 'Tool "${call.name}" tidak dikenali.',
+              'error': 'Tool "${call.name}" nggak dikenali.',
             },
           ),
         );
@@ -151,7 +151,7 @@ class AiAgentOrchestrator {
         final content =
             (proposalSummaryText != null && proposalSummaryText.isNotEmpty)
                 ? proposalSummaryText
-                : 'Silakan periksa pratinjau berikut sebelum menjalankan aksi:';
+                : 'Cek dulu pratinjau ini sebelum dijalankan:';
         await _db.aiDao.insertMessage(
           sessionId: sessionId,
           role: 'assistant',
@@ -177,7 +177,7 @@ class AiAgentOrchestrator {
       sessionId: sessionId,
       role: 'assistant',
       content:
-          'Permintaan memerlukan terlalu banyak langkah pembacaan data. Mohon perjelas permintaan Anda agar saya dapat membantu lebih cepat.',
+          'Langkah cek data kepanjangan. Coba perjelas pertanyaanmu biar aku bisa bantu lebih cepat.',
       createdAt: _nowProvider().millisecondsSinceEpoch,
     );
   }
@@ -186,7 +186,7 @@ class AiAgentOrchestrator {
     if (_confirmingMessageIds.contains(messageId)) {
       return const AiExecutionResult(
         success: false,
-        message: 'Aksi ini sedang diproses.',
+        message: 'Aksi ini lagi diproses.',
       );
     }
 
@@ -196,14 +196,14 @@ class AiAgentOrchestrator {
       if (message == null || message.proposalJson == null) {
         return const AiExecutionResult(
           success: false,
-          message: 'Proposal aksi tidak ditemukan.',
+          message: 'Pratinjau aksi nggak ketemu.',
         );
       }
       if (message.proposalStatus != 'pending') {
         return AiExecutionResult(
           success: false,
           message:
-              'Proposal ini sudah diproses dengan status "${message.proposalStatus}".',
+              'Pratinjau ini udah diproses dengan status "${message.proposalStatus}".',
         );
       }
 
@@ -243,7 +243,7 @@ class AiAgentOrchestrator {
     await _db.aiDao.updateProposalStatus(
       messageId,
       status: 'cancelled',
-      executionResult: 'Dibatalkan oleh pengguna.',
+      executionResult: 'Dibatalkan.',
     );
   }
 
@@ -289,12 +289,12 @@ class AiAgentOrchestrator {
       settings: settings,
       apiKey: apiKey,
       systemPrompt:
-          'Anda adalah analis keuangan pribadi Artha. Tulis ringkasan evaluasi bulanan Bahasa Indonesia dalam 3-5 kalimat yang objektif, lugas, dan dapat ditindaklanjuti berdasarkan angka agregat yang diberikan. Jangan mengarang angka baru dan jangan gunakan emoji.',
+          'Kamu teman yang paham keuangan pribadi di aplikasi Artha. Tulis ringkasan bulanan Bahasa Indonesia yang santai tapi rapi dalam 3-5 kalimat, langsung ke inti, pakai sapaan "kamu", dan tetap objektif berdasarkan angka agregat yang diberikan. Selalu tulis nominal pakai spasi seperti "Rp 1.250.000". Jangan mengarang angka baru, jangan pakai emoji, jangan pakai em dash, dan dilarang memakai simbol Markdown mentah seperti **, *, atau # karena teks ditampilkan apa adanya.',
       messages: <AiMessagePayload>[
         AiMessagePayload(
           role: 'user',
           text:
-              'Buat ringkasan analisis keuangan bulan ${period.toKey()} dari data agregat berikut: $aggregateSummary',
+              'Bikin ringkasan keuangan bulan ${period.toKey()} dari data agregat berikut: $aggregateSummary',
         ),
       ],
       tools: const <AiToolDefinition>[],
@@ -303,7 +303,7 @@ class AiAgentOrchestrator {
     final summaryText = (response.text ?? '').trim();
     if (summaryText.isEmpty) {
       throw ArthaValidationException(
-        'Asisten AI mengembalikan ringkasan kosong. Coba lagi.',
+        'Asisten AI ngasih ringkasan kosong. Coba lagi ya.',
       );
     }
 
@@ -326,13 +326,13 @@ class AiAgentOrchestrator {
     final settings = await _storageService.loadSettings();
     if (!settings.isReady) {
       throw ArthaValidationException(
-        'Pengaturan AI (BYOK) belum lengkap. Atur API key dan persetujuan privasi terlebih dahulu.',
+        'Pengaturan AI belum lengkap. Isi API key dan centang izin kirim data dulu ya.',
       );
     }
     final apiKey = await _storageService.readApiKey();
     if (apiKey == null || apiKey.trim().isEmpty) {
       throw ArthaValidationException(
-        'API key tidak ditemukan di penyimpanan aman. Silakan simpan ulang di Pengaturan AI.',
+        'API key nggak ketemu di penyimpanan aman. Coba simpan ulang di Pengaturan AI.',
       );
     }
     return (settings, apiKey.trim());
@@ -368,23 +368,25 @@ class AiAgentOrchestrator {
     final y = now.year.toString().padLeft(4, '0');
     final m = now.month.toString().padLeft(2, '0');
     final d = now.day.toString().padLeft(2, '0');
-    return 'Anda adalah asisten keuangan pribadi di aplikasi Artha. '
+    return 'Kamu adalah asisten keuangan pribadi di aplikasi Artha yang gaya bicaranya seperti teman yang paham keuangan: Bahasa Indonesia kasual tapi rapi, ringkas, dan langsung ke inti. '
         'Hari ini tanggal $y-$m-$d. '
-        'Jawab ringkas dalam Bahasa Indonesia tanpa emoji. '
+        'Selalu pakai sapaan "kamu", jangan pakai "Anda", dan hindari basa-basi formal atau gaya robot. '
+        'Selalu format nominal Rupiah pakai spasi seperti "Rp 1.250.000". '
+        'Jangan pakai emoji, jangan pakai em dash, dan dilarang memakai simbol Markdown mentah seperti **, *, atau # karena chat dirender sebagai teks biasa. '
         'Gunakan tool get_financial_insight untuk seluruh angka agregat bulanan. '
-        'Selalu panggil list_wallets_and_categories terlebih dahulu sebelum mengusulkan aksi tulis yang membutuhkan ID dompet atau kategori. '
+        'Selalu panggil list_wallets_and_categories dulu sebelum mengusulkan aksi tulis yang butuh ID dompet atau kategori. '
         'Jangan pernah mengarang nominal atau ID. '
-        'Semua perubahan data wajib melalui tool proposal agar dikonfirmasi pengguna terlebih dahulu.';
+        'Semua perubahan data wajib lewat tool proposal biar dikonfirmasi pengguna dulu.';
   }
 
   String _readToolProgressLabel(String toolName) {
     return switch (toolName) {
-      'get_financial_insight' => 'Membaca ringkasan insight keuangan...',
-      'query_transactions' => 'Mencari data transaksi...',
-      'list_wallets_and_categories' => 'Memuat daftar dompet & kategori...',
-      'list_debts' => 'Membaca daftar utang & piutang...',
-      'list_recurring_rules' => 'Membaca jadwal transaksi rutin...',
-      _ => 'Membaca data keuangan...',
+      'get_financial_insight' => 'Lagi cek ringkasan keuangan...',
+      'query_transactions' => 'Lagi cek data transaksi...',
+      'list_wallets_and_categories' => 'Lagi muat dompet dan kategori...',
+      'list_debts' => 'Lagi cek utang dan piutang...',
+      'list_recurring_rules' => 'Lagi cek transaksi rutin...',
+      _ => 'Lagi cek data keuangan...',
     };
   }
 }

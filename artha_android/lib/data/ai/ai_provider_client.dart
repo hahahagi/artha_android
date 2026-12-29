@@ -184,7 +184,7 @@ class HttpAiProviderClient implements AiProviderClient {
     if (!AiSettings.isValidHttpUrl(settings.baseUrl)) {
       throw const AiClientException(
         kind: AiErrorKind.invalidResponse,
-        userMessage: 'Alamat Base URL tidak valid. Gunakan http:// atau https://.',
+        userMessage: 'Alamat Base URL nggak valid. Pakai http:// atau https://.',
       );
     }
 
@@ -283,7 +283,7 @@ class HttpAiProviderClient implements AiProviderClient {
       if (decoded is! Map<String, dynamic>) {
         throw const AiClientException(
           kind: AiErrorKind.invalidResponse,
-          userMessage: 'Format balasan dari penyedia AI tidak valid.',
+          userMessage: 'Format balasan dari layanan AI nggak valid.',
         );
       }
       return decoded;
@@ -292,12 +292,12 @@ class HttpAiProviderClient implements AiProviderClient {
     } on TimeoutException {
       throw const AiClientException(
         kind: AiErrorKind.timeout,
-        userMessage: 'Permintaan ke penyedia AI melewati batas waktu 30 detik.',
+        userMessage: 'Permintaan ke AI lewat batas waktu 30 detik. Coba lagi ya.',
       );
     } on SocketException {
       throw const AiClientException(
         kind: AiErrorKind.network,
-        userMessage: 'Tidak dapat terhubung ke internet atau server AI.',
+        userMessage: 'Nggak bisa terhubung ke internet atau server AI. Cek koneksimu.',
       );
     } on HandshakeException {
       throw const AiClientException(
@@ -307,12 +307,12 @@ class HttpAiProviderClient implements AiProviderClient {
     } on HttpException {
       throw const AiClientException(
         kind: AiErrorKind.network,
-        userMessage: 'Terjadi gangguan jaringan saat menghubungi server AI.',
+        userMessage: 'Ada gangguan jaringan waktu menghubungi server AI.',
       );
     } on FormatException {
       throw const AiClientException(
         kind: AiErrorKind.invalidResponse,
-        userMessage: 'Format balasan JSON dari penyedia AI rusak.',
+        userMessage: 'Balasan JSON dari layanan AI nggak bisa dibaca.',
       );
     } finally {
       client.close(force: true);
@@ -360,14 +360,14 @@ class HttpAiProviderClient implements AiProviderClient {
       return AiClientException(
         kind: AiErrorKind.unauthorized,
         statusCode: statusCode,
-        userMessage: 'API key tidak valid atau tidak memiliki izin akses.',
+        userMessage: 'API key nggak valid atau nggak punya akses.',
       );
     }
     if (statusCode == HttpStatus.notFound) {
       return AiClientException(
         kind: AiErrorKind.notFound,
         statusCode: statusCode,
-        userMessage: 'Model atau endpoint AI tidak ditemukan (404).',
+        userMessage: 'Model atau alamat AI nggak ditemukan (404).',
       );
     }
     if (statusCode == HttpStatus.tooManyRequests) {
@@ -375,14 +375,14 @@ class HttpAiProviderClient implements AiProviderClient {
         kind: AiErrorKind.rateLimited,
         statusCode: statusCode,
         userMessage:
-            'Batas permintaan AI tercapai (429). Coba lagi beberapa saat.',
+            'Batas permintaan AI lagi penuh (429). Coba lagi sebentar ya.',
       );
     }
     if (statusCode >= 500) {
       return AiClientException(
         kind: AiErrorKind.server,
         statusCode: statusCode,
-        userMessage: 'Server penyedia AI sedang mengalami gangguan ($statusCode).',
+        userMessage: 'Server layanan AI lagi bermasalah ($statusCode).',
       );
     }
     final detail = _extractProviderErrorMessage(responseBody, apiKeyToRedact);
@@ -390,8 +390,8 @@ class HttpAiProviderClient implements AiProviderClient {
       kind: AiErrorKind.invalidResponse,
       statusCode: statusCode,
       userMessage: detail != null
-          ? 'Permintaan ditolak oleh penyedia AI ($statusCode): $detail'
-          : 'Permintaan ditolak oleh penyedia AI ($statusCode).',
+          ? 'Permintaan ditolak layanan AI ($statusCode): $detail'
+          : 'Permintaan ditolak layanan AI ($statusCode).',
     );
   }
 
@@ -515,28 +515,28 @@ class HttpAiProviderClient implements AiProviderClient {
     if (candidates is! List || candidates.isEmpty) {
       throw const AiClientException(
         kind: AiErrorKind.invalidResponse,
-        userMessage: 'Balasan Gemini tidak berisi kandidat jawaban.',
+        userMessage: 'Balasan Gemini nggak berisi kandidat jawaban.',
       );
     }
     final firstCandidate = candidates.first;
     if (firstCandidate is! Map<String, dynamic>) {
       throw const AiClientException(
         kind: AiErrorKind.invalidResponse,
-        userMessage: 'Struktur kandidat Gemini tidak valid.',
+        userMessage: 'Struktur kandidat Gemini nggak valid.',
       );
     }
     final content = firstCandidate['content'];
     if (content is! Map<String, dynamic>) {
       throw const AiClientException(
         kind: AiErrorKind.invalidResponse,
-        userMessage: 'Konten balasan Gemini tidak ditemukan.',
+        userMessage: 'Isi balasan Gemini nggak ketemu.',
       );
     }
     final parts = content['parts'];
     if (parts is! List) {
       throw const AiClientException(
         kind: AiErrorKind.invalidResponse,
-        userMessage: 'Format bagian balasan Gemini tidak valid.',
+        userMessage: 'Format bagian balasan Gemini nggak valid.',
       );
     }
 
@@ -558,14 +558,14 @@ class HttpAiProviderClient implements AiProviderClient {
         if (functionCall is! Map<String, dynamic>) {
           throw const AiClientException(
             kind: AiErrorKind.invalidResponse,
-            userMessage: 'Format pemanggilan tool dari Gemini tidak valid.',
+            userMessage: 'Format panggilan tool dari Gemini nggak valid.',
           );
         }
         final name = functionCall['name'];
         if (name is! String || name.trim().isEmpty) {
           throw const AiClientException(
             kind: AiErrorKind.invalidResponse,
-            userMessage: 'Nama tool dari Gemini tidak valid.',
+            userMessage: 'Nama tool dari Gemini nggak valid.',
           );
         }
         final rawArgs = functionCall['args'];
@@ -577,7 +577,7 @@ class HttpAiProviderClient implements AiProviderClient {
         } else {
           throw const AiClientException(
             kind: AiErrorKind.invalidResponse,
-            userMessage: 'Argumen tool dari Gemini tidak valid.',
+            userMessage: 'Argumen tool dari Gemini nggak valid.',
           );
         }
         final rawId = functionCall['id'];
@@ -611,21 +611,21 @@ class HttpAiProviderClient implements AiProviderClient {
     if (choices is! List || choices.isEmpty) {
       throw const AiClientException(
         kind: AiErrorKind.invalidResponse,
-        userMessage: 'Balasan AI tidak berisi pilihan jawaban.',
+        userMessage: 'Balasan AI nggak berisi pilihan jawaban.',
       );
     }
     final firstChoice = choices.first;
     if (firstChoice is! Map<String, dynamic>) {
       throw const AiClientException(
         kind: AiErrorKind.invalidResponse,
-        userMessage: 'Struktur pilihan jawaban AI tidak valid.',
+        userMessage: 'Struktur pilihan jawaban AI nggak valid.',
       );
     }
     final message = firstChoice['message'];
     if (message is! Map<String, dynamic>) {
       throw const AiClientException(
         kind: AiErrorKind.invalidResponse,
-        userMessage: 'Pesan balasan AI tidak ditemukan.',
+        userMessage: 'Pesan balasan AI nggak ketemu.',
       );
     }
 
@@ -640,7 +640,7 @@ class HttpAiProviderClient implements AiProviderClient {
       if (rawToolCalls is! List) {
         throw const AiClientException(
           kind: AiErrorKind.invalidResponse,
-          userMessage: 'Format daftar tool dari server AI tidak valid.',
+          userMessage: 'Format daftar tool dari server AI nggak valid.',
         );
       }
       for (var i = 0; i < rawToolCalls.length; i++) {
@@ -648,21 +648,21 @@ class HttpAiProviderClient implements AiProviderClient {
         if (item is! Map<String, dynamic>) {
           throw const AiClientException(
             kind: AiErrorKind.invalidResponse,
-            userMessage: 'Item tool_calls dari server AI tidak valid.',
+            userMessage: 'Item tool_calls dari server AI nggak valid.',
           );
         }
         final function = item['function'];
         if (function is! Map<String, dynamic>) {
           throw const AiClientException(
             kind: AiErrorKind.invalidResponse,
-            userMessage: 'Definisi fungsi tool dari server AI tidak valid.',
+            userMessage: 'Definisi fungsi tool dari server AI nggak valid.',
           );
         }
         final name = function['name'];
         if (name is! String || name.trim().isEmpty) {
           throw const AiClientException(
             kind: AiErrorKind.invalidResponse,
-            userMessage: 'Nama fungsi tool dari server AI tidak valid.',
+            userMessage: 'Nama fungsi tool dari server AI nggak valid.',
           );
         }
         final rawArgs = function['arguments'];
@@ -681,7 +681,7 @@ class HttpAiProviderClient implements AiProviderClient {
             } on FormatException {
               throw const AiClientException(
                 kind: AiErrorKind.invalidResponse,
-                userMessage: 'Argumen JSON tool dari server AI rusak.',
+                userMessage: 'Argumen JSON tool dari server AI nggak bisa dibaca.',
               );
             }
             if (decodedArgs is! Map<String, dynamic>) {
@@ -695,7 +695,7 @@ class HttpAiProviderClient implements AiProviderClient {
         } else {
           throw const AiClientException(
             kind: AiErrorKind.invalidResponse,
-            userMessage: 'Format argumen tool dari server AI tidak didukung.',
+            userMessage: 'Format argumen tool dari server AI belum didukung.',
           );
         }
 

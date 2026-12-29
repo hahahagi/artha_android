@@ -313,7 +313,7 @@ void main() {
         expect(fakeClient.sendTurnCalls, 1);
         expect(find.textContaining('Arus kas bulan ini sehat.'), findsOneWidget);
         expect(
-          find.text('Data transaksi berubah sejak analisis dibuat'),
+          find.text('Ada transaksi baru sejak ringkasan ini dibuat'),
           findsNothing,
         );
 
@@ -328,7 +328,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text('Data transaksi berubah sejak analisis dibuat'),
+          find.text('Ada transaksi baru sejak ringkasan ini dibuat'),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);
