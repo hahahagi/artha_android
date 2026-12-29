@@ -9,13 +9,16 @@ import '../../core/widgets/artha_widgets.dart';
 import '../../data/database/daos/budget_report_dao.dart';
 import '../../data/database/daos/debt_dao.dart';
 import '../../data/database/daos/transaction_dao.dart';
+import '../../domain/models/financial_insight_models.dart';
 import '../../providers/automation_providers.dart';
 import '../../providers/budget_providers.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/debt_providers.dart';
+import '../../providers/insight_ai_providers.dart';
 import '../../providers/navigation_providers.dart';
 import '../../providers/transaction_providers.dart';
 import '../automation/pending_inbox_screen.dart';
+import '../insights/financial_insight_screen.dart';
 import '../transactions/transactions_screen.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -48,6 +51,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final balanceSummaryAsync = ref.watch(dashboardBalanceSummaryProvider);
     final summaryAsync = ref.watch(monthlySummaryProvider);
     final budgetsAsync = ref.watch(monthlyBudgetsProvider);
+    final insightReport = ref
+        .watch(monthlyInsightReportProvider(selectedMonth))
+        .value;
     final pendingCount = ref.watch(pendingInboxCountProvider).value ?? 0;
     final debtSummaryAsync = ref.watch(activeDebtSummaryProvider);
     final trendAsync = ref.watch(monthlyExpenseTrendProvider);
@@ -119,7 +125,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     ArthaMonthPill(
                       label: selectedMonth.shortLabel,
                       backgroundColor: tokens.subtle,
@@ -128,6 +134,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           ref.read(selectedMonthProvider.notifier).selectPrevious(),
                       onNext: () =>
                           ref.read(selectedMonthProvider.notifier).selectNext(),
+                    ),
+                    IconButton(
+                      key: const Key('dashboard_ai_button'),
+                      tooltip: 'Asisten AI',
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      padding: EdgeInsets.zero,
+                      onPressed: () {},
+                      icon: Icon(
+                        Icons.auto_awesome_outlined,
+                        size: 22,
+                        color: tokens.textPrimary,
+                      ),
                     ),
                   ],
                 ),
@@ -215,6 +236,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 budgets: budgets,
                 onTap: () => context.go('/budgets'),
               ),
+              if (insightReport != null) ...[
+                const SizedBox(height: 12),
+                _InsightMonthStrip(
+                  report: insightReport,
+                  onTap: () => Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const FinancialInsightScreen(),
+                    ),
+                  ),
+                ),
+              ],
               if (pendingCount > 0) ...[
                 const SizedBox(height: 12),
                 _PendingInboxBanner(
@@ -395,6 +427,104 @@ class _KpiCapsuleCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _InsightMonthStrip extends StatelessWidget {
+  final PeriodInsightReport report;
+  final VoidCallback onTap;
+
+  const _InsightMonthStrip({required this.report, required this.onTap});
+
+  String _buildMetricSummary() {
+    if (report.status == InsightHealthStatus.noData) {
+      return 'Belum ada data bulan ini';
+    }
+    final parts = <String>[];
+    if (report.expenseDeltaPercent != null) {
+      final delta = report.expenseDeltaPercent!;
+      final sign = delta > 0 ? '+' : '';
+      parts.add('Keluar $sign${delta.toStringAsFixed(0)}%');
+    } else if (report.savingsRatePercent != null) {
+      parts.add('Tabungan ${report.savingsRatePercent!.toStringAsFixed(0)}%');
+    }
+    if (report.topCategories.isNotEmpty) {
+      final top = report.topCategories.first;
+      parts.add('${top.categoryName} ${top.sharePercent.toStringAsFixed(0)}%');
+    }
+    return parts.isEmpty ? 'Lihat detail evaluasi bulan ini' : parts.join(' • ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.arthaColors;
+    final textTheme = Theme.of(context).textTheme;
+    final (badgeBg, badgeFg) = insightStatusColors(report.status, tokens);
+
+    return Material(
+      color: tokens.card,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        key: const Key('dashboard_insight_strip'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: tokens.borderSubtle),
+          ),
+          child: Row(
+            children: [
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: badgeBg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    report.status.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: badgeFg,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              if (report.status != InsightHealthStatus.noData) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _buildMetricSummary(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: tokens.textPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: amountFontFeatures,
+                    ),
+                  ),
+                ),
+              ] else
+                const Spacer(),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: tokens.textSecondary,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
