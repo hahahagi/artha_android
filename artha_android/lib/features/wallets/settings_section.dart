@@ -11,6 +11,8 @@ import '../../data/database/app_database.dart';
 import '../../providers/automation_providers.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/database_providers.dart';
+import '../../providers/insight_ai_providers.dart';
+import '../ai/ai_settings_screen.dart';
 import '../automation/notification_capture_screen.dart';
 import '../automation/pending_inbox_screen.dart';
 import '../automation/recurring_rules_screen.dart';
@@ -39,6 +41,10 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
     final pendingCount = ref.watch(pendingInboxCountProvider).value ?? 0;
     final notifPermissionGranted =
         ref.watch(notificationPermissionProvider).value ?? false;
+    final aiSettings = ref.watch(aiSettingsProvider).value;
+    final aiSubtitle = (aiSettings != null && aiSettings.isReady)
+        ? 'Aktif • ${aiSettings.modelId}'
+        : 'Belum diatur';
     final backupSubtitle = _isBackupBusy
         ? 'Memproses backup...'
         : (lastBackupAt != null
@@ -105,6 +111,23 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
               onTap: () => Navigator.of(context, rootNavigator: true).push(
                 MaterialPageRoute<void>(
                   builder: (_) => const NotificationCaptureScreen(),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _SettingsGroupLabel(label: 'Asisten AI'),
+        const SizedBox(height: 8),
+        _SettingsGroupCard(
+          children: [
+            _SettingsRowTile(
+              icon: Icons.auto_awesome_outlined,
+              title: 'Pengaturan AI (BYOK)',
+              subtitle: aiSubtitle,
+              onTap: () => Navigator.of(context, rootNavigator: true).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const AiSettingsScreen(),
                 ),
               ),
             ),

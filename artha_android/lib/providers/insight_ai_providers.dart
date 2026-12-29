@@ -8,11 +8,10 @@ import 'package:artha_android/data/database/app_database.dart';
 import 'package:artha_android/domain/models/financial_insight_models.dart';
 import 'package:artha_android/domain/services/ai_agent_orchestrator.dart';
 import 'package:artha_android/domain/services/financial_insight_service.dart';
+import 'package:artha_android/providers/database_providers.dart';
 
 final insightDatabaseProvider = Provider<AppDatabase>((ref) {
-  throw UnimplementedError(
-    'Override insightDatabaseProvider with the active AppDatabase instance.',
-  );
+  return ref.watch(appDatabaseProvider);
 });
 
 final financialInsightServiceProvider = Provider<FinancialInsightService>((ref) {
