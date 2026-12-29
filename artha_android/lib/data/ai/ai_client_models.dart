@@ -15,11 +15,13 @@ class AiToolCall {
     required this.id,
     required this.name,
     required this.arguments,
+    this.thoughtSignature,
   });
 
   final String id;
   final String name;
   final Map<String, dynamic> arguments;
+  final String? thoughtSignature;
 }
 
 class AiMessagePayload {

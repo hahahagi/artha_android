@@ -1,3 +1,5 @@
+import 'package:artha_android/data/ai/ai_client_models.dart';
+
 /// Domain validation error whose [toString] returns only the user-facing [message]
 /// without technical prefixes such as `Bad state:`.
 ///
@@ -19,6 +21,10 @@ final RegExp _technicalPrefixPattern = RegExp(
 String formatUserError(Object error) {
   if (error is ArthaValidationException) {
     return error.message;
+  }
+  if (error is AiClientException) {
+    final msg = error.userMessage.trim();
+    return msg.isEmpty ? 'Terjadi kesalahan saat menghubungi layanan AI.' : msg;
   }
   if (error is ArgumentError) {
     final msg = error.message;

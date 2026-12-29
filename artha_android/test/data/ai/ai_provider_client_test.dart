@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:artha_android/core/utils/artha_error.dart';
 import 'package:artha_android/data/ai/ai_client_models.dart';
 import 'package:artha_android/data/ai/ai_config_models.dart';
 import 'package:artha_android/data/ai/ai_provider_client.dart';
@@ -486,6 +487,300 @@ void main() {
       expect(result, isNotEmpty);
       expect(result.toLowerCase(), contains('berhasil'));
     });
+
+    test(
+      'Gemini functionDeclarations strip unsupported JSON Schema keys and omit empty object parameters',
+      () async {
+        handler = (request) async {
+          request.response.headers.contentType = ContentType.json;
+          request.response.write(jsonEncode(<String, dynamic>{
+            'candidates': <dynamic>[
+              <String, dynamic>{
+                'content': <String, dynamic>{
+                  'role': 'model',
+                  'parts': <dynamic>[
+                    <String, dynamic>{'text': 'Siap.'},
+                  ],
+                },
+              },
+            ],
+          }));
+          await request.response.close();
+        };
+
+        final client = HttpAiProviderClient(
+          geminiBaseUrlOverride: serverBaseUrl,
+        );
+        const settings = AiSettings(
+          protocol: AiProtocol.gemini,
+          baseUrl: '',
+          modelId: 'gemini-2.5-flash',
+          privacyConsentAccepted: true,
+          hasApiKey: true,
+        );
+
+        await client.sendTurn(
+          settings: settings,
+          apiKey: 'gem-key',
+          systemPrompt: 'sys',
+          messages: const <AiMessagePayload>[
+            AiMessagePayload(role: 'user', text: 'halo'),
+          ],
+          tools: const <AiToolDefinition>[
+            AiToolDefinition(
+              name: 'ping_empty',
+              description: 'Tool tanpa parameter.',
+              parametersSchema: <String, dynamic>{
+                'type': 'object',
+                'properties': <String, dynamic>{},
+                'additionalProperties': false,
+              },
+            ),
+            AiToolDefinition(
+              name: 'query_limit',
+              description: 'Tool dengan batas angka.',
+              parametersSchema: <String, dynamic>{
+                'type': 'object',
+                'additionalProperties': false,
+                'default': <String, dynamic>{},
+                'properties': <String, dynamic>{
+                  'limit': <String, dynamic>{
+                    'type': 'integer',
+                    'minimum': 1,
+                    'maximum': 20,
+                    'default': 10,
+                    'additionalProperties': false,
+                    'description': 'Jumlah baris.',
+                  },
+                },
+                'required': <String>['limit', 'missing_key'],
+              },
+            ),
+          ],
+        );
+
+        final body =
+            jsonDecode(capturedRequests.first.body) as Map<String, dynamic>;
+        final decls = ((body['tools'] as List<dynamic>).first
+            as Map<String, dynamic>)['functionDeclarations'] as List<dynamic>;
+        final emptyDecl = decls[0] as Map<String, dynamic>;
+        expect(emptyDecl.containsKey('parameters'), isFalse);
+
+        final limitDecl = decls[1] as Map<String, dynamic>;
+        final params = limitDecl['parameters'] as Map<String, dynamic>;
+        expect(params['type'], 'OBJECT');
+        expect(params.containsKey('additionalProperties'), isFalse);
+        expect(params.containsKey('default'), isFalse);
+        expect(params['required'], <String>['limit']);
+
+        final limitProp = (params['properties'] as Map<String, dynamic>)['limit']
+            as Map<String, dynamic>;
+        expect(limitProp['type'], 'INTEGER');
+        expect(limitProp.containsKey('minimum'), isFalse);
+        expect(limitProp.containsKey('maximum'), isFalse);
+        expect(limitProp.containsKey('default'), isFalse);
+        expect(limitProp.containsKey('additionalProperties'), isFalse);
+      },
+    );
+
+    test(
+      'Gemini ignores thought:true parts, preserves thoughtSignature, omits synthetic id, and groups parallel functionResponses',
+      () async {
+        var callCount = 0;
+        handler = (request) async {
+          callCount++;
+          request.response.headers.contentType = ContentType.json;
+          if (callCount == 1) {
+            request.response.write(jsonEncode(<String, dynamic>{
+              'candidates': <dynamic>[
+                <String, dynamic>{
+                  'content': <String, dynamic>{
+                    'role': 'model',
+                    'parts': <dynamic>[
+                      <String, dynamic>{
+                        'text': 'Internal reasoning hidden',
+                        'thought': true,
+                      },
+                      <String, dynamic>{
+                        'functionCall': <String, dynamic>{
+                          'name': 'get_financial_insight',
+                          'args': <String, dynamic>{'period_month': '2026-12'},
+                        },
+                        'thoughtSignature': 'sig_abc_123',
+                      },
+                      <String, dynamic>{
+                        'functionCall': <String, dynamic>{
+                          'name': 'list_wallets_and_categories',
+                          'args': <String, dynamic>{},
+                        },
+                        'thoughtSignature': 'sig_def_456',
+                      },
+                    ],
+                  },
+                },
+              ],
+            }));
+          } else {
+            request.response.write(jsonEncode(<String, dynamic>{
+              'candidates': <dynamic>[
+                <String, dynamic>{
+                  'content': <String, dynamic>{
+                    'role': 'model',
+                    'parts': <dynamic>[
+                      <String, dynamic>{
+                        'text': 'Thinking lagi...',
+                        'thought': true,
+                      },
+                      <String, dynamic>{
+                        'text': 'Ringkasan bersih.',
+                      },
+                    ],
+                  },
+                },
+              ],
+            }));
+          }
+          await request.response.close();
+        };
+
+        final client = HttpAiProviderClient(
+          geminiBaseUrlOverride: serverBaseUrl,
+        );
+        const settings = AiSettings(
+          protocol: AiProtocol.gemini,
+          baseUrl: '',
+          modelId: 'gemini-2.5-flash',
+          privacyConsentAccepted: true,
+          hasApiKey: true,
+        );
+
+        final turn1 = await client.sendTurn(
+          settings: settings,
+          apiKey: 'gem-key',
+          systemPrompt: 'sys',
+          messages: const <AiMessagePayload>[
+            AiMessagePayload(role: 'user', text: 'Cek keuangan'),
+          ],
+          tools: sampleTools,
+        );
+
+        expect(turn1.text, isNull);
+        expect(turn1.toolCalls.length, 2);
+        expect(turn1.toolCalls[0].thoughtSignature, 'sig_abc_123');
+        expect(turn1.toolCalls[1].thoughtSignature, 'sig_def_456');
+
+        final turn2 = await client.sendTurn(
+          settings: settings,
+          apiKey: 'gem-key',
+          systemPrompt: 'sys',
+          messages: <AiMessagePayload>[
+            const AiMessagePayload(role: 'user', text: 'Cek keuangan'),
+            AiMessagePayload(
+              role: 'assistant',
+              toolCalls: turn1.toolCalls,
+            ),
+            AiMessagePayload(
+              role: 'tool',
+              toolCallId: turn1.toolCalls[0].id,
+              toolName: 'get_financial_insight',
+              toolResponse: const <String, dynamic>{'status': 'hemat'},
+            ),
+            AiMessagePayload(
+              role: 'tool',
+              toolCallId: turn1.toolCalls[1].id,
+              toolName: 'list_wallets_and_categories',
+              toolResponse: const <String, dynamic>{'wallets': <dynamic>[]},
+            ),
+          ],
+          tools: sampleTools,
+        );
+
+        final body2 =
+            jsonDecode(capturedRequests[1].body) as Map<String, dynamic>;
+        final contents2 = body2['contents'] as List<dynamic>;
+        expect(contents2.length, 3);
+
+        final modelTurn = contents2[1] as Map<String, dynamic>;
+        final modelParts = modelTurn['parts'] as List<dynamic>;
+        expect(modelParts.length, 2);
+        final firstPart = modelParts[0] as Map<String, dynamic>;
+        expect(firstPart['thoughtSignature'], 'sig_abc_123');
+        expect(
+          (firstPart['functionCall'] as Map<String, dynamic>).containsKey('id'),
+          isFalse,
+        );
+        final secondPart = modelParts[1] as Map<String, dynamic>;
+        expect(secondPart['thoughtSignature'], 'sig_def_456');
+
+        final toolTurn = contents2[2] as Map<String, dynamic>;
+        expect(toolTurn['role'], 'user');
+        final toolParts = toolTurn['parts'] as List<dynamic>;
+        expect(toolParts.length, 2);
+        final fnResp0 = (toolParts[0] as Map<String, dynamic>)['functionResponse']
+            as Map<String, dynamic>;
+        expect(fnResp0.containsKey('id'), isFalse);
+        expect(fnResp0['name'], 'get_financial_insight');
+        expect(fnResp0['response'], <String, dynamic>{'status': 'hemat'});
+
+        expect(turn2.text, 'Ringkasan bersih.');
+      },
+    );
+
+    test(
+      'HTTP 400 extracts Gemini error.message without API key and formatUserError strips AiClientException prefix',
+      () async {
+        const secretKey = 'gem-SUPER-SECRET-42';
+        handler = (request) async {
+          request.response.statusCode = 400;
+          request.response.headers.contentType = ContentType.json;
+          request.response.write(jsonEncode(<String, dynamic>{
+            'error': <String, dynamic>{
+              'code': 400,
+              'message':
+                  'Invalid JSON payload received for key $secretKey.',
+              'status': 'INVALID_ARGUMENT',
+            },
+          }));
+          await request.response.close();
+        };
+
+        final client = HttpAiProviderClient(
+          geminiBaseUrlOverride: serverBaseUrl,
+        );
+        const settings = AiSettings(
+          protocol: AiProtocol.gemini,
+          baseUrl: '',
+          modelId: 'gemini-2.5-flash',
+          privacyConsentAccepted: true,
+          hasApiKey: true,
+        );
+
+        AiClientException? caught;
+        try {
+          await client.sendTurn(
+            settings: settings,
+            apiKey: secretKey,
+            systemPrompt: 'sys',
+            messages: const <AiMessagePayload>[
+              AiMessagePayload(role: 'user', text: 'hi'),
+            ],
+            tools: const <AiToolDefinition>[],
+          );
+        } on AiClientException catch (e) {
+          caught = e;
+        }
+
+        expect(caught, isNotNull);
+        expect(caught!.kind, AiErrorKind.invalidResponse);
+        expect(caught.statusCode, 400);
+        expect(caught.userMessage, contains('Invalid JSON payload received'));
+        expect(caught.userMessage, isNot(contains(secretKey)));
+
+        final formatted = formatUserError(caught);
+        expect(formatted, caught.userMessage);
+        expect(formatted, isNot(contains('AiClientException(')));
+      },
+    );
   });
 }
 

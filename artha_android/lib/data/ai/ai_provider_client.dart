@@ -92,21 +92,25 @@ class HttpAiProviderClient implements AiProviderClient {
     final uri = Uri.parse('$baseUrl/v1beta/models/$modelId:generateContent');
 
     final contents = <Map<String, dynamic>>[];
+    var previousWasTool = false;
     for (final msg in messages) {
       if (msg.role == 'tool') {
-        contents.add(<String, dynamic>{
-          'role': 'user',
-          'parts': <Map<String, dynamic>>[
-            <String, dynamic>{
-              'functionResponse': <String, dynamic>{
-                if (msg.toolCallId != null && msg.toolCallId!.isNotEmpty)
-                  'id': msg.toolCallId,
-                'name': msg.toolName ?? '',
-                'response': msg.toolResponse ?? <String, dynamic>{},
-              },
-            },
-          ],
-        });
+        final responsePart = <String, dynamic>{
+          'functionResponse': <String, dynamic>{
+            'name': msg.toolName ?? '',
+            'response': msg.toolResponse ?? const <String, dynamic>{},
+          },
+        };
+        if (previousWasTool && contents.isNotEmpty) {
+          final parts = contents.last['parts'] as List<Map<String, dynamic>>;
+          parts.add(responsePart);
+        } else {
+          contents.add(<String, dynamic>{
+            'role': 'user',
+            'parts': <Map<String, dynamic>>[responsePart],
+          });
+        }
+        previousWasTool = true;
       } else if (msg.role == 'assistant') {
         final parts = <Map<String, dynamic>>[];
         if (msg.text != null && msg.text!.isNotEmpty) {
@@ -115,16 +119,21 @@ class HttpAiProviderClient implements AiProviderClient {
         for (final call in msg.toolCalls) {
           parts.add(<String, dynamic>{
             'functionCall': <String, dynamic>{
-              if (call.id.isNotEmpty) 'id': call.id,
               'name': call.name,
               'args': call.arguments,
             },
+            if (call.thoughtSignature != null &&
+                call.thoughtSignature!.isNotEmpty)
+              'thoughtSignature': call.thoughtSignature,
           });
         }
-        contents.add(<String, dynamic>{
-          'role': 'model',
-          'parts': parts,
-        });
+        if (parts.isNotEmpty) {
+          contents.add(<String, dynamic>{
+            'role': 'model',
+            'parts': parts,
+          });
+        }
+        previousWasTool = false;
       } else {
         contents.add(<String, dynamic>{
           'role': 'user',
@@ -132,6 +141,7 @@ class HttpAiProviderClient implements AiProviderClient {
             <String, dynamic>{'text': msg.text ?? ''},
           ],
         });
+        previousWasTool = false;
       }
     }
 
@@ -146,15 +156,8 @@ class HttpAiProviderClient implements AiProviderClient {
       if (tools.isNotEmpty)
         'tools': <Map<String, dynamic>>[
           <String, dynamic>{
-            'functionDeclarations': tools
-                .map(
-                  (tool) => <String, dynamic>{
-                    'name': tool.name,
-                    'description': tool.description,
-                    'parameters': tool.parametersSchema,
-                  },
-                )
-                .toList(),
+            'functionDeclarations':
+                tools.map(_buildGeminiFunctionDeclaration).toList(),
           },
         ],
     };
@@ -165,6 +168,7 @@ class HttpAiProviderClient implements AiProviderClient {
         'x-goog-api-key': apiKey,
       },
       body: payload,
+      apiKeyToRedact: apiKey,
     );
 
     return _parseGeminiResponse(rawJson);
@@ -251,6 +255,7 @@ class HttpAiProviderClient implements AiProviderClient {
         'Authorization': 'Bearer $apiKey',
       },
       body: payload,
+      apiKeyToRedact: apiKey,
     );
 
     return _parseOpenAiResponse(rawJson);
@@ -260,6 +265,7 @@ class HttpAiProviderClient implements AiProviderClient {
     required Uri uri,
     required Map<String, String> headers,
     required Map<String, dynamic> body,
+    required String apiKeyToRedact,
   }) async {
     final client = _httpClientFactory();
     client.connectionTimeout = timeout;
@@ -270,6 +276,7 @@ class HttpAiProviderClient implements AiProviderClient {
         uri: uri,
         headers: headers,
         encodedBody: jsonEncode(body),
+        apiKeyToRedact: apiKeyToRedact,
       ).timeout(timeout);
 
       final decoded = jsonDecode(responseText);
@@ -317,6 +324,7 @@ class HttpAiProviderClient implements AiProviderClient {
     required Uri uri,
     required Map<String, String> headers,
     required String encodedBody,
+    required String apiKeyToRedact,
   }) async {
     final request = await client.postUrl(uri);
     request.headers.set(
@@ -333,12 +341,20 @@ class HttpAiProviderClient implements AiProviderClient {
     final statusCode = response.statusCode;
 
     if (statusCode < 200 || statusCode >= 300) {
-      throw _mapStatusException(statusCode);
+      throw _mapStatusException(
+        statusCode,
+        responseBody: responseBody,
+        apiKeyToRedact: apiKeyToRedact,
+      );
     }
     return responseBody;
   }
 
-  AiClientException _mapStatusException(int statusCode) {
+  AiClientException _mapStatusException(
+    int statusCode, {
+    required String responseBody,
+    required String apiKeyToRedact,
+  }) {
     if (statusCode == HttpStatus.unauthorized ||
         statusCode == HttpStatus.forbidden) {
       return AiClientException(
@@ -369,11 +385,129 @@ class HttpAiProviderClient implements AiProviderClient {
         userMessage: 'Server penyedia AI sedang mengalami gangguan ($statusCode).',
       );
     }
+    final detail = _extractProviderErrorMessage(responseBody, apiKeyToRedact);
     return AiClientException(
       kind: AiErrorKind.invalidResponse,
       statusCode: statusCode,
-      userMessage: 'Permintaan ditolak oleh penyedia AI ($statusCode).',
+      userMessage: detail != null
+          ? 'Permintaan ditolak oleh penyedia AI ($statusCode): $detail'
+          : 'Permintaan ditolak oleh penyedia AI ($statusCode).',
     );
+  }
+
+  String? _extractProviderErrorMessage(
+    String responseBody,
+    String apiKeyToRedact,
+  ) {
+    final trimmedBody = responseBody.trim();
+    if (trimmedBody.isEmpty) return null;
+
+    String? rawMessage;
+    try {
+      final decoded = jsonDecode(trimmedBody);
+      if (decoded is Map<String, dynamic>) {
+        final error = decoded['error'];
+        if (error is Map<String, dynamic> && error['message'] is String) {
+          rawMessage = error['message'] as String;
+        } else if (error is String) {
+          rawMessage = error;
+        } else if (decoded['message'] is String) {
+          rawMessage = decoded['message'] as String;
+        }
+      }
+    } on FormatException {
+      return null;
+    }
+
+    if (rawMessage == null) return null;
+    var sanitized = rawMessage.trim();
+    if (sanitized.isEmpty) return null;
+
+    final secret = apiKeyToRedact.trim();
+    if (secret.isNotEmpty) {
+      sanitized = sanitized.replaceAll(secret, '[REDACTED]');
+    }
+    sanitized = sanitized.replaceAll(RegExp(r'\s+'), ' ');
+    if (sanitized.length > 240) {
+      sanitized = '${sanitized.substring(0, 237)}...';
+    }
+    return sanitized;
+  }
+
+  static const Set<String> _geminiSchemaAllowedKeys = <String>{
+    'type',
+    'format',
+    'description',
+    'nullable',
+    'enum',
+    'items',
+    'properties',
+    'required',
+    'example',
+  };
+
+  Map<String, dynamic> _buildGeminiFunctionDeclaration(AiToolDefinition tool) {
+    final sanitized = _sanitizeGeminiSchema(tool.parametersSchema);
+    final properties = sanitized['properties'];
+    final hasProperties =
+        properties is Map<String, dynamic> && properties.isNotEmpty;
+    final includeParameters =
+        sanitized.isNotEmpty && !(sanitized['type'] == 'OBJECT' && !hasProperties);
+
+    return <String, dynamic>{
+      'name': tool.name,
+      'description': tool.description,
+      if (includeParameters) 'parameters': sanitized,
+    };
+  }
+
+  Map<String, dynamic> _sanitizeGeminiSchema(Map<String, dynamic> schema) {
+    final result = <String, dynamic>{};
+
+    final rawType = schema['type'];
+    if (rawType is String && rawType.trim().isNotEmpty) {
+      result['type'] = rawType.trim().toUpperCase();
+    }
+
+    for (final entry in schema.entries) {
+      final key = entry.key;
+      if (key == 'type' || key == 'required') continue;
+      if (!_geminiSchemaAllowedKeys.contains(key)) continue;
+
+      final value = entry.value;
+      if (key == 'properties' && value is Map<String, dynamic>) {
+        final sanitizedProps = <String, dynamic>{};
+        for (final propEntry in value.entries) {
+          final propVal = propEntry.value;
+          if (propVal is Map<String, dynamic>) {
+            sanitizedProps[propEntry.key] = _sanitizeGeminiSchema(propVal);
+          }
+        }
+        if (sanitizedProps.isNotEmpty) {
+          result['properties'] = sanitizedProps;
+        }
+      } else if (key == 'items' && value is Map<String, dynamic>) {
+        result['items'] = _sanitizeGeminiSchema(value);
+      } else if (key == 'enum' && value is List) {
+        result['enum'] = List<dynamic>.from(value);
+      } else {
+        result[key] = value;
+      }
+    }
+
+    final rawRequired = schema['required'];
+    final sanitizedProps = result['properties'];
+    if (rawRequired is List && sanitizedProps is Map<String, dynamic>) {
+      final filteredRequired = rawRequired
+          .whereType<String>()
+          .where(sanitizedProps.containsKey)
+          .toList();
+      if (filteredRequired.isNotEmpty) {
+        result['required'] = filteredRequired;
+      }
+    }
+
+    return result;
   }
 
   AiTurnResponse _parseGeminiResponse(Map<String, dynamic> json) {
@@ -413,8 +547,9 @@ class HttpAiProviderClient implements AiProviderClient {
       final part = parts[i];
       if (part is! Map<String, dynamic>) continue;
 
+      final isThought = part['thought'] == true;
       final text = part['text'];
-      if (text is String && text.isNotEmpty) {
+      if (!isThought && text is String && text.isNotEmpty) {
         textParts.add(text);
       }
 
@@ -449,8 +584,18 @@ class HttpAiProviderClient implements AiProviderClient {
         final id = rawId is String && rawId.trim().isNotEmpty
             ? rawId
             : 'gemini_call_$i';
+        final rawThoughtSignature = part['thoughtSignature'];
+        final thoughtSignature =
+            rawThoughtSignature is String && rawThoughtSignature.isNotEmpty
+                ? rawThoughtSignature
+                : null;
         toolCalls.add(
-          AiToolCall(id: id, name: name, arguments: parsedArgs),
+          AiToolCall(
+            id: id,
+            name: name,
+            arguments: parsedArgs,
+            thoughtSignature: thoughtSignature,
+          ),
         );
       }
     }
