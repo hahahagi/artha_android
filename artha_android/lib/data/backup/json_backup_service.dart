@@ -19,8 +19,8 @@ class BackupValidationException implements Exception {
 }
 
 class JsonBackupService {
-  static const int currentBackupFormatVersion = 4;
-  static const Set<int> supportedBackupFormatVersions = {1, 2, 3, 4};
+  static const int currentBackupFormatVersion = 5;
+  static const Set<int> supportedBackupFormatVersions = {1, 2, 3, 4, 5};
   static const String lastBackupAtPrefsKey = 'last_backup_at_ms';
 
   static Future<DateTime?> loadLastBackupAt() async {
@@ -74,6 +74,15 @@ class JsonBackupService {
       final pendingList = await (_db.select(_db.pendingTransactions)
             ..where((p) => p.status.equals('pending'))
             ..orderBy([(p) => OrderingTerm(expression: p.id)]))
+          .get();
+      final aiInsightsList = await (_db.select(_db.aiMonthlyInsights)
+            ..orderBy([(i) => OrderingTerm(expression: i.id)]))
+          .get();
+      final aiSessionsList = await (_db.select(_db.aiChatSessions)
+            ..orderBy([(s) => OrderingTerm(expression: s.id)]))
+          .get();
+      final aiMessagesList = await (_db.select(_db.aiChatMessages)
+            ..orderBy([(m) => OrderingTerm(expression: m.id)]))
           .get();
 
       final payload = <String, dynamic>{
@@ -197,6 +206,42 @@ class JsonBackupService {
               },
             )
             .toList(),
+        'ai_monthly_insights': aiInsightsList
+            .map(
+              (i) => {
+                'id': i.id,
+                'period_month': i.periodMonth,
+                'summary_text': i.summaryText,
+                'data_fingerprint': i.dataFingerprint,
+                'provider_label': i.providerLabel,
+                'generated_at': i.generatedAt,
+              },
+            )
+            .toList(),
+        'ai_chat_sessions': aiSessionsList
+            .map(
+              (s) => {
+                'id': s.id,
+                'title': s.title,
+                'created_at': s.createdAt,
+                'updated_at': s.updatedAt,
+              },
+            )
+            .toList(),
+        'ai_chat_messages': aiMessagesList
+            .map(
+              (m) => {
+                'id': m.id,
+                'session_id': m.sessionId,
+                'role': m.role,
+                'content': m.content,
+                'proposal_json': m.proposalJson,
+                'proposal_status': m.proposalStatus,
+                'execution_result': m.executionResult,
+                'created_at': m.createdAt,
+              },
+            )
+            .toList(),
       };
 
       return const JsonEncoder.withIndent('  ').convert(payload);
@@ -246,6 +291,15 @@ class JsonBackupService {
     final rawPendingTransactions = decoded['pending_transactions'] == null
         ? const <dynamic>[]
         : _requireList(decoded['pending_transactions'], 'pending_transactions');
+    final rawAiMonthlyInsights = decoded['ai_monthly_insights'] == null
+        ? const <dynamic>[]
+        : _requireList(decoded['ai_monthly_insights'], 'ai_monthly_insights');
+    final rawAiChatSessions = decoded['ai_chat_sessions'] == null
+        ? const <dynamic>[]
+        : _requireList(decoded['ai_chat_sessions'], 'ai_chat_sessions');
+    final rawAiChatMessages = decoded['ai_chat_messages'] == null
+        ? const <dynamic>[]
+        : _requireList(decoded['ai_chat_messages'], 'ai_chat_messages');
 
     final parsedWallets = _parseWallets(rawWallets);
     final walletIds = parsedWallets.map((w) => w.id).toSet();
@@ -281,6 +335,15 @@ class JsonBackupService {
       categoriesById: categoriesById,
       recurringRuleIds: recurringRuleIds,
     );
+    final parsedAiMonthlyInsights = _parseAiMonthlyInsights(
+      rawAiMonthlyInsights,
+    );
+    final parsedAiChatSessions = _parseAiChatSessions(rawAiChatSessions);
+    final aiSessionIds = parsedAiChatSessions.map((s) => s.id).toSet();
+    final parsedAiChatMessages = _parseAiChatMessages(
+      rawAiChatMessages,
+      sessionIds: aiSessionIds,
+    );
 
     final parentTxs = parsedTransactions
         .where((t) => t.parentTransferId == null)
@@ -290,6 +353,9 @@ class JsonBackupService {
         .toList();
 
     await _db.transaction(() async {
+      await _db.delete(_db.aiChatMessages).go();
+      await _db.delete(_db.aiChatSessions).go();
+      await _db.delete(_db.aiMonthlyInsights).go();
       await _db.delete(_db.pendingTransactions).go();
       await _db.delete(_db.recurringRules).go();
       await _db.delete(_db.transactions).go();
@@ -453,6 +519,57 @@ class JsonBackupService {
                     occurredAt: p.occurredAt,
                     status: Value(p.status),
                     createdAt: p.createdAt,
+                  ),
+                )
+                .toList(),
+          );
+        }
+        if (parsedAiMonthlyInsights.isNotEmpty) {
+          batch.insertAll(
+            _db.aiMonthlyInsights,
+            parsedAiMonthlyInsights
+                .map(
+                  (i) => AiMonthlyInsightsCompanion.insert(
+                    id: Value(i.id),
+                    periodMonth: i.periodMonth,
+                    summaryText: i.summaryText,
+                    dataFingerprint: i.dataFingerprint,
+                    providerLabel: i.providerLabel,
+                    generatedAt: i.generatedAt,
+                  ),
+                )
+                .toList(),
+          );
+        }
+        if (parsedAiChatSessions.isNotEmpty) {
+          batch.insertAll(
+            _db.aiChatSessions,
+            parsedAiChatSessions
+                .map(
+                  (s) => AiChatSessionsCompanion.insert(
+                    id: Value(s.id),
+                    title: s.title,
+                    createdAt: s.createdAt,
+                    updatedAt: s.updatedAt,
+                  ),
+                )
+                .toList(),
+          );
+        }
+        if (parsedAiChatMessages.isNotEmpty) {
+          batch.insertAll(
+            _db.aiChatMessages,
+            parsedAiChatMessages
+                .map(
+                  (m) => AiChatMessagesCompanion.insert(
+                    id: Value(m.id),
+                    sessionId: m.sessionId,
+                    role: m.role,
+                    content: m.content,
+                    proposalJson: Value(m.proposalJson),
+                    proposalStatus: Value(m.proposalStatus),
+                    executionResult: Value(m.executionResult),
+                    createdAt: m.createdAt,
                   ),
                 )
                 .toList(),
@@ -1200,6 +1317,155 @@ class JsonBackupService {
           createdAt: _requireInt(
             map['created_at'],
             'pending_transaction.created_at',
+          ),
+        ),
+      );
+    }
+    return result;
+  }
+
+  List<AiMonthlyInsight> _parseAiMonthlyInsights(List<dynamic> rawList) {
+    final ids = <int>{};
+    final periods = <String>{};
+    final result = <AiMonthlyInsight>[];
+
+    for (final item in rawList) {
+      final map = _requireMap(item, 'ai_monthly_insight');
+      final id = _requirePositiveInt(map['id'], 'ai_monthly_insight.id');
+      if (!ids.add(id)) {
+        throw BackupValidationException('ID insight bulanan duplikat: $id');
+      }
+      final periodMonth = _requireNonEmptyString(
+        map['period_month'],
+        'ai_monthly_insight.period_month',
+      );
+      try {
+        MonthPeriod.fromKey(periodMonth);
+      } on FormatException {
+        throw BackupValidationException(
+          'Format period_month tidak valid pada insight #$id: $periodMonth',
+        );
+      }
+      if (!periods.add(periodMonth)) {
+        throw BackupValidationException(
+          'Insight bulanan duplikat untuk periode $periodMonth',
+        );
+      }
+      result.add(
+        AiMonthlyInsight(
+          id: id,
+          periodMonth: periodMonth,
+          summaryText: _requireNonEmptyString(
+            map['summary_text'],
+            'ai_monthly_insight.summary_text',
+          ),
+          dataFingerprint: _requireNonEmptyString(
+            map['data_fingerprint'],
+            'ai_monthly_insight.data_fingerprint',
+          ),
+          providerLabel: _requireNonEmptyString(
+            map['provider_label'],
+            'ai_monthly_insight.provider_label',
+          ),
+          generatedAt: _requireInt(
+            map['generated_at'],
+            'ai_monthly_insight.generated_at',
+          ),
+        ),
+      );
+    }
+    return result;
+  }
+
+  List<AiChatSession> _parseAiChatSessions(List<dynamic> rawList) {
+    final ids = <int>{};
+    final result = <AiChatSession>[];
+
+    for (final item in rawList) {
+      final map = _requireMap(item, 'ai_chat_session');
+      final id = _requirePositiveInt(map['id'], 'ai_chat_session.id');
+      if (!ids.add(id)) {
+        throw BackupValidationException('ID sesi chat AI duplikat: $id');
+      }
+      result.add(
+        AiChatSession(
+          id: id,
+          title: _requireNonEmptyString(map['title'], 'ai_chat_session.title'),
+          createdAt: _requireInt(
+            map['created_at'],
+            'ai_chat_session.created_at',
+          ),
+          updatedAt: _requireInt(
+            map['updated_at'],
+            'ai_chat_session.updated_at',
+          ),
+        ),
+      );
+    }
+    return result;
+  }
+
+  List<AiChatMessage> _parseAiChatMessages(
+    List<dynamic> rawList, {
+    required Set<int> sessionIds,
+  }) {
+    const allowedRoles = {'user', 'assistant'};
+    const allowedStatuses = {'pending', 'executed', 'cancelled', 'failed'};
+    final ids = <int>{};
+    final result = <AiChatMessage>[];
+
+    for (final item in rawList) {
+      final map = _requireMap(item, 'ai_chat_message');
+      final id = _requirePositiveInt(map['id'], 'ai_chat_message.id');
+      if (!ids.add(id)) {
+        throw BackupValidationException('ID pesan chat AI duplikat: $id');
+      }
+      final sessionId = _requirePositiveInt(
+        map['session_id'],
+        'ai_chat_message.session_id',
+      );
+      if (!sessionIds.contains(sessionId)) {
+        throw BackupValidationException(
+          'Pesan chat AI #$id merujuk sesi yatim ($sessionId)',
+        );
+      }
+      final role = _requireNonEmptyString(map['role'], 'ai_chat_message.role');
+      if (!allowedRoles.contains(role)) {
+        throw BackupValidationException('Role pesan chat AI tidak valid: $role');
+      }
+      final rawContent = map['content'];
+      if (rawContent is! String) {
+        throw const BackupValidationException(
+          'Field "ai_chat_message.content" harus berupa teks',
+        );
+      }
+      final proposalStatus = _optionalString(
+        map['proposal_status'],
+        'ai_chat_message.proposal_status',
+      );
+      if (proposalStatus != null && !allowedStatuses.contains(proposalStatus)) {
+        throw BackupValidationException(
+          'Status proposal AI tidak valid pada pesan #$id: $proposalStatus',
+        );
+      }
+      result.add(
+        AiChatMessage(
+          id: id,
+          sessionId: sessionId,
+          role: role,
+          content: rawContent,
+          proposalJson: _optionalString(
+            map['proposal_json'],
+            'ai_chat_message.proposal_json',
+          ),
+          proposalStatus: proposalStatus,
+          executionResult: _optionalString(
+            map['execution_result'],
+            'ai_chat_message.execution_result',
+          ),
+          createdAt: _requireInt(
+            map['created_at'],
+            'ai_chat_message.created_at',
           ),
         ),
       );

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../seed/default_seed_data.dart';
+import 'daos/ai_dao.dart';
 import 'daos/budget_report_dao.dart';
 import 'daos/category_dao.dart';
 import 'daos/debt_dao.dart';
@@ -9,6 +10,9 @@ import 'daos/pending_inbox_dao.dart';
 import 'daos/recurring_dao.dart';
 import 'daos/transaction_dao.dart';
 import 'daos/wallet_dao.dart';
+import 'tables/ai_chat_messages.dart';
+import 'tables/ai_chat_sessions.dart';
+import 'tables/ai_monthly_insights.dart';
 import 'tables/budgets.dart';
 import 'tables/categories.dart';
 import 'tables/debts.dart';
@@ -28,6 +32,9 @@ part 'app_database.g.dart';
     Debts,
     RecurringRules,
     PendingTransactions,
+    AiMonthlyInsights,
+    AiChatSessions,
+    AiChatMessages,
   ],
   daos: [
     WalletDao,
@@ -37,18 +44,20 @@ part 'app_database.g.dart';
     DebtDao,
     RecurringDao,
     PendingInboxDao,
+    AiDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+      await m.createIndex(idxAiMessagesSession);
       await seedDefaultData(this);
     },
     onUpgrade: (m, from, to) async {
@@ -76,6 +85,12 @@ class AppDatabase extends _$AppDatabase {
           if (from < 4) {
             await m.createTable(recurringRules);
             await m.createTable(pendingTransactions);
+          }
+          if (from < 5) {
+            await m.createTable(aiMonthlyInsights);
+            await m.createTable(aiChatSessions);
+            await m.createTable(aiChatMessages);
+            await m.createIndex(idxAiMessagesSession);
           }
         });
       } finally {

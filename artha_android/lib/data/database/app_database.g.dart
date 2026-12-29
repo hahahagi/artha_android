@@ -4594,6 +4594,1271 @@ class PendingTransactionsCompanion extends UpdateCompanion<PendingTransaction> {
   }
 }
 
+class $AiMonthlyInsightsTable extends AiMonthlyInsights
+    with TableInfo<$AiMonthlyInsightsTable, AiMonthlyInsight> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AiMonthlyInsightsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _periodMonthMeta = const VerificationMeta(
+    'periodMonth',
+  );
+  @override
+  late final GeneratedColumn<String> periodMonth = GeneratedColumn<String>(
+    'period_month',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _summaryTextMeta = const VerificationMeta(
+    'summaryText',
+  );
+  @override
+  late final GeneratedColumn<String> summaryText = GeneratedColumn<String>(
+    'summary_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dataFingerprintMeta = const VerificationMeta(
+    'dataFingerprint',
+  );
+  @override
+  late final GeneratedColumn<String> dataFingerprint = GeneratedColumn<String>(
+    'data_fingerprint',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _providerLabelMeta = const VerificationMeta(
+    'providerLabel',
+  );
+  @override
+  late final GeneratedColumn<String> providerLabel = GeneratedColumn<String>(
+    'provider_label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _generatedAtMeta = const VerificationMeta(
+    'generatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> generatedAt = GeneratedColumn<int>(
+    'generated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    periodMonth,
+    summaryText,
+    dataFingerprint,
+    providerLabel,
+    generatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ai_monthly_insights';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AiMonthlyInsight> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('period_month')) {
+      context.handle(
+        _periodMonthMeta,
+        periodMonth.isAcceptableOrUnknown(
+          data['period_month']!,
+          _periodMonthMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_periodMonthMeta);
+    }
+    if (data.containsKey('summary_text')) {
+      context.handle(
+        _summaryTextMeta,
+        summaryText.isAcceptableOrUnknown(
+          data['summary_text']!,
+          _summaryTextMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_summaryTextMeta);
+    }
+    if (data.containsKey('data_fingerprint')) {
+      context.handle(
+        _dataFingerprintMeta,
+        dataFingerprint.isAcceptableOrUnknown(
+          data['data_fingerprint']!,
+          _dataFingerprintMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dataFingerprintMeta);
+    }
+    if (data.containsKey('provider_label')) {
+      context.handle(
+        _providerLabelMeta,
+        providerLabel.isAcceptableOrUnknown(
+          data['provider_label']!,
+          _providerLabelMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_providerLabelMeta);
+    }
+    if (data.containsKey('generated_at')) {
+      context.handle(
+        _generatedAtMeta,
+        generatedAt.isAcceptableOrUnknown(
+          data['generated_at']!,
+          _generatedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_generatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AiMonthlyInsight map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AiMonthlyInsight(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      periodMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}period_month'],
+      )!,
+      summaryText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary_text'],
+      )!,
+      dataFingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data_fingerprint'],
+      )!,
+      providerLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_label'],
+      )!,
+      generatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}generated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AiMonthlyInsightsTable createAlias(String alias) {
+    return $AiMonthlyInsightsTable(attachedDatabase, alias);
+  }
+}
+
+class AiMonthlyInsight extends DataClass
+    implements Insertable<AiMonthlyInsight> {
+  final int id;
+  final String periodMonth;
+  final String summaryText;
+  final String dataFingerprint;
+  final String providerLabel;
+  final int generatedAt;
+  const AiMonthlyInsight({
+    required this.id,
+    required this.periodMonth,
+    required this.summaryText,
+    required this.dataFingerprint,
+    required this.providerLabel,
+    required this.generatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['period_month'] = Variable<String>(periodMonth);
+    map['summary_text'] = Variable<String>(summaryText);
+    map['data_fingerprint'] = Variable<String>(dataFingerprint);
+    map['provider_label'] = Variable<String>(providerLabel);
+    map['generated_at'] = Variable<int>(generatedAt);
+    return map;
+  }
+
+  AiMonthlyInsightsCompanion toCompanion(bool nullToAbsent) {
+    return AiMonthlyInsightsCompanion(
+      id: Value(id),
+      periodMonth: Value(periodMonth),
+      summaryText: Value(summaryText),
+      dataFingerprint: Value(dataFingerprint),
+      providerLabel: Value(providerLabel),
+      generatedAt: Value(generatedAt),
+    );
+  }
+
+  factory AiMonthlyInsight.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AiMonthlyInsight(
+      id: serializer.fromJson<int>(json['id']),
+      periodMonth: serializer.fromJson<String>(json['periodMonth']),
+      summaryText: serializer.fromJson<String>(json['summaryText']),
+      dataFingerprint: serializer.fromJson<String>(json['dataFingerprint']),
+      providerLabel: serializer.fromJson<String>(json['providerLabel']),
+      generatedAt: serializer.fromJson<int>(json['generatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'periodMonth': serializer.toJson<String>(periodMonth),
+      'summaryText': serializer.toJson<String>(summaryText),
+      'dataFingerprint': serializer.toJson<String>(dataFingerprint),
+      'providerLabel': serializer.toJson<String>(providerLabel),
+      'generatedAt': serializer.toJson<int>(generatedAt),
+    };
+  }
+
+  AiMonthlyInsight copyWith({
+    int? id,
+    String? periodMonth,
+    String? summaryText,
+    String? dataFingerprint,
+    String? providerLabel,
+    int? generatedAt,
+  }) => AiMonthlyInsight(
+    id: id ?? this.id,
+    periodMonth: periodMonth ?? this.periodMonth,
+    summaryText: summaryText ?? this.summaryText,
+    dataFingerprint: dataFingerprint ?? this.dataFingerprint,
+    providerLabel: providerLabel ?? this.providerLabel,
+    generatedAt: generatedAt ?? this.generatedAt,
+  );
+  AiMonthlyInsight copyWithCompanion(AiMonthlyInsightsCompanion data) {
+    return AiMonthlyInsight(
+      id: data.id.present ? data.id.value : this.id,
+      periodMonth: data.periodMonth.present
+          ? data.periodMonth.value
+          : this.periodMonth,
+      summaryText: data.summaryText.present
+          ? data.summaryText.value
+          : this.summaryText,
+      dataFingerprint: data.dataFingerprint.present
+          ? data.dataFingerprint.value
+          : this.dataFingerprint,
+      providerLabel: data.providerLabel.present
+          ? data.providerLabel.value
+          : this.providerLabel,
+      generatedAt: data.generatedAt.present
+          ? data.generatedAt.value
+          : this.generatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiMonthlyInsight(')
+          ..write('id: $id, ')
+          ..write('periodMonth: $periodMonth, ')
+          ..write('summaryText: $summaryText, ')
+          ..write('dataFingerprint: $dataFingerprint, ')
+          ..write('providerLabel: $providerLabel, ')
+          ..write('generatedAt: $generatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    periodMonth,
+    summaryText,
+    dataFingerprint,
+    providerLabel,
+    generatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiMonthlyInsight &&
+          other.id == this.id &&
+          other.periodMonth == this.periodMonth &&
+          other.summaryText == this.summaryText &&
+          other.dataFingerprint == this.dataFingerprint &&
+          other.providerLabel == this.providerLabel &&
+          other.generatedAt == this.generatedAt);
+}
+
+class AiMonthlyInsightsCompanion extends UpdateCompanion<AiMonthlyInsight> {
+  final Value<int> id;
+  final Value<String> periodMonth;
+  final Value<String> summaryText;
+  final Value<String> dataFingerprint;
+  final Value<String> providerLabel;
+  final Value<int> generatedAt;
+  const AiMonthlyInsightsCompanion({
+    this.id = const Value.absent(),
+    this.periodMonth = const Value.absent(),
+    this.summaryText = const Value.absent(),
+    this.dataFingerprint = const Value.absent(),
+    this.providerLabel = const Value.absent(),
+    this.generatedAt = const Value.absent(),
+  });
+  AiMonthlyInsightsCompanion.insert({
+    this.id = const Value.absent(),
+    required String periodMonth,
+    required String summaryText,
+    required String dataFingerprint,
+    required String providerLabel,
+    required int generatedAt,
+  }) : periodMonth = Value(periodMonth),
+       summaryText = Value(summaryText),
+       dataFingerprint = Value(dataFingerprint),
+       providerLabel = Value(providerLabel),
+       generatedAt = Value(generatedAt);
+  static Insertable<AiMonthlyInsight> custom({
+    Expression<int>? id,
+    Expression<String>? periodMonth,
+    Expression<String>? summaryText,
+    Expression<String>? dataFingerprint,
+    Expression<String>? providerLabel,
+    Expression<int>? generatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (periodMonth != null) 'period_month': periodMonth,
+      if (summaryText != null) 'summary_text': summaryText,
+      if (dataFingerprint != null) 'data_fingerprint': dataFingerprint,
+      if (providerLabel != null) 'provider_label': providerLabel,
+      if (generatedAt != null) 'generated_at': generatedAt,
+    });
+  }
+
+  AiMonthlyInsightsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? periodMonth,
+    Value<String>? summaryText,
+    Value<String>? dataFingerprint,
+    Value<String>? providerLabel,
+    Value<int>? generatedAt,
+  }) {
+    return AiMonthlyInsightsCompanion(
+      id: id ?? this.id,
+      periodMonth: periodMonth ?? this.periodMonth,
+      summaryText: summaryText ?? this.summaryText,
+      dataFingerprint: dataFingerprint ?? this.dataFingerprint,
+      providerLabel: providerLabel ?? this.providerLabel,
+      generatedAt: generatedAt ?? this.generatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (periodMonth.present) {
+      map['period_month'] = Variable<String>(periodMonth.value);
+    }
+    if (summaryText.present) {
+      map['summary_text'] = Variable<String>(summaryText.value);
+    }
+    if (dataFingerprint.present) {
+      map['data_fingerprint'] = Variable<String>(dataFingerprint.value);
+    }
+    if (providerLabel.present) {
+      map['provider_label'] = Variable<String>(providerLabel.value);
+    }
+    if (generatedAt.present) {
+      map['generated_at'] = Variable<int>(generatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiMonthlyInsightsCompanion(')
+          ..write('id: $id, ')
+          ..write('periodMonth: $periodMonth, ')
+          ..write('summaryText: $summaryText, ')
+          ..write('dataFingerprint: $dataFingerprint, ')
+          ..write('providerLabel: $providerLabel, ')
+          ..write('generatedAt: $generatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AiChatSessionsTable extends AiChatSessions
+    with TableInfo<$AiChatSessionsTable, AiChatSession> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AiChatSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, title, createdAt, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ai_chat_sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AiChatSession> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AiChatSession map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AiChatSession(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AiChatSessionsTable createAlias(String alias) {
+    return $AiChatSessionsTable(attachedDatabase, alias);
+  }
+}
+
+class AiChatSession extends DataClass implements Insertable<AiChatSession> {
+  final int id;
+  final String title;
+  final int createdAt;
+  final int updatedAt;
+  const AiChatSession({
+    required this.id,
+    required this.title,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['title'] = Variable<String>(title);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  AiChatSessionsCompanion toCompanion(bool nullToAbsent) {
+    return AiChatSessionsCompanion(
+      id: Value(id),
+      title: Value(title),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory AiChatSession.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AiChatSession(
+      id: serializer.fromJson<int>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'title': serializer.toJson<String>(title),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  AiChatSession copyWith({
+    int? id,
+    String? title,
+    int? createdAt,
+    int? updatedAt,
+  }) => AiChatSession(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  AiChatSession copyWithCompanion(AiChatSessionsCompanion data) {
+    return AiChatSession(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiChatSession(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, title, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatSession &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AiChatSessionsCompanion extends UpdateCompanion<AiChatSession> {
+  final Value<int> id;
+  final Value<String> title;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  const AiChatSessionsCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  AiChatSessionsCompanion.insert({
+    this.id = const Value.absent(),
+    required String title,
+    required int createdAt,
+    required int updatedAt,
+  }) : title = Value(title),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<AiChatSession> custom({
+    Expression<int>? id,
+    Expression<String>? title,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  AiChatSessionsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+  }) {
+    return AiChatSessionsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiChatSessionsCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AiChatMessagesTable extends AiChatMessages
+    with TableInfo<$AiChatMessagesTable, AiChatMessage> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AiChatMessagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<int> sessionId = GeneratedColumn<int>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES ai_chat_sessions (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+    'role',
+    aliasedName,
+    false,
+    check: () => role.isIn(const ['user', 'assistant']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _proposalJsonMeta = const VerificationMeta(
+    'proposalJson',
+  );
+  @override
+  late final GeneratedColumn<String> proposalJson = GeneratedColumn<String>(
+    'proposal_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _proposalStatusMeta = const VerificationMeta(
+    'proposalStatus',
+  );
+  @override
+  late final GeneratedColumn<String> proposalStatus = GeneratedColumn<String>(
+    'proposal_status',
+    aliasedName,
+    true,
+    check: () =>
+        proposalStatus.isNull() |
+        proposalStatus.isIn(const [
+          'pending',
+          'executed',
+          'cancelled',
+          'failed',
+        ]),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _executionResultMeta = const VerificationMeta(
+    'executionResult',
+  );
+  @override
+  late final GeneratedColumn<String> executionResult = GeneratedColumn<String>(
+    'execution_result',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sessionId,
+    role,
+    content,
+    proposalJson,
+    proposalStatus,
+    executionResult,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ai_chat_messages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AiChatMessage> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+        _roleMeta,
+        role.isAcceptableOrUnknown(data['role']!, _roleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roleMeta);
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    if (data.containsKey('proposal_json')) {
+      context.handle(
+        _proposalJsonMeta,
+        proposalJson.isAcceptableOrUnknown(
+          data['proposal_json']!,
+          _proposalJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('proposal_status')) {
+      context.handle(
+        _proposalStatusMeta,
+        proposalStatus.isAcceptableOrUnknown(
+          data['proposal_status']!,
+          _proposalStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('execution_result')) {
+      context.handle(
+        _executionResultMeta,
+        executionResult.isAcceptableOrUnknown(
+          data['execution_result']!,
+          _executionResultMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AiChatMessage map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AiChatMessage(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}session_id'],
+      )!,
+      role: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role'],
+      )!,
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+      proposalJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}proposal_json'],
+      ),
+      proposalStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}proposal_status'],
+      ),
+      executionResult: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}execution_result'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AiChatMessagesTable createAlias(String alias) {
+    return $AiChatMessagesTable(attachedDatabase, alias);
+  }
+}
+
+class AiChatMessage extends DataClass implements Insertable<AiChatMessage> {
+  final int id;
+  final int sessionId;
+  final String role;
+  final String content;
+  final String? proposalJson;
+  final String? proposalStatus;
+  final String? executionResult;
+  final int createdAt;
+  const AiChatMessage({
+    required this.id,
+    required this.sessionId,
+    required this.role,
+    required this.content,
+    this.proposalJson,
+    this.proposalStatus,
+    this.executionResult,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['session_id'] = Variable<int>(sessionId);
+    map['role'] = Variable<String>(role);
+    map['content'] = Variable<String>(content);
+    if (!nullToAbsent || proposalJson != null) {
+      map['proposal_json'] = Variable<String>(proposalJson);
+    }
+    if (!nullToAbsent || proposalStatus != null) {
+      map['proposal_status'] = Variable<String>(proposalStatus);
+    }
+    if (!nullToAbsent || executionResult != null) {
+      map['execution_result'] = Variable<String>(executionResult);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  AiChatMessagesCompanion toCompanion(bool nullToAbsent) {
+    return AiChatMessagesCompanion(
+      id: Value(id),
+      sessionId: Value(sessionId),
+      role: Value(role),
+      content: Value(content),
+      proposalJson: proposalJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(proposalJson),
+      proposalStatus: proposalStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(proposalStatus),
+      executionResult: executionResult == null && nullToAbsent
+          ? const Value.absent()
+          : Value(executionResult),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory AiChatMessage.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AiChatMessage(
+      id: serializer.fromJson<int>(json['id']),
+      sessionId: serializer.fromJson<int>(json['sessionId']),
+      role: serializer.fromJson<String>(json['role']),
+      content: serializer.fromJson<String>(json['content']),
+      proposalJson: serializer.fromJson<String?>(json['proposalJson']),
+      proposalStatus: serializer.fromJson<String?>(json['proposalStatus']),
+      executionResult: serializer.fromJson<String?>(json['executionResult']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'sessionId': serializer.toJson<int>(sessionId),
+      'role': serializer.toJson<String>(role),
+      'content': serializer.toJson<String>(content),
+      'proposalJson': serializer.toJson<String?>(proposalJson),
+      'proposalStatus': serializer.toJson<String?>(proposalStatus),
+      'executionResult': serializer.toJson<String?>(executionResult),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  AiChatMessage copyWith({
+    int? id,
+    int? sessionId,
+    String? role,
+    String? content,
+    Value<String?> proposalJson = const Value.absent(),
+    Value<String?> proposalStatus = const Value.absent(),
+    Value<String?> executionResult = const Value.absent(),
+    int? createdAt,
+  }) => AiChatMessage(
+    id: id ?? this.id,
+    sessionId: sessionId ?? this.sessionId,
+    role: role ?? this.role,
+    content: content ?? this.content,
+    proposalJson: proposalJson.present ? proposalJson.value : this.proposalJson,
+    proposalStatus: proposalStatus.present
+        ? proposalStatus.value
+        : this.proposalStatus,
+    executionResult: executionResult.present
+        ? executionResult.value
+        : this.executionResult,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  AiChatMessage copyWithCompanion(AiChatMessagesCompanion data) {
+    return AiChatMessage(
+      id: data.id.present ? data.id.value : this.id,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      role: data.role.present ? data.role.value : this.role,
+      content: data.content.present ? data.content.value : this.content,
+      proposalJson: data.proposalJson.present
+          ? data.proposalJson.value
+          : this.proposalJson,
+      proposalStatus: data.proposalStatus.present
+          ? data.proposalStatus.value
+          : this.proposalStatus,
+      executionResult: data.executionResult.present
+          ? data.executionResult.value
+          : this.executionResult,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiChatMessage(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('role: $role, ')
+          ..write('content: $content, ')
+          ..write('proposalJson: $proposalJson, ')
+          ..write('proposalStatus: $proposalStatus, ')
+          ..write('executionResult: $executionResult, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    sessionId,
+    role,
+    content,
+    proposalJson,
+    proposalStatus,
+    executionResult,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatMessage &&
+          other.id == this.id &&
+          other.sessionId == this.sessionId &&
+          other.role == this.role &&
+          other.content == this.content &&
+          other.proposalJson == this.proposalJson &&
+          other.proposalStatus == this.proposalStatus &&
+          other.executionResult == this.executionResult &&
+          other.createdAt == this.createdAt);
+}
+
+class AiChatMessagesCompanion extends UpdateCompanion<AiChatMessage> {
+  final Value<int> id;
+  final Value<int> sessionId;
+  final Value<String> role;
+  final Value<String> content;
+  final Value<String?> proposalJson;
+  final Value<String?> proposalStatus;
+  final Value<String?> executionResult;
+  final Value<int> createdAt;
+  const AiChatMessagesCompanion({
+    this.id = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.role = const Value.absent(),
+    this.content = const Value.absent(),
+    this.proposalJson = const Value.absent(),
+    this.proposalStatus = const Value.absent(),
+    this.executionResult = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  AiChatMessagesCompanion.insert({
+    this.id = const Value.absent(),
+    required int sessionId,
+    required String role,
+    required String content,
+    this.proposalJson = const Value.absent(),
+    this.proposalStatus = const Value.absent(),
+    this.executionResult = const Value.absent(),
+    required int createdAt,
+  }) : sessionId = Value(sessionId),
+       role = Value(role),
+       content = Value(content),
+       createdAt = Value(createdAt);
+  static Insertable<AiChatMessage> custom({
+    Expression<int>? id,
+    Expression<int>? sessionId,
+    Expression<String>? role,
+    Expression<String>? content,
+    Expression<String>? proposalJson,
+    Expression<String>? proposalStatus,
+    Expression<String>? executionResult,
+    Expression<int>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sessionId != null) 'session_id': sessionId,
+      if (role != null) 'role': role,
+      if (content != null) 'content': content,
+      if (proposalJson != null) 'proposal_json': proposalJson,
+      if (proposalStatus != null) 'proposal_status': proposalStatus,
+      if (executionResult != null) 'execution_result': executionResult,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  AiChatMessagesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? sessionId,
+    Value<String>? role,
+    Value<String>? content,
+    Value<String?>? proposalJson,
+    Value<String?>? proposalStatus,
+    Value<String?>? executionResult,
+    Value<int>? createdAt,
+  }) {
+    return AiChatMessagesCompanion(
+      id: id ?? this.id,
+      sessionId: sessionId ?? this.sessionId,
+      role: role ?? this.role,
+      content: content ?? this.content,
+      proposalJson: proposalJson ?? this.proposalJson,
+      proposalStatus: proposalStatus ?? this.proposalStatus,
+      executionResult: executionResult ?? this.executionResult,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<int>(sessionId.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (proposalJson.present) {
+      map['proposal_json'] = Variable<String>(proposalJson.value);
+    }
+    if (proposalStatus.present) {
+      map['proposal_status'] = Variable<String>(proposalStatus.value);
+    }
+    if (executionResult.present) {
+      map['execution_result'] = Variable<String>(executionResult.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiChatMessagesCompanion(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('role: $role, ')
+          ..write('content: $content, ')
+          ..write('proposalJson: $proposalJson, ')
+          ..write('proposalStatus: $proposalStatus, ')
+          ..write('executionResult: $executionResult, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4605,6 +5870,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $RecurringRulesTable recurringRules = $RecurringRulesTable(this);
   late final $PendingTransactionsTable pendingTransactions =
       $PendingTransactionsTable(this);
+  late final $AiMonthlyInsightsTable aiMonthlyInsights =
+      $AiMonthlyInsightsTable(this);
+  late final $AiChatSessionsTable aiChatSessions = $AiChatSessionsTable(this);
+  late final $AiChatMessagesTable aiChatMessages = $AiChatMessagesTable(this);
   late final Index idxTxDateType = Index(
     'idx_tx_date_type',
     'CREATE INDEX idx_tx_date_type ON transactions (transaction_date, type)',
@@ -4646,6 +5915,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final PendingInboxDao pendingInboxDao = PendingInboxDao(
     this as AppDatabase,
   );
+  late final AiDao aiDao = AiDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4658,6 +5928,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     budgets,
     recurringRules,
     pendingTransactions,
+    aiMonthlyInsights,
+    aiChatSessions,
+    aiChatMessages,
     idxTxDateType,
     idxTxWallet,
     idxTxDestWallet,
@@ -4695,6 +5968,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('pending_transactions', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'ai_chat_sessions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('ai_chat_messages', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -9038,6 +10318,912 @@ typedef $$PendingTransactionsTableProcessedTableManager =
         bool suggestedCategoryId,
       })
     >;
+typedef $$AiMonthlyInsightsTableCreateCompanionBuilder =
+    AiMonthlyInsightsCompanion Function({
+      Value<int> id,
+      required String periodMonth,
+      required String summaryText,
+      required String dataFingerprint,
+      required String providerLabel,
+      required int generatedAt,
+    });
+typedef $$AiMonthlyInsightsTableUpdateCompanionBuilder =
+    AiMonthlyInsightsCompanion Function({
+      Value<int> id,
+      Value<String> periodMonth,
+      Value<String> summaryText,
+      Value<String> dataFingerprint,
+      Value<String> providerLabel,
+      Value<int> generatedAt,
+    });
+
+class $$AiMonthlyInsightsTableFilterComposer
+    extends Composer<_$AppDatabase, $AiMonthlyInsightsTable> {
+  $$AiMonthlyInsightsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get periodMonth => $composableBuilder(
+    column: $table.periodMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summaryText => $composableBuilder(
+    column: $table.summaryText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dataFingerprint => $composableBuilder(
+    column: $table.dataFingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get providerLabel => $composableBuilder(
+    column: $table.providerLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get generatedAt => $composableBuilder(
+    column: $table.generatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AiMonthlyInsightsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AiMonthlyInsightsTable> {
+  $$AiMonthlyInsightsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get periodMonth => $composableBuilder(
+    column: $table.periodMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summaryText => $composableBuilder(
+    column: $table.summaryText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dataFingerprint => $composableBuilder(
+    column: $table.dataFingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get providerLabel => $composableBuilder(
+    column: $table.providerLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get generatedAt => $composableBuilder(
+    column: $table.generatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AiMonthlyInsightsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AiMonthlyInsightsTable> {
+  $$AiMonthlyInsightsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get periodMonth => $composableBuilder(
+    column: $table.periodMonth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get summaryText => $composableBuilder(
+    column: $table.summaryText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dataFingerprint => $composableBuilder(
+    column: $table.dataFingerprint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get providerLabel => $composableBuilder(
+    column: $table.providerLabel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get generatedAt => $composableBuilder(
+    column: $table.generatedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$AiMonthlyInsightsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AiMonthlyInsightsTable,
+          AiMonthlyInsight,
+          $$AiMonthlyInsightsTableFilterComposer,
+          $$AiMonthlyInsightsTableOrderingComposer,
+          $$AiMonthlyInsightsTableAnnotationComposer,
+          $$AiMonthlyInsightsTableCreateCompanionBuilder,
+          $$AiMonthlyInsightsTableUpdateCompanionBuilder,
+          (
+            AiMonthlyInsight,
+            BaseReferences<
+              _$AppDatabase,
+              $AiMonthlyInsightsTable,
+              AiMonthlyInsight
+            >,
+          ),
+          AiMonthlyInsight,
+          PrefetchHooks Function()
+        > {
+  $$AiMonthlyInsightsTableTableManager(
+    _$AppDatabase db,
+    $AiMonthlyInsightsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AiMonthlyInsightsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AiMonthlyInsightsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AiMonthlyInsightsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> periodMonth = const Value.absent(),
+                Value<String> summaryText = const Value.absent(),
+                Value<String> dataFingerprint = const Value.absent(),
+                Value<String> providerLabel = const Value.absent(),
+                Value<int> generatedAt = const Value.absent(),
+              }) => AiMonthlyInsightsCompanion(
+                id: id,
+                periodMonth: periodMonth,
+                summaryText: summaryText,
+                dataFingerprint: dataFingerprint,
+                providerLabel: providerLabel,
+                generatedAt: generatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String periodMonth,
+                required String summaryText,
+                required String dataFingerprint,
+                required String providerLabel,
+                required int generatedAt,
+              }) => AiMonthlyInsightsCompanion.insert(
+                id: id,
+                periodMonth: periodMonth,
+                summaryText: summaryText,
+                dataFingerprint: dataFingerprint,
+                providerLabel: providerLabel,
+                generatedAt: generatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AiMonthlyInsightsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AiMonthlyInsightsTable,
+      AiMonthlyInsight,
+      $$AiMonthlyInsightsTableFilterComposer,
+      $$AiMonthlyInsightsTableOrderingComposer,
+      $$AiMonthlyInsightsTableAnnotationComposer,
+      $$AiMonthlyInsightsTableCreateCompanionBuilder,
+      $$AiMonthlyInsightsTableUpdateCompanionBuilder,
+      (
+        AiMonthlyInsight,
+        BaseReferences<
+          _$AppDatabase,
+          $AiMonthlyInsightsTable,
+          AiMonthlyInsight
+        >,
+      ),
+      AiMonthlyInsight,
+      PrefetchHooks Function()
+    >;
+typedef $$AiChatSessionsTableCreateCompanionBuilder =
+    AiChatSessionsCompanion Function({
+      Value<int> id,
+      required String title,
+      required int createdAt,
+      required int updatedAt,
+    });
+typedef $$AiChatSessionsTableUpdateCompanionBuilder =
+    AiChatSessionsCompanion Function({
+      Value<int> id,
+      Value<String> title,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+    });
+
+final class $$AiChatSessionsTableReferences
+    extends BaseReferences<_$AppDatabase, $AiChatSessionsTable, AiChatSession> {
+  $$AiChatSessionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$AiChatMessagesTable, List<AiChatMessage>>
+  _aiChatMessagesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.aiChatMessages,
+    aliasName: $_aliasNameGenerator(
+      db.aiChatSessions.id,
+      db.aiChatMessages.sessionId,
+    ),
+  );
+
+  $$AiChatMessagesTableProcessedTableManager get aiChatMessagesRefs {
+    final manager = $$AiChatMessagesTableTableManager(
+      $_db,
+      $_db.aiChatMessages,
+    ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_aiChatMessagesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$AiChatSessionsTableFilterComposer
+    extends Composer<_$AppDatabase, $AiChatSessionsTable> {
+  $$AiChatSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> aiChatMessagesRefs(
+    Expression<bool> Function($$AiChatMessagesTableFilterComposer f) f,
+  ) {
+    final $$AiChatMessagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.aiChatMessages,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AiChatMessagesTableFilterComposer(
+            $db: $db,
+            $table: $db.aiChatMessages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AiChatSessionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AiChatSessionsTable> {
+  $$AiChatSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AiChatSessionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AiChatSessionsTable> {
+  $$AiChatSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> aiChatMessagesRefs<T extends Object>(
+    Expression<T> Function($$AiChatMessagesTableAnnotationComposer a) f,
+  ) {
+    final $$AiChatMessagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.aiChatMessages,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AiChatMessagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.aiChatMessages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AiChatSessionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AiChatSessionsTable,
+          AiChatSession,
+          $$AiChatSessionsTableFilterComposer,
+          $$AiChatSessionsTableOrderingComposer,
+          $$AiChatSessionsTableAnnotationComposer,
+          $$AiChatSessionsTableCreateCompanionBuilder,
+          $$AiChatSessionsTableUpdateCompanionBuilder,
+          (AiChatSession, $$AiChatSessionsTableReferences),
+          AiChatSession,
+          PrefetchHooks Function({bool aiChatMessagesRefs})
+        > {
+  $$AiChatSessionsTableTableManager(
+    _$AppDatabase db,
+    $AiChatSessionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AiChatSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AiChatSessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AiChatSessionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+              }) => AiChatSessionsCompanion(
+                id: id,
+                title: title,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String title,
+                required int createdAt,
+                required int updatedAt,
+              }) => AiChatSessionsCompanion.insert(
+                id: id,
+                title: title,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$AiChatSessionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({aiChatMessagesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (aiChatMessagesRefs) db.aiChatMessages,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (aiChatMessagesRefs)
+                    await $_getPrefetchedData<
+                      AiChatSession,
+                      $AiChatSessionsTable,
+                      AiChatMessage
+                    >(
+                      currentTable: table,
+                      referencedTable: $$AiChatSessionsTableReferences
+                          ._aiChatMessagesRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$AiChatSessionsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).aiChatMessagesRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.sessionId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AiChatSessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AiChatSessionsTable,
+      AiChatSession,
+      $$AiChatSessionsTableFilterComposer,
+      $$AiChatSessionsTableOrderingComposer,
+      $$AiChatSessionsTableAnnotationComposer,
+      $$AiChatSessionsTableCreateCompanionBuilder,
+      $$AiChatSessionsTableUpdateCompanionBuilder,
+      (AiChatSession, $$AiChatSessionsTableReferences),
+      AiChatSession,
+      PrefetchHooks Function({bool aiChatMessagesRefs})
+    >;
+typedef $$AiChatMessagesTableCreateCompanionBuilder =
+    AiChatMessagesCompanion Function({
+      Value<int> id,
+      required int sessionId,
+      required String role,
+      required String content,
+      Value<String?> proposalJson,
+      Value<String?> proposalStatus,
+      Value<String?> executionResult,
+      required int createdAt,
+    });
+typedef $$AiChatMessagesTableUpdateCompanionBuilder =
+    AiChatMessagesCompanion Function({
+      Value<int> id,
+      Value<int> sessionId,
+      Value<String> role,
+      Value<String> content,
+      Value<String?> proposalJson,
+      Value<String?> proposalStatus,
+      Value<String?> executionResult,
+      Value<int> createdAt,
+    });
+
+final class $$AiChatMessagesTableReferences
+    extends BaseReferences<_$AppDatabase, $AiChatMessagesTable, AiChatMessage> {
+  $$AiChatMessagesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $AiChatSessionsTable _sessionIdTable(_$AppDatabase db) =>
+      db.aiChatSessions.createAlias(
+        $_aliasNameGenerator(db.aiChatMessages.sessionId, db.aiChatSessions.id),
+      );
+
+  $$AiChatSessionsTableProcessedTableManager get sessionId {
+    final $_column = $_itemColumn<int>('session_id')!;
+
+    final manager = $$AiChatSessionsTableTableManager(
+      $_db,
+      $_db.aiChatSessions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sessionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AiChatMessagesTableFilterComposer
+    extends Composer<_$AppDatabase, $AiChatMessagesTable> {
+  $$AiChatMessagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get proposalJson => $composableBuilder(
+    column: $table.proposalJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get proposalStatus => $composableBuilder(
+    column: $table.proposalStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get executionResult => $composableBuilder(
+    column: $table.executionResult,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$AiChatSessionsTableFilterComposer get sessionId {
+    final $$AiChatSessionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.aiChatSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AiChatSessionsTableFilterComposer(
+            $db: $db,
+            $table: $db.aiChatSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AiChatMessagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AiChatMessagesTable> {
+  $$AiChatMessagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get proposalJson => $composableBuilder(
+    column: $table.proposalJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get proposalStatus => $composableBuilder(
+    column: $table.proposalStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get executionResult => $composableBuilder(
+    column: $table.executionResult,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AiChatSessionsTableOrderingComposer get sessionId {
+    final $$AiChatSessionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.aiChatSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AiChatSessionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.aiChatSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AiChatMessagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AiChatMessagesTable> {
+  $$AiChatMessagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<String> get proposalJson => $composableBuilder(
+    column: $table.proposalJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get proposalStatus => $composableBuilder(
+    column: $table.proposalStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get executionResult => $composableBuilder(
+    column: $table.executionResult,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$AiChatSessionsTableAnnotationComposer get sessionId {
+    final $$AiChatSessionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.aiChatSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AiChatSessionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.aiChatSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AiChatMessagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AiChatMessagesTable,
+          AiChatMessage,
+          $$AiChatMessagesTableFilterComposer,
+          $$AiChatMessagesTableOrderingComposer,
+          $$AiChatMessagesTableAnnotationComposer,
+          $$AiChatMessagesTableCreateCompanionBuilder,
+          $$AiChatMessagesTableUpdateCompanionBuilder,
+          (AiChatMessage, $$AiChatMessagesTableReferences),
+          AiChatMessage,
+          PrefetchHooks Function({bool sessionId})
+        > {
+  $$AiChatMessagesTableTableManager(
+    _$AppDatabase db,
+    $AiChatMessagesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AiChatMessagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AiChatMessagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AiChatMessagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> sessionId = const Value.absent(),
+                Value<String> role = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<String?> proposalJson = const Value.absent(),
+                Value<String?> proposalStatus = const Value.absent(),
+                Value<String?> executionResult = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+              }) => AiChatMessagesCompanion(
+                id: id,
+                sessionId: sessionId,
+                role: role,
+                content: content,
+                proposalJson: proposalJson,
+                proposalStatus: proposalStatus,
+                executionResult: executionResult,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int sessionId,
+                required String role,
+                required String content,
+                Value<String?> proposalJson = const Value.absent(),
+                Value<String?> proposalStatus = const Value.absent(),
+                Value<String?> executionResult = const Value.absent(),
+                required int createdAt,
+              }) => AiChatMessagesCompanion.insert(
+                id: id,
+                sessionId: sessionId,
+                role: role,
+                content: content,
+                proposalJson: proposalJson,
+                proposalStatus: proposalStatus,
+                executionResult: executionResult,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$AiChatMessagesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sessionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sessionId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.sessionId,
+                                referencedTable: $$AiChatMessagesTableReferences
+                                    ._sessionIdTable(db),
+                                referencedColumn:
+                                    $$AiChatMessagesTableReferences
+                                        ._sessionIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AiChatMessagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AiChatMessagesTable,
+      AiChatMessage,
+      $$AiChatMessagesTableFilterComposer,
+      $$AiChatMessagesTableOrderingComposer,
+      $$AiChatMessagesTableAnnotationComposer,
+      $$AiChatMessagesTableCreateCompanionBuilder,
+      $$AiChatMessagesTableUpdateCompanionBuilder,
+      (AiChatMessage, $$AiChatMessagesTableReferences),
+      AiChatMessage,
+      PrefetchHooks Function({bool sessionId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9056,4 +11242,10 @@ class $AppDatabaseManager {
       $$RecurringRulesTableTableManager(_db, _db.recurringRules);
   $$PendingTransactionsTableTableManager get pendingTransactions =>
       $$PendingTransactionsTableTableManager(_db, _db.pendingTransactions);
+  $$AiMonthlyInsightsTableTableManager get aiMonthlyInsights =>
+      $$AiMonthlyInsightsTableTableManager(_db, _db.aiMonthlyInsights);
+  $$AiChatSessionsTableTableManager get aiChatSessions =>
+      $$AiChatSessionsTableTableManager(_db, _db.aiChatSessions);
+  $$AiChatMessagesTableTableManager get aiChatMessages =>
+      $$AiChatMessagesTableTableManager(_db, _db.aiChatMessages);
 }

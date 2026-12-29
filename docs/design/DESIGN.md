@@ -237,7 +237,7 @@ Agar layar `Pengaturan` tetap ringkas dan mudah dipindai saat fitur bertambah, b
   * `Antrean Verifikasi` (tampilkan badge angka kecil `semantic/warningContainer` + teks `semantic/warning` di kanan hanya jika jumlah antrean > 0)
   * `Deteksi Notifikasi (Beta)` (subteks status izin: `Aktif` atau `Belum diizinkan`)
 * **Laporan & Data:**
-  * `Ekspor Mutasi` (subteks `PDF atau CSV`, terpisah jelas dari backup)
+  * `Ekspor Mutasi` (subteks `PDF, Excel, atau CSV`, terpisah jelas dari backup)
   * `Kelola Kategori`
   * `Ekspor Backup (JSON)` (subteks `Terakhir backup: dd MMM, HH:mm`)
   * `Pulihkan Backup (JSON)`
@@ -274,3 +274,73 @@ Agar layar `Pengaturan` tetap ringkas dan mudah dipindai saat fitur bertambah, b
   1. **Kartu Status Izin:** Menunjukkan status `Aktif` (`semantic/incomeContainer`) atau `Belum Aktif` (`semantic/warningContainer`) beserta tombol `Buka Izin Notifikasi`. Jika izin belum aktif, tampilkan kartu panduan ringkas Android 13+ *Restricted Settings* (3 langkah pendek + tombol `Buka Info Aplikasi`), dan sembunyikan panduan secara otomatis setelah izin aktif.
   2. **Daftar Aplikasi Sumber:** Kartu grup berisi baris tiap aplikasi e-wallet/m-banking dengan saklar aktif/nonaktif dan pemilih dompet tujuan (format `Nama Dompet • Rp X.XXX`) tepat di bawah atau sampingnya.
   3. **Uji Teks Notifikasi (Opsional, Ringkas):** 1 kolom teks standar (`bg/input`, `radius: 16dp`) + tombol `Uji` yang langsung menampilkan hasil baca (`Pengeluaran / Pemasukan • Rp X.XXX` atau `Diabaikan (Promo/OTP)`).
+
+---
+
+## 11. Delta UI v1.4.0 (Insight Deterministik Offline & Asisten AI Agentic BYOK, DB v5)
+
+### A. Titik Masuk di `Dashboard` (`01_Dashboard_*`)
+
+* **Tombol Ikon AI di Top Bar:** Tambahkan 1 `IconButton` sekunder (`Icons.auto_awesome_outlined`, target sentuh `48 x 48dp`, warna `text/primary`, tooltip `Asisten AI`) di sisi kanan pil pemilih bulan `< Des >`. Kolom sapaan + tanggal di sisi kiri wajib memakai `Expanded` (`maxLines: 1`, `TextOverflow.ellipsis`) agar tetap bebas overflow pada `360 x 800dp` skala `TextScaler.linear(1.6)`. Mengetuk tombol membuka `AiAssistantScreen`.
+* **Strip Ringkas `Insight Bulan Ini`:** Kapsul penuh lebar (`minHeight: 56dp`, `radius: 16dp`, latar `bg/card`, border `1dp` `border/subtle`, padding `12dp 14dp`) diletakkan tepat di bawah kartu `Sisa Budget` (di atas strip kondisional `Antrean Verifikasi` dan `Utang aktif`).
+  * Isi kiri: pil status kecil (`radius: 999dp`, `type/caption` SemiBold) sesuai aturan warna status di Bagian 11.B, diikuti 1 baris metrik ringkas (`type/label`, `tnum`, mis. `"Pengeluaran +18% vs Nov • Makan 42%"`, `maxLines: 1`, `TextOverflow.ellipsis`).
+  * Isi kanan: ikon chevron kanan (`text/secondary`). Mengetuk strip membuka `FinancialInsightScreen`.
+
+### B. Layar `Insight Bulan Ini` (`FinancialInsightScreen`)
+
+Layar AppBar mandiri di atas `bg/canvas` dengan pemilih bulan `< Des >` di kanan atas (tanpa FAB `+`).
+
+1. **Kartu Status Kesehatan (Hero Insight):** Kartu `radius: 24dp`, warna flat solid tanpa gradien sesuai status deterministik:
+   * `Hemat`: latar `surface/teal`, teks `surface/onTeal`.
+   * `Ketat`: latar `accent/mustard`, teks wajib gelap `accent/onAccent`.
+   * `Boros`: latar `accent/coral`, teks wajib gelap `accent/onAccent`.
+   * `Belum Ada Data`: latar `bg/subtle`, teks `text/primary` + `text/secondary`.
+   * Menampilkan label status (`type/screenTitle`), rasio tabungan (`tnum`), serta 1 kalimat ringkas selisih bersih bulan berjalan.
+2. **Grid Metrik Deterministik (Offline):**
+   * 2 kartu metrik sejajar (`radius: 20dp`, `bg/card`, border `1dp` `border/subtle`) untuk **Perbandingan Bulan Lalu (MoM)** dan **Rata-rata Harian (Burn Rate)**, seluruh angka memakai `tnum`.
+   * Kartu **Konsentrasi Pengeluaran (Top 3 Kategori):** `radius: 24dp`, `bg/card`, menampilkan nama kategori, porsi `%` (`tnum`), nominal (`tnum`), dan bar proporsi tipis `6dp` (`bg/subtle` track + `accent/coral` fill).
+   * Baris ringkas **Transaksi Terbesar** dan **Konteks Budget & Utang** (`bg/subtle`, `radius: 16dp`).
+3. **Kartu `Ringkasan Laporan AI` (BYOK Opt-in):**
+   * Wadah `radius: 24dp`, `bg/card`, border garis putus-putus `1dp` `border/strong` saat kosong atau border solid `1dp` `border/subtle` saat sudah berisi narasi.
+   * **Jika BYOK belum aktif:** Tampilkan 1 kalimat penjelasan opt-in dan tombol pil sekunder (`bg/subtle`, teks `text/primary`, tinggi `44dp`) berlabel `Atur API Key (BYOK)`.
+   * **Jika BYOK aktif & belum ada narasi bulan ini:** Tampilkan tombol pil penuh lebar (`action/primary`, tinggi `48dp`) berlabel `Buat Analisis AI`.
+   * **Jika narasi tersimpan:** Tampilkan teks narasi terstruktur (`type/body`, `text/primary`), metadata kecil (`provider_label` + tanggal buat, `type/caption`), dan tombol teks `Perbarui`. Jika `data_fingerprint` sudah berubah, tampilkan strip kecil `semantic/warningContainer` + teks `semantic/warning`: `"Data transaksi berubah sejak analisis dibuat"`.
+
+### C. Layar `Asisten AI` (`AiAssistantScreen`)
+
+Layar AppBar mandiri (`Asisten AI`) di atas `bg/canvas`. Dilarang memakai gradien ungu/neon, efek blur, animasi berkedip berlebihan, atau avatar emoji.
+
+* **Top Bar:** Judul `Asisten AI` + 2 `IconButton` (`48 x 48dp`): `Sesi Baru` (`Icons.add_comment_outlined`) dan `Riwayat Sesi` (`Icons.history_rounded`, membuka bottom sheet `radius` atas `28dp` daftar sesi).
+* **Empty State (BYOK belum diatur):** Kartu tengah `bg/card` (`radius: 24dp`) menjelaskan bahwa pengguna perlu memasukkan API key sendiri (Gemini atau OpenAI-compatible) + tombol CTA `Buka Pengaturan AI`.
+* **Empty State (BYOK aktif, sesi baru):** Maksimal 3 chip saran cepat (`radius: 999dp`, `bg/subtle`, teks `text/primary`, tinggi minimal `40dp`) seperti `"Evaluasi bulan ini"`, `"Cek kategori paling boros"`, `"Catat pengeluaran cepat"`.
+* **Gelembung Pesan:**
+  * **Pengguna (kanan, maks lebar 82%):** Latar `action/primary`, teks `action/onPrimary`, `radius: 20dp` (sudut kanan bawah `6dp`).
+  * **Asisten (kiri, maks lebar 88%):** Latar `bg/card`, border `1dp` `border/subtle`, teks `text/primary`, `radius: 20dp` (sudut kiri bawah `6dp`), angka Rupiah memakai `tnum`.
+  * **Indikator Proses Tool:** Pil kecil `bg/subtle` (`radius: 999dp`, `type/caption`, `text/secondary`) dengan ikon putar kecil 14dp, mis. `"Membaca ringkasan bulan Desember..."`.
+* **Kartu Konfirmasi Aksi 1 Ketuk (`Comp/AiActionProposalCard`):**
+  * Muncul inline di aliran chat, lebar penuh konten (`radius: 22dp`, `bg/card`, border `1dp` `border/strong` saat `pending`).
+  * **Header kartu:** Lencana domain (`Transaksi` / `Budget` / `Dompet` / `Utang` / `Rutin` / `Laporan`, latar `bg/subtle`) + judul aksi (`type/sectionTitle`, mis. `"Catat Pengeluaran"` atau `"Hapus Transaksi"`). Untuk aksi destruktif (`delete` / `archive`), gunakan lencana `semantic/expenseContainer` + teks `semantic/expense`.
+  * **Isi pratinjau:** Daftar pasangan label-nilai ringkas (`Nominal`, `Dompet`, `Kategori`, `Catatan`, `Tanggal`) dengan nominal `type/amountRow` + `tnum` berwarna semantik.
+  * **Footer 4 status:**
+    * `pending`: 2 tombol sebaris, `Batal` (teks/outlined `text/secondary`, min tinggi `44dp`) dan `Jalankan Aksi` (pil `action/primary`, min tinggi `44dp`, guard anti double-submit; untuk aksi destruktif gunakan `accent/coral` + teks gelap `accent/onAccent`).
+    * `executed`: strip lencana `semantic/incomeContainer` + ikon centang + teks `semantic/income` (`"Tersimpan"`).
+    * `cancelled`: label ringkas `text/secondary` (`"Dibatalkan"`).
+    * `failed`: strip `semantic/expenseContainer` + teks `semantic/expense` menampilkan pesan error ramah dari DAO.
+* **Bar Input Bawah:** Menempel di atas keyboard (`SafeArea`), latar `bg/canvas`, border atas `1dp` `border/subtle`, berisi field teks `bg/input` (`radius: 24dp`, `maxLines: 4`) dan tombol kirim bulat `48 x 48dp` (`action/primary`, ikon `Icons.arrow_upward_rounded`).
+
+### D. Pengaturan `Asisten AI (BYOK)` (`SettingsScreen` & `AiSettingsScreen`)
+
+* **Grup Baru di `SettingsScreen`:** Tambahkan kartu grup **`Asisten AI`** tepat di bawah grup `Otomatisasi`:
+  * `Pengaturan AI (BYOK)` (subteks dinamis: `Aktif • <nama model>` atau `Belum diatur`).
+* **Layar `AiSettingsScreen`:** Layar AppBar mandiri di atas `bg/canvas`, disusun linear dalam kartu `bg/card` (`radius: 24dp`, border `1dp` `border/subtle`):
+  1. **Pilihan Protokol:** Segmented control 2 opsi (`Google Gemini` | `OpenAI-Compatible`, `radius: 999dp`, `bg/input`).
+  2. **Kredensial & Model:** Input `Base URL` (hanya tampil pada mode `OpenAI-Compatible`), input `API Key` (`obscureText: true` dengan tombol lihat/sembunyikan & tombol hapus key tersimpan, keterangan *"Disimpan terenkripsi di perangkat, tidak ikut Backup JSON"*), dan input `Model ID` (`bg/input`, `radius: 16dp`).
+  3. **Persetujuan Privasi (Opt-in):** Kotak ringkas `semantic/warningContainer` (`radius: 16dp`) + `CheckboxListTile` konfirmasi bahwa ringkasan keuangan dan data yang ditanyakan akan dikirim langsung dari HP ke endpoint pilihan pengguna.
+  4. **Aksi:** Tombol sekunder `Tes Koneksi` (menampilkan hasil lewat `ArthaToast`) dan tombol utama pil `Simpan Pengaturan` (`height: 52dp`, `action/primary`).
+* **Versi Aplikasi di `SettingsScreen`:** Diperbarui menjadi `v1.4.0 • DB v5` pada tahap akhir rilis.
+
+### E. Pembaruan Laporan Ekspor PDF & Excel (`.xlsx`)
+
+* **PDF (`PdfStatementExporter`):** Tambahkan blok `Ringkasan Insight` (kertas putih, border tipis `1px` netral tanpa blok warna pekat) tepat di bawah 3 kolom ringkasan mutasi, berisi Status, Rasio Tabungan, Top 3 Kategori, dan Rata-rata Harian. Jika periode cocok 1 bulan penuh (semua dompet) dan narasi AI tersimpan, tambahkan blok `Catatan Analisis AI` di bawahnya sebelum tabel rincian mutasi.
+* **Excel (`XlsxStatementExporter`):** Tambahkan baris ringkasan insight pada bagian header atas sheet (atau blok terpisah yang rapi sebelum tabel transaksi) dengan format angka tetap numerik agar tidak merusak struktur kolom tabel mutasi.
+* **CSV (`CsvStatementExporter`):** Tidak berubah (tetap tabel mutasi mentah).

@@ -18,10 +18,10 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  test('AppDatabase.schemaVersion adalah 4', () async {
+  test('AppDatabase.schemaVersion adalah 5', () async {
     final db = AppDatabase(NativeDatabase.memory());
     try {
-      expect(db.schemaVersion, 4);
+      expect(db.schemaVersion, 5);
     } finally {
       await db.close();
     }
@@ -152,7 +152,7 @@ void main() {
         final versionRow = await db
             .customSelect('PRAGMA user_version;')
             .getSingle();
-        expect(versionRow.read<int>('user_version'), 4);
+        expect(versionRow.read<int>('user_version'), 5);
 
         final fkCheck = await db.customSelect('PRAGMA foreign_key_check;').get();
         expect(fkCheck, isEmpty);
@@ -221,8 +221,8 @@ void main() {
 
         exported = await backup1.exportToJsonString();
         final decoded = jsonDecode(exported) as Map<String, dynamic>;
-        expect(decoded['backup_format_version'], 4);
-        expect(decoded['app_schema_version'], 4);
+        expect(decoded['backup_format_version'], 5);
+        expect(decoded['app_schema_version'], 5);
         expect((decoded['recurring_rules'] as List).length, 1);
         expect((decoded['pending_transactions'] as List).length, 1);
       } finally {
