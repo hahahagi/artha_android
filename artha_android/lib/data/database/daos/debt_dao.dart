@@ -150,12 +150,12 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
         paymentCountsAsExpense ?? (direction == 'payable' && !affectWalletNow);
     if (countsAsExpense && direction != 'payable') {
       throw ArgumentError(
-        'Piutang tidak dapat dicatat sebagai beban pengeluaran',
+        'Piutang nggak bisa dicatat jadi beban pengeluaran',
       );
     }
     if (countsAsExpense && affectWalletNow) {
       throw ArgumentError(
-        'Utang yang langsung memengaruhi saldo dompet tidak boleh dicatat sebagai beban saat pembayaran',
+        'Utang yang langsung ubah saldo dompet nggak boleh dicatat jadi beban saat bayar',
       );
     }
 
@@ -224,7 +224,7 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
         throw ArgumentError.value(debtId, 'debtId', 'Utang/piutang tidak ditemukan');
       }
       if (debt.isArchived) {
-        throw StateError('Utang/piutang yang diarsipkan tidak dapat dibayar');
+        throw StateError('Utang/piutang di Arsip nggak bisa dibayar');
       }
       if (debt.closedAt != null) {
         throw StateError('Utang/piutang ini sudah ditandai lunas');
@@ -312,7 +312,7 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
         throw ArgumentError.value(id, 'id', 'Utang/piutang tidak ditemukan');
       }
       if (debt.isArchived) {
-        throw StateError('Utang/piutang yang diarsipkan tidak dapat ditandai lunas');
+        throw StateError('Utang/piutang di Arsip nggak bisa ditandai lunas');
       }
       if (debt.closedAt != null) {
         return;
@@ -338,7 +338,7 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
       }
       if (debt.isArchived) {
         throw StateError(
-          'Pulihkan utang/piutang dari arsip terlebih dahulu sebelum membukanya kembali',
+          'Pulihkan utang/piutang dari Arsip dulu sebelum dibuka lagi',
         );
       }
       if (debt.closedAt == null) {
@@ -648,7 +648,7 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
     }
     if (wallet.isArchived) {
       throw StateError(
-        'Dompet "${wallet.name}" sudah diarsipkan dan tidak dapat digunakan',
+        'Dompet "${wallet.name}" udah diarsipkan dan nggak bisa dipakai',
       );
     }
   }
@@ -672,7 +672,7 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
       }
       if (category.isArchived) {
         throw StateError(
-          'Kategori "${category.name}" sudah diarsipkan dan tidak dapat digunakan',
+          'Kategori "${category.name}" udah diarsipkan dan nggak bisa dipakai',
         );
       }
       return category.id;
@@ -701,7 +701,7 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
           ..limit(1))
         .getSingleOrNull();
     if (fallbackCategory == null) {
-      throw StateError('Tidak ada kategori pengeluaran aktif yang tersedia');
+      throw StateError('Belum ada kategori Pengeluaran aktif yang tersedia');
     }
     return fallbackCategory.id;
   }

@@ -24,7 +24,7 @@ String formatUserError(Object error) {
   }
   if (error is AiClientException) {
     final msg = error.userMessage.trim();
-    return msg.isEmpty ? 'Terjadi kesalahan saat menghubungi layanan AI.' : msg;
+    return msg.isEmpty ? 'Gagal terhubung ke layanan AI. Coba lagi.' : msg;
   }
   if (error is ArgumentError) {
     final msg = error.message;
@@ -37,5 +37,5 @@ String formatUserError(Object error) {
   }
   final raw = error.toString().trim();
   final cleaned = raw.replaceFirst(_technicalPrefixPattern, '').trim();
-  return cleaned.isEmpty ? 'Terjadi kesalahan. Coba lagi.' : cleaned;
+  return cleaned.isEmpty ? 'Ada kendala. Coba lagi.' : cleaned;
 }

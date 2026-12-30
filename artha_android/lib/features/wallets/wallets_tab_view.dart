@@ -117,7 +117,7 @@ class WalletsTabView extends ConsumerWidget {
                   border: Border.all(color: tokens.borderSubtle),
                 ),
                 child: Text(
-                  'Belum ada dompet aktif. Tap "+ Dompet" untuk menambahkan.',
+                  'Belum ada dompet aktif. Ketuk "+ Dompet" buat tambah.',
                   style: textTheme.bodySmall,
                 ),
               );
@@ -423,7 +423,7 @@ class _WalletDetailSheetState extends ConsumerState<_WalletDetailSheet> {
         builder: (dialogCtx) => AlertDialog(
           title: Text('Arsipkan ${wallet.name}?'),
           content: const Text(
-            'Dompet akan dipindahkan ke daftar Arsip dan dapat dipulihkan kapan saja. Pengarsipan hanya diizinkan saat saldo Rp 0.',
+            'Dompet akan dipindahkan ke Arsip dan bisa dipulihkan kapan saja. Hanya bisa diarsipkan saat saldo Rp 0.',
           ),
           actions: [
             TextButton(
@@ -619,7 +619,7 @@ class _WalletDetailSheetState extends ConsumerState<_WalletDetailSheet> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Saldo masih ${formatRupiah(liveItem.currentBalance)}. Kosongkan atau pindahkan saldo terlebih dahulu sebelum mengarsipkan dompet ini.',
+                              'Saldo masih ${formatRupiah(liveItem.currentBalance)}. Kosongkan atau pindahkan saldo dulu sebelum arsipkan dompet ini.',
                               style: textTheme.labelMedium?.copyWith(
                                 color: tokens.textPrimary,
                                 fontFeatures: amountFontFeatures,
@@ -681,7 +681,7 @@ class _WalletDetailSheetState extends ConsumerState<_WalletDetailSheet> {
                             border: Border.all(color: tokens.borderSubtle),
                           ),
                           child: Text(
-                            'Belum ada mutasi tercatat untuk dompet ini.',
+                            'Belum ada mutasi di dompet ini.',
                             style: textTheme.bodySmall,
                           ),
                         );
@@ -880,7 +880,7 @@ class _WalletFormSheetState extends ConsumerState<_WalletFormSheet> {
                     style: textTheme.titleSmall,
                   ),
                   subtitle: Text(
-                    'Saldo tetap masuk Total Aset, tetapi dipisahkan dari kas harian di Dashboard.',
+                    'Saldo tetap masuk Total Aset, tapi dipisah dari kas harian di Dashboard.',
                     style: textTheme.labelMedium?.copyWith(
                       color: tokens.textSecondary,
                     ),
@@ -957,7 +957,7 @@ class _WalletFormSheetState extends ConsumerState<_WalletFormSheet> {
     if (_isSaving) return;
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      setState(() => _errorText = 'Nama dompet wajib diisi');
+      setState(() => _errorText = 'Nama dompet wajib diisi.');
       return;
     }
 
@@ -997,8 +997,8 @@ class _WalletFormSheetState extends ConsumerState<_WalletFormSheet> {
         showArthaToast(
           context,
           widget.existing == null
-              ? 'Dompet "$name" berhasil ditambahkan.'
-              : 'Dompet "$name" berhasil diperbarui.',
+              ? 'Dompet "$name" udah ditambahkan.'
+              : 'Dompet "$name" udah diperbarui.',
         );
         Navigator.of(context).pop();
       }

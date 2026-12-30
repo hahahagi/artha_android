@@ -123,11 +123,11 @@ class _DebtsTabViewState extends ConsumerState<DebtsTabView> {
                     Text(
                       switch (_filter) {
                         _DebtTabFilter.settled =>
-                          'Belum ada catatan utang atau piutang yang lunas.',
+                          'Belum ada Utang atau Piutang yang lunas.',
                         _DebtTabFilter.archived =>
-                          'Belum ada catatan utang atau piutang yang diarsipkan.',
+                          'Belum ada Utang atau Piutang di Arsip.',
                         _DebtTabFilter.active =>
-                          'Belum ada utang atau piutang aktif.',
+                          'Belum ada Utang atau Piutang aktif.',
                       },
                       textAlign: TextAlign.center,
                       style: textTheme.bodyMedium,

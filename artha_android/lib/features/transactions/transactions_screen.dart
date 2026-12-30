@@ -467,16 +467,16 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                             const SizedBox(height: 12),
                             Text(
                               hasActiveFilter
-                                  ? 'Tidak ada transaksi yang cocok'
-                                  : 'Belum ada transaksi di bulan ini',
+                                  ? 'Nggak ada transaksi yang cocok'
+                                  : 'Belum ada transaksi bulan ini',
                               textAlign: TextAlign.center,
                               style: textTheme.titleMedium,
                             ),
                             const SizedBox(height: 6),
                             Text(
                               hasActiveFilter
-                                  ? 'Ubah kata kunci pencarian atau reset filter untuk melihat transaksi lainnya.'
-                                  : 'Tap tombol + di pojok kanan bawah untuk mencatat transaksi pertamamu.',
+                                  ? 'Coba ubah kata kunci atau reset filter.'
+                                  : 'Ketuk tombol + di kanan bawah buat catat transaksi pertamamu.',
                               textAlign: TextAlign.center,
                               style: textTheme.bodySmall,
                             ),
@@ -1031,7 +1031,7 @@ Future<void> showTransactionDetailSheet(
                           if (debtItem == null) {
                             showArthaToast(
                               context,
-                              'Catatan utang tidak ditemukan.',
+                              'Catatan utang nggak ketemu.',
                               type: ArthaToastType.error,
                             );
                             return;
@@ -1059,8 +1059,8 @@ Future<void> showTransactionDetailSheet(
                               title: const Text('Hapus Transaksi?'),
                               content: Text(
                                 detail.linkedAdminFee != null
-                                    ? 'Transfer beserta biaya admin terkait (${formatRupiah(detail.linkedAdminFee!.amount)}) akan dihapus permanen.'
-                                    : 'Transaksi ini akan dihapus permanen dan saldo dompet akan disesuaikan otomatis.',
+                                    ? 'Transfer dan biaya admin (${formatRupiah(detail.linkedAdminFee!.amount)}) akan dihapus permanen.'
+                                    : 'Transaksi ini akan dihapus permanen dan saldo dompet ikut disesuaikan.',
                               ),
                               actions: [
                                 TextButton(
@@ -1090,7 +1090,7 @@ Future<void> showTransactionDetailSheet(
                             if (context.mounted) {
                               showArthaToast(
                                 context,
-                                'Transaksi berhasil dihapus.',
+                                'Transaksi udah dihapus.',
                               );
                             }
                             if (sheetCtx.mounted) {
@@ -1106,7 +1106,7 @@ Future<void> showTransactionDetailSheet(
                               showArthaToast(
                                 context,
                                 isDisbursement
-                                    ? 'Pencairan awal tidak dapat dihapus langsung. Hapus atau arsipkan catatan utang di tab Dompet > Utang.'
+                                    ? 'Pencairan awal nggak bisa dihapus langsung. Hapus atau arsipkan catatan utang di tab Dompet > Utang.'
                                     : 'Gagal menghapus transaksi: ${formatUserError(e)}',
                                 type: ArthaToastType.error,
                               );

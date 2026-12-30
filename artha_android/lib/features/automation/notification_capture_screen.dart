@@ -62,7 +62,7 @@ class _NotificationCaptureScreenState
       if (!opened && mounted) {
         showArthaToast(
           context,
-          'Pengaturan akses notifikasi tidak dapat dibuka.',
+          'Pengaturan akses notifikasi nggak bisa dibuka.',
           type: ArthaToastType.error,
         );
       }
@@ -84,7 +84,7 @@ class _NotificationCaptureScreenState
       if (!opened && mounted) {
         showArthaToast(
           context,
-          'Halaman info aplikasi tidak dapat dibuka.',
+          'Halaman info aplikasi nggak bisa dibuka.',
           type: ArthaToastType.error,
         );
       }
@@ -374,8 +374,8 @@ class _PermissionStatusBlock extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 isGranted
-                    ? 'Notifikasi dari aplikasi pilihan masuk ke Antrean Verifikasi untuk Anda tinjau.'
-                    : 'Aktifkan akses notifikasi agar transaksi e-wallet dan m-banking dicatat sebagai draf offline.',
+                    ? 'Notifikasi dari aplikasi pilihan masuk ke Antrean Verifikasi buat kamu tinjau.'
+                    : 'Aktifkan akses notifikasi biar transaksi e-wallet dan m-banking masuk jadi draf offline.',
                 style: textTheme.bodyMedium?.copyWith(
                   color: tokens.textSecondary,
                 ),

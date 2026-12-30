@@ -375,7 +375,7 @@ class _PendingVerifySheetState extends ConsumerState<PendingVerifySheet> {
         const SizedBox(height: 6),
         if (wallets.isEmpty)
           Text(
-            'Belum ada dompet aktif. Tambahkan di tab Dompet.',
+            'Belum ada dompet aktif. Tambah dulu di tab Dompet.',
             style: textTheme.labelMedium?.copyWith(color: tokens.expense),
           )
         else
@@ -541,7 +541,7 @@ class _PendingVerifySheetState extends ConsumerState<PendingVerifySheet> {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              'Minimal 2 dompet aktif diperlukan untuk transfer.',
+              'Minimal butuh 2 dompet aktif buat Transfer.',
               style: textTheme.labelMedium?.copyWith(color: tokens.expense),
             ),
           ),
@@ -662,19 +662,19 @@ class _PendingVerifySheetState extends ConsumerState<PendingVerifySheet> {
     }
     final sourceId = _sourceWalletId;
     if (sourceId == null) {
-      setState(() => _errorMessage = 'Pilih dompet terlebih dahulu.');
+      setState(() => _errorMessage = 'Pilih dompet dulu.');
       return;
     }
     if (_mode == 'transfer') {
       final destId = _destinationWalletId;
       if (destId == null || destId == sourceId) {
         setState(
-          () => _errorMessage = 'Dompet asal dan tujuan harus berbeda.',
+          () => _errorMessage = 'Dompet asal dan tujuan harus beda.',
         );
         return;
       }
     } else if (_categoryId == null) {
-      setState(() => _errorMessage = 'Pilih kategori terlebih dahulu.');
+      setState(() => _errorMessage = 'Pilih kategori dulu.');
       return;
     }
 
@@ -698,8 +698,8 @@ class _PendingVerifySheetState extends ConsumerState<PendingVerifySheet> {
       showArthaToast(
         context,
         _mode == 'transfer'
-            ? 'Transfer berhasil dicatat.'
-            : 'Transaksi berhasil dicatat.',
+            ? 'Transfer udah dicatat.'
+            : 'Transaksi udah dicatat.',
       );
       Navigator.of(context).pop();
     } catch (e) {

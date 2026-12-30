@@ -93,10 +93,20 @@ void main() {
           );
 
           // Kembali ke bulan ini agar daftar panjang tersedia lagi
-          await tester.tap(monthBtn);
+          if (monthBtn.evaluate().isNotEmpty) {
+            await tester.tap(monthBtn);
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Bulan berikutnya'));
+          } else {
+            await tester.tap(find.bySemanticsLabel('Bulan berikutnya'));
+          }
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Bulan berikutnya'));
-          await tester.pumpAndSettle();
+
+          // Pastikan header ter-pin kembali saat menguji tombol cari ter-pin
+          if (searchBtn.evaluate().isEmpty) {
+            await tester.drag(scrollable, const Offset(0, -600));
+            await tester.pumpAndSettle();
+          }
 
           // Ketuk ikon cari pada header ter-pin -> fokus langsung ke search field
           await tester.tap(searchBtn);

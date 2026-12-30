@@ -180,7 +180,7 @@ class _StatementExportSheetState extends ConsumerState<StatementExportSheet> {
         };
         showArthaToast(
           context,
-          'Laporan mutasi $label berhasil disimpan.',
+          'Laporan mutasi $label udah disimpan.',
           type: ArthaToastType.success,
         );
         if (Navigator.of(context).canPop()) {

@@ -151,7 +151,7 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
       }
       if (existing.debtId != null) {
         throw StateError(
-          'Transaksi terkait utang/piutang tidak dapat diubah langsung; kelola dari menu Utang & Piutang.',
+          'Transaksi terkait Utang/Piutang nggak bisa diubah langsung. Kelola dari menu Utang.',
         );
       }
       await _assertCategoryMatchesType(categoryId, type);
@@ -277,7 +277,7 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
       }
       if (existing.debtEntryKind == 'disbursement') {
         throw StateError(
-          'Transaksi pencairan utang/piutang tidak dapat dihapus langsung. Kelola dari detail Utang & Piutang.',
+          'Transaksi pencairan Utang/Piutang nggak bisa dihapus langsung. Kelola dari detail Utang.',
         );
       }
       await (delete(transactions)..where((t) => t.id.equals(id))).go();

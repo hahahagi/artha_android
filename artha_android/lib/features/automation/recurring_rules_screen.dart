@@ -103,7 +103,7 @@ class RecurringRulesScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Tambahkan pemasukan atau tagihan bulanan agar tidak terlewat.',
+                          'Tambah pemasukan atau tagihan bulanan biar nggak kelewat.',
                           textAlign: TextAlign.center,
                           style: textTheme.labelMedium,
                         ),

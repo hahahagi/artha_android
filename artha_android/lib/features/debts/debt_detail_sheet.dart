@@ -28,7 +28,7 @@ Future<bool> confirmMarkDebtClosed(
       builder: (dialogCtx) => AlertDialog(
         title: const Text('Tandai Lunas?'),
         content: Text(
-          'Tandai catatan "${item.debt.partyName}" sebagai lunas tanpa mencatat pembayaran tambahan?',
+          'Tandai "${item.debt.partyName}" lunas tanpa catat pembayaran baru?',
         ),
         actions: [
           TextButton(
@@ -110,7 +110,7 @@ Future<bool> confirmArchiveDebt(
       builder: (dialogCtx) => AlertDialog(
         title: Text('Arsipkan ${item.debt.partyName}?'),
         content: const Text(
-          'Catatan akan dipindahkan ke tab Arsip dan dapat dipulihkan kapan saja. Saldo dompet dan riwayat transaksi tidak berubah.',
+          'Catatan akan dipindahkan ke tab Arsip dan bisa dipulihkan kapan saja. Saldo dompet dan riwayat transaksi nggak berubah.',
         ),
         actions: [
           TextButton(
@@ -195,8 +195,8 @@ Future<bool> confirmDeleteDebtPermanently(
     if (!dialogContext.mounted) return false;
     final tokens = dialogContext.arthaColors;
     final contentText = txCount > 0
-        ? 'Menghapus permanen "${item.debt.partyName}" juga akan menghapus $txCount transaksi pencairan/cicilan terkait. Saldo dompet akan kembali berubah mengikuti penghapusan transaksi tersebut. Tindakan ini tidak dapat dibatalkan.'
-        : 'Menghapus permanen "${item.debt.partyName}" akan menghapus catatan ini tanpa memengaruhi saldo dompet karena belum ada transaksi terkait. Tindakan ini tidak dapat dibatalkan.';
+        ? 'Hapus permanen "${item.debt.partyName}" juga akan menghapus $txCount transaksi terkait. Saldo dompet ikut berubah menyesuaikan. Aksi ini nggak bisa dibatalkan.'
+        : 'Hapus permanen "${item.debt.partyName}" akan menghapus catatan ini tanpa ubah saldo dompet karena belum ada transaksi terkait. Aksi ini nggak bisa dibatalkan.';
 
     final confirmed = await showDialog<bool>(
       context: dialogContext,
@@ -591,7 +591,7 @@ class _DebtDetailSheetState extends ConsumerState<DebtDetailSheet> {
                         border: Border.all(color: tokens.borderSubtle),
                       ),
                       child: Text(
-                        'Belum ada transaksi pembayaran atau pencairan tercatat.',
+                        'Belum ada transaksi pembayaran atau pencairan.',
                         style: textTheme.bodySmall,
                       ),
                     );

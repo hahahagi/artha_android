@@ -124,7 +124,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
-        expect(find.text('Transaksi berhasil dicatat.'), findsOneWidget);
+        expect(find.text('Transaksi udah dicatat.'), findsOneWidget);
 
         await tester.pump(const Duration(seconds: 3));
         await tester.pumpAndSettle();

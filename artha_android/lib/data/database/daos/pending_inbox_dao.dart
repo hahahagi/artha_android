@@ -72,7 +72,7 @@ class PendingInboxDao extends DatabaseAccessor<AppDatabase>
     if (type == 'transfer') {
       if (targetWalletId == null || targetWalletId == walletId) {
         throw ArgumentError(
-          'Dompet asal dan tujuan wajib diisi dan harus berbeda untuk transfer',
+          'Dompet asal dan tujuan wajib diisi dan harus beda buat Transfer',
         );
       }
     } else if (categoryId == null) {
@@ -88,11 +88,11 @@ class PendingInboxDao extends DatabaseAccessor<AppDatabase>
             ..where((p) => p.id.equals(pendingId)))
           .getSingleOrNull();
       if (item == null) {
-        throw StateError('Item antrean verifikasi tidak ditemukan.');
+        throw StateError('Item antrean verifikasi nggak ketemu.');
       }
       if (item.status != 'pending') {
         throw StateError(
-          'Item antrean verifikasi sudah diproses sebelumnya.',
+          'Item antrean verifikasi udah diproses sebelumnya.',
         );
       }
 
@@ -124,7 +124,7 @@ class PendingInboxDao extends DatabaseAccessor<AppDatabase>
           .write(const PendingTransactionsCompanion(status: Value('approved')));
       if (updated == 0) {
         throw StateError(
-          'Item antrean verifikasi sudah diproses sebelumnya.',
+          'Item antrean verifikasi udah diproses sebelumnya.',
         );
       }
 

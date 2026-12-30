@@ -381,19 +381,19 @@ class _DebtPaymentSheetState extends ConsumerState<DebtPaymentSheet> {
     if (_isSaving) return;
     final amount = parseRupiahInput(_amountController.text);
     if (amount <= 0) {
-      setState(() => _errorText = 'Nominal pembayaran harus lebih dari 0');
+      setState(() => _errorText = 'Nominal pembayaran harus lebih dari 0.');
       return;
     }
     final remaining = widget.item.effectiveRemaining;
     if (amount > remaining) {
       setState(
         () => _errorText =
-            'Nominal melebihi sisa maksimal (${formatRupiah(remaining)})',
+            'Nominal melebihi sisa maksimal (${formatRupiah(remaining)}).',
       );
       return;
     }
     if (_selectedWalletId == null) {
-      setState(() => _errorText = 'Pilih dompet terlebih dahulu');
+      setState(() => _errorText = 'Pilih dompet dulu.');
       return;
     }
 
@@ -416,7 +416,7 @@ class _DebtPaymentSheetState extends ConsumerState<DebtPaymentSheet> {
                 : _noteController.text.trim(),
           );
       if (mounted) {
-        showArthaToast(context, 'Pembayaran berhasil dicatat.');
+        showArthaToast(context, 'Pembayaran udah dicatat.');
         Navigator.of(context).pop();
       }
     } catch (e) {

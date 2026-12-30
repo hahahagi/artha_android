@@ -186,8 +186,8 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                             showArthaToast(
                               context,
                               copied > 0
-                                  ? '$copied target budget bulan lalu berhasil disalin.'
-                                  : 'Belum ada budget di bulan sebelumnya untuk disalin.',
+                                  ? '$copied target Budget bulan lalu disalin.'
+                                  : 'Belum ada Budget bulan lalu buat disalin.',
                               type: copied > 0
                                   ? ArthaToastType.success
                                   : ArthaToastType.info,
@@ -373,7 +373,7 @@ class _EmptyBudgetCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Atur batas pengeluaran per kategori agar arus kas bulan ini tetap terkendali.',
+            'Atur batas pengeluaran per kategori biar arus kas bulan ini tetap aman.',
             textAlign: TextAlign.center,
             style: textTheme.bodySmall,
           ),
@@ -601,8 +601,8 @@ class _TotalBudgetSummaryCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   isOver
-                      ? 'Pengeluaran melebihi total target bulan ini.'
-                      : 'Masih tersisa ${formatRupiah(totalLimit - totalSpent)} dari total budget.',
+                      ? 'Pengeluaran lewat dari total Budget bulan ini.'
+                      : 'Masih sisa ${formatRupiah(totalLimit - totalSpent)} dari total Budget.',
                   style: textTheme.bodySmall?.copyWith(
                     color: tokens.onAccent.withValues(alpha: 0.85),
                   ),
@@ -687,7 +687,7 @@ class _BreakdownSummarySection extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Catat transaksi pengeluaran agar proporsi per kategori muncul di sini.',
+                  'Catat pengeluaran biar pembagian per kategori muncul di sini.',
                   textAlign: TextAlign.center,
                   style: textTheme.bodySmall,
                 ),
@@ -989,7 +989,7 @@ class _BudgetFormSheetState extends ConsumerState<_BudgetFormSheet> {
                                 if (context.mounted) {
                                   showArthaToast(
                                     context,
-                                    'Budget berhasil dihapus.',
+                                    'Budget udah dihapus.',
                                   );
                                   Navigator.of(context).pop();
                                 }
@@ -1026,11 +1026,11 @@ class _BudgetFormSheetState extends ConsumerState<_BudgetFormSheet> {
     final categoryId = _selectedCategoryId;
     final limit = parseRupiahInput(_limitController.text);
     if (categoryId == null) {
-      setState(() => _errorText = 'Pilih kategori terlebih dahulu');
+      setState(() => _errorText = 'Pilih kategori dulu.');
       return;
     }
     if (limit <= 0) {
-      setState(() => _errorText = 'Masukkan nominal budget lebih dari 0');
+      setState(() => _errorText = 'Nominal Budget harus lebih dari 0.');
       return;
     }
 
@@ -1052,8 +1052,8 @@ class _BudgetFormSheetState extends ConsumerState<_BudgetFormSheet> {
         showArthaToast(
           context,
           widget.existing == null
-              ? 'Budget berhasil ditambahkan.'
-              : 'Budget berhasil diperbarui.',
+              ? 'Budget udah ditambahkan.'
+              : 'Budget udah diperbarui.',
         );
         Navigator.of(context).pop();
       }

@@ -118,7 +118,7 @@ class CategoryDao extends DatabaseAccessor<AppDatabase>
         throw ArgumentError.value(id, 'id', 'Kategori tidak ditemukan');
       }
       if (existing.isSystem) {
-        throw StateError('Kategori sistem tidak dapat diubah');
+        throw StateError('Kategori sistem nggak bisa diubah');
       }
 
       final duplicate =
@@ -133,7 +133,7 @@ class CategoryDao extends DatabaseAccessor<AppDatabase>
         throw ArgumentError.value(
           name,
           'name',
-          'Nama kategori "$trimmedName" sudah digunakan',
+          'Nama kategori "$trimmedName" udah dipakai',
         );
       }
 
@@ -157,7 +157,7 @@ class CategoryDao extends DatabaseAccessor<AppDatabase>
         throw ArgumentError.value(id, 'id', 'Kategori tidak ditemukan');
       }
       if (existing.isSystem) {
-        throw StateError('Kategori sistem tidak dapat dihapus');
+        throw StateError('Kategori sistem nggak bisa dihapus');
       }
 
       final refRow = await customSelect(

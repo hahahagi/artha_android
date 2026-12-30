@@ -46,7 +46,7 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
         ? 'Aktif • ${aiSettings.modelId}'
         : 'Belum diatur';
     final backupSubtitle = _isBackupBusy
-        ? 'Memproses backup...'
+        ? 'Lagi proses backup...'
         : (lastBackupAt != null
               ? 'Terakhir backup: ${formatIndonesianBackupTimestamp(lastBackupAt)}'
               : 'Belum pernah backup');
@@ -75,8 +75,8 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
               icon: Icons.pending_actions_rounded,
               title: 'Antrean Verifikasi',
               subtitle: pendingCount > 0
-                  ? '$pendingCount transaksi menunggu ditinjau'
-                  : 'Tidak ada transaksi menunggu',
+                  ? '$pendingCount transaksi nunggu dicek'
+                  : 'Nggak ada transaksi yang nunggu',
               trailingBadge: pendingCount > 0
                   ? Container(
                       padding: const EdgeInsets.symmetric(
@@ -165,8 +165,8 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
               icon: Icons.restore_rounded,
               title: 'Pulihkan Backup (JSON)',
               subtitle: _isBackupBusy
-                  ? 'Memproses backup...'
-                  : 'Ganti data lokal dari file backup JSON',
+                  ? 'Lagi proses backup...'
+                  : 'Ganti data lokal pakai file backup JSON',
               onTap: _isBackupBusy
                   ? null
                   : () => _handleImportBackup(context, ref),
@@ -340,7 +340,7 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
       showArthaToast(
         context,
         uri != null
-            ? 'Backup JSON berhasil diekspor.'
+            ? 'Backup JSON udah diekspor.'
             : 'Ekspor backup dibatalkan.',
         type: uri != null ? ArthaToastType.success : ArthaToastType.info,
       );
@@ -396,7 +396,7 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
       showArthaToast(
         context,
         restored
-            ? 'Data backup berhasil dipulihkan.'
+            ? 'Data backup udah dipulihkan.'
             : 'Pemulihan backup dibatalkan.',
         type: restored ? ArthaToastType.success : ArthaToastType.info,
       );
@@ -404,7 +404,7 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
       if (!context.mounted) return;
       showArthaToast(
         context,
-        'File backup tidak valid: ${e.message}',
+        'File backup nggak valid: ${e.message}',
         type: ArthaToastType.error,
       );
     } catch (e) {
@@ -695,7 +695,7 @@ class _CategoryManagerSheetState extends ConsumerState<_CategoryManagerSheet> {
                                     ),
                                     title: Text(cat.name),
                                     subtitle: cat.isSystem
-                                        ? const Text('Kategori sistem (terkunci)')
+                                        ? const Text('Kategori sistem (nggak bisa diubah)')
                                         : null,
                                     trailing: cat.isSystem
                                         ? Icon(
@@ -735,7 +735,7 @@ class _CategoryManagerSheetState extends ConsumerState<_CategoryManagerSheet> {
                                                       sheetScaffoldCtx,
                                                       deleted
                                                           ? 'Kategori "${cat.name}" dihapus.'
-                                                          : 'Kategori "${cat.name}" diarsipkan karena sudah dipakai.',
+                                                          : 'Kategori "${cat.name}" diarsipkan karena udah dipakai.',
                                                     );
                                                   } catch (e) {
                                                     if (!sheetScaffoldCtx
@@ -934,7 +934,7 @@ class _CategoryFormSheetState extends ConsumerState<_CategoryFormSheet> {
     if (_isSaving) return;
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      setState(() => _errorText = 'Nama kategori wajib diisi');
+      setState(() => _errorText = 'Nama kategori wajib diisi.');
       return;
     }
 
@@ -964,8 +964,8 @@ class _CategoryFormSheetState extends ConsumerState<_CategoryFormSheet> {
         showArthaToast(
           context,
           widget.existing == null
-              ? 'Kategori "$name" berhasil ditambahkan.'
-              : 'Kategori "$name" berhasil diperbarui.',
+              ? 'Kategori "$name" udah ditambahkan.'
+              : 'Kategori "$name" udah diperbarui.',
         );
         Navigator.of(context).pop();
       }

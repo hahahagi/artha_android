@@ -323,7 +323,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     border: Border.all(color: tokens.borderSubtle),
                   ),
                   child: Text(
-                    'Belum ada transaksi pada bulan ${selectedMonth.longYearLabel}. Ketuk + untuk mulai mencatat.',
+                    'Belum ada transaksi di ${selectedMonth.longYearLabel}. Ketuk + untuk mulai catat.',
                     style: textTheme.bodyMedium?.copyWith(
                       color: tokens.textSecondary,
                     ),

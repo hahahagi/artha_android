@@ -76,7 +76,7 @@ class _PendingInboxScreenState extends ConsumerState<PendingInboxScreen> {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'Semua transaksi sudah diverifikasi',
+                          'Semua transaksi udah diverifikasi',
                           textAlign: TextAlign.center,
                           style: textTheme.titleSmall,
                         ),

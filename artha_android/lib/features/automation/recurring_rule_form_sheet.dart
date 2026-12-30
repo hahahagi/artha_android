@@ -322,7 +322,7 @@ class _RecurringRuleFormSheetState
                 const SizedBox(height: 6),
                 if (wallets.isEmpty)
                   Text(
-                    'Belum ada dompet aktif. Tambahkan di tab Dompet.',
+                    'Belum ada dompet aktif. Tambah dulu di tab Dompet.',
                     style: textTheme.labelMedium?.copyWith(
                       color: tokens.expense,
                     ),
@@ -535,7 +535,7 @@ class _RecurringRuleFormSheetState
     }
     final walletId = _walletId;
     if (walletId == null) {
-      setState(() => _errorMessage = 'Pilih dompet terlebih dahulu.');
+      setState(() => _errorMessage = 'Pilih dompet dulu.');
       return;
     }
 
@@ -581,7 +581,7 @@ class _RecurringRuleFormSheetState
         context,
         _isEditing
             ? 'Jadwal rutin diperbarui.'
-            : 'Jadwal rutin berhasil ditambahkan.',
+            : 'Jadwal rutin udah ditambahkan.',
       );
       Navigator.of(context).pop();
     } catch (e) {

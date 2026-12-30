@@ -171,7 +171,7 @@ class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
       final currentBalance = await _getWalletCurrentBalance(walletId);
       if (currentBalance != 0) {
         throw ArthaValidationException(
-          'Dompet "${wallet.name}" masih memiliki saldo ${formatRupiah(currentBalance)}. Kosongkan atau pindahkan saldo terlebih dahulu sebelum mengarsipkan.',
+          'Dompet "${wallet.name}" masih punya saldo ${formatRupiah(currentBalance)}. Kosongkan atau pindahkan saldo dulu sebelum arsipkan.',
         );
       }
 
@@ -239,7 +239,7 @@ class WalletDao extends DatabaseAccessor<AppDatabase> with _$WalletDaoMixin {
       final currentBalance = await _getWalletCurrentBalance(id);
       if (currentBalance != 0) {
         throw ArthaValidationException(
-          'Dompet "${wallet.name}" masih memiliki saldo ${formatRupiah(currentBalance)}. Kosongkan atau pindahkan saldo terlebih dahulu sebelum mengarsipkan.',
+          'Dompet "${wallet.name}" masih punya saldo ${formatRupiah(currentBalance)}. Kosongkan atau pindahkan saldo dulu sebelum arsipkan.',
         );
       }
 

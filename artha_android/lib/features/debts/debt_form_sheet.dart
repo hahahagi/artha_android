@@ -199,8 +199,8 @@ class _DebtFormSheetState extends ConsumerState<DebtFormSheet> {
               const SizedBox(height: 6),
               Text(
                 isPayable
-                    ? 'Saya memiliki kewajiban bayar ke pihak lain'
-                    : 'Pihak lain berutang dan akan membayar ke saya',
+                    ? 'Kamu punya kewajiban bayar ke pihak lain.'
+                    : 'Pihak lain berutang dan akan bayar ke kamu.',
                 style: textTheme.labelSmall,
               ),
               const SizedBox(height: 14),
@@ -340,11 +340,11 @@ class _DebtFormSheetState extends ConsumerState<DebtFormSheet> {
                               Text(
                                 _affectWalletNow
                                     ? (isPayable
-                                          ? 'Saldo dompet bertambah sekarang (utang tunai). Cicilan nanti netral budget.'
-                                          : 'Saldo dompet berkurang sekarang karena uang dipinjamkan.')
+                                          ? 'Saldo dompet langsung nambah (utang tunai). Cicilan nanti netral Budget.'
+                                          : 'Saldo dompet langsung berkurang karena uang dipinjamkan.')
                                     : (isPayable
-                                          ? 'Saldo dompet tetap. Pembayaran cicilan nanti dihitung pengeluaran.'
-                                          : 'Catat piutang tanpa memotong saldo dompet sekarang.'),
+                                          ? 'Saldo dompet tetap. Cicilan nanti dihitung Pengeluaran.'
+                                          : 'Catat Piutang tanpa potong saldo dompet sekarang.'),
                                 style: textTheme.labelSmall,
                               ),
                             ],
@@ -367,7 +367,7 @@ class _DebtFormSheetState extends ConsumerState<DebtFormSheet> {
                       const SizedBox(height: 6),
                       if (wallets.isEmpty)
                         Text(
-                          'Belum ada dompet aktif. Tambah dompet terlebih dahulu.',
+                          'Belum ada dompet aktif. Tambah dompet dulu.',
                           style: textTheme.labelSmall?.copyWith(
                             color: tokens.expense,
                           ),
@@ -471,13 +471,13 @@ class _DebtFormSheetState extends ConsumerState<DebtFormSheet> {
     if (_isSaving) return;
     final partyName = _partyController.text.trim();
     if (partyName.isEmpty) {
-      setState(() => _errorText = 'Nama pihak wajib diisi');
+      setState(() => _errorText = 'Nama pihak wajib diisi.');
       return;
     }
 
     final totalAmount = parseRupiahInput(_amountController.text);
     if (totalAmount <= 0) {
-      setState(() => _errorText = 'Nominal total harus lebih dari 0');
+      setState(() => _errorText = 'Nominal total harus lebih dari 0.');
       return;
     }
 
@@ -485,14 +485,14 @@ class _DebtFormSheetState extends ConsumerState<DebtFormSheet> {
     if (_isCustomInstallment) {
       final parsed = int.tryParse(_customInstallmentController.text.trim());
       if (parsed == null || parsed < 1) {
-        setState(() => _errorText = 'Jumlah cicilan minimal 1');
+        setState(() => _errorText = 'Jumlah cicilan minimal 1.');
         return;
       }
       installmentCount = parsed;
     }
 
     if (_affectWalletNow && _selectedWalletId == null) {
-      setState(() => _errorText = 'Pilih dompet untuk pencairan');
+      setState(() => _errorText = 'Pilih dompet buat pencairan.');
       return;
     }
 
@@ -521,8 +521,8 @@ class _DebtFormSheetState extends ConsumerState<DebtFormSheet> {
         showArthaToast(
           context,
           _direction == 'payable'
-              ? 'Catatan utang berhasil disimpan.'
-              : 'Catatan piutang berhasil disimpan.',
+              ? 'Catatan Utang udah disimpan.'
+              : 'Catatan Piutang udah disimpan.',
         );
         Navigator.of(context).pop();
       }
