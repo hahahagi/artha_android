@@ -407,7 +407,7 @@ void main() {
   );
 
   testWidgets(
-    'Riwayat Sesi dapat beralih dan menghapus sesi, serta SettingsScreen menampilkan v1.4.0 • DB v5',
+    'Riwayat Sesi dapat beralih dan menghapus sesi, serta SettingsScreen menampilkan v1.4.1 • DB v5',
     (tester) async {
       configureViewport(tester);
       final db = _openInMemoryTestDb();
@@ -480,7 +480,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final versionText = find.text('v1.4.0 • DB v5');
+        final versionText = find.text('v1.4.1 • DB v5');
         await tester.scrollUntilVisible(versionText, 200);
         expect(versionText, findsOneWidget);
         expect(tester.takeException(), isNull);
