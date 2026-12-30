@@ -14,19 +14,66 @@ class ArthaNotificationListener : NotificationListenerService() {
         private const val TAG = "ArthaNotifListener"
         const val PREFS_NAME = "artha_notif_prefs"
         const val KEY_ENABLED_PACKAGES = "enabled_packages"
+        const val KEY_CUSTOM_PACKAGES = "custom_packages"
+        const val KEY_FILTER_PROMO_ENABLED = "filter_promo_enabled"
         const val KEY_DISMISSED_EVENT_IDS = "dismissed_event_ids"
         const val QUEUE_FILE_NAME = "pending_notif_queue.jsonl"
         private const val MAX_QUEUE_LINES = 200
         private const val MAX_DISMISSED_IDS = 200
         private val QUEUE_LOCK = Any()
-        private val JUNK_KEYWORDS = listOf(
-            "otp",
+        private val OTP_WORD_REGEX = Regex("\\botp\\b")
+        private val SECURITY_KEYWORDS = listOf(
+            "kode verifikasi",
+            "verification code",
+            "kode rahasia",
+            "jangan bagikan",
+            "jangan berikan",
+            "pin transaksi",
+        )
+        private val FAILED_KEYWORDS = listOf(
+            "gagal",
+            "dibatalkan",
+            "kadaluarsa",
+            "expired",
+            "jatuh tempo",
+            "menunggu pembayaran",
+            "belum dibayar",
+        )
+        private val PROMO_KEYWORDS = listOf(
             "promo",
             "cashback",
-            "voucher",
             "diskon",
-            "gagal",
-            "jatuh tempo",
+            "voucher",
+            "kupon",
+            "bonus",
+            "hadiah",
+            "klaim sekarang",
+            "klaim",
+            "serbu",
+            "spesial untukmu",
+            "s.d.",
+            "hingga rp",
+            "hemat hingga",
+            "kode promo",
+            "menangkan",
+            "undian",
+            "gratis ongkir",
+        )
+        private val STRONG_TX_PHRASES = listOf(
+            "pembayaran berhasil",
+            "transaksi berhasil",
+            "transfer berhasil",
+            "pembelian berhasil",
+            "berhasil dibayar",
+            "dana masuk",
+            "uang masuk",
+            "berhasil diterima",
+            "qris berhasil",
+            "debit berhasil",
+            "kredit berhasil",
+        )
+        private val STRONG_TX_REGEX = Regex(
+            "\\b(?:pembayaran|transaksi|transfer|pembelian|qris|debit|kredit)\\b(?:(?!\\.\\s|[!?]).){0,60}\\b(?:berhasil|sukses)\\b",
         )
         private val APP_LABELS = mapOf(
             "com.gojek.app" to "GoPay / Gojek",
@@ -41,17 +88,35 @@ class ArthaNotificationListener : NotificationListenerService() {
             "id.co.bri.brimo" to "BRImo",
         )
 
-        private fun passesLightweightFilter(combinedText: String): Boolean {
+        private fun passesLightweightFilter(combinedText: String, filterPromo: Boolean): Boolean {
             val lower = combinedText.lowercase()
             if (!lower.contains("rp") && !lower.contains("idr")) return false
-            for (keyword in JUNK_KEYWORDS) {
+            if (OTP_WORD_REGEX.containsMatchIn(lower)) return false
+            for (keyword in SECURITY_KEYWORDS) {
                 if (lower.contains(keyword)) return false
+            }
+            for (keyword in FAILED_KEYWORDS) {
+                if (lower.contains(keyword)) return false
+            }
+            if (filterPromo) {
+                val isStrongTx = STRONG_TX_PHRASES.any { lower.contains(it) } ||
+                    STRONG_TX_REGEX.containsMatchIn(lower)
+                if (!isStrongTx && PROMO_KEYWORDS.any { lower.contains(it) }) {
+                    return false
+                }
             }
             return true
         }
 
-        private fun resolveAppLabel(packageName: String): String {
-            return APP_LABELS[packageName] ?: packageName
+        private fun resolveAppLabel(context: Context, packageName: String): String {
+            APP_LABELS[packageName]?.let { return it }
+            return try {
+                val pm = context.packageManager
+                val appInfo = pm.getApplicationInfo(packageName, 0)
+                pm.getApplicationLabel(appInfo).toString().trim().ifEmpty { packageName }
+            } catch (_: Exception) {
+                packageName
+            }
         }
 
         fun getEnabledPackages(context: Context): Set<String> {
@@ -64,6 +129,34 @@ class ArthaNotificationListener : NotificationListenerService() {
             val cleaned = packages.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
             return prefs.edit()
                 .putStringSet(KEY_ENABLED_PACKAGES, HashSet(cleaned))
+                .commit()
+        }
+
+        fun getCustomAllowedPackages(context: Context): Set<String> {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return prefs.getStringSet(KEY_CUSTOM_PACKAGES, emptySet())?.toSet() ?: emptySet()
+        }
+
+        fun setCustomAllowedPackages(context: Context, packages: List<String>): Boolean {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val cleaned = packages
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && it != context.packageName }
+                .toSet()
+            return prefs.edit()
+                .putStringSet(KEY_CUSTOM_PACKAGES, HashSet(cleaned))
+                .commit()
+        }
+
+        fun getFilterPromoEnabled(context: Context): Boolean {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return prefs.getBoolean(KEY_FILTER_PROMO_ENABLED, true)
+        }
+
+        fun setFilterPromoEnabled(context: Context, enabled: Boolean): Boolean {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return prefs.edit()
+                .putBoolean(KEY_FILTER_PROMO_ENABLED, enabled)
                 .commit()
         }
 
@@ -201,7 +294,8 @@ class ArthaNotificationListener : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         val enabledCount = getEnabledPackages(applicationContext).size
-        Log.d(TAG, "onListenerConnected enabledCount=$enabledCount")
+        val customCount = getCustomAllowedPackages(applicationContext).size
+        Log.d(TAG, "onListenerConnected enabledCount=$enabledCount customCount=$customCount")
     }
 
     override fun onListenerDisconnected() {
@@ -222,8 +316,12 @@ class ArthaNotificationListener : NotificationListenerService() {
             return
         }
         val enabledPackages = getEnabledPackages(applicationContext)
-        if (!enabledPackages.contains(packageName)) {
-            Log.d(TAG, "skipped not in allowlist pkg=$packageName enabledCount=${enabledPackages.size}")
+        val customPackages = getCustomAllowedPackages(applicationContext)
+        if (!enabledPackages.contains(packageName) && !customPackages.contains(packageName)) {
+            Log.d(
+                TAG,
+                "skipped not in allowlist pkg=$packageName enabledCount=${enabledPackages.size} customCount=${customPackages.size}",
+            )
             return
         }
 
@@ -259,12 +357,13 @@ class ArthaNotificationListener : NotificationListenerService() {
 
         try {
             val combined = listOf(title, text).filter { it.isNotEmpty() }.joinToString(" - ")
-            val passed = passesLightweightFilter(combined)
-            Log.d(TAG, "lightweightFilter passed=$passed pkg=$packageName")
+            val filterPromo = getFilterPromoEnabled(applicationContext)
+            val passed = passesLightweightFilter(combined, filterPromo)
+            Log.d(TAG, "lightweightFilter passed=$passed filterPromo=$filterPromo pkg=$packageName")
             if (passed) {
                 ArthaLocalNotifier.showPendingCaptureNotification(
                     context = applicationContext,
-                    appLabel = resolveAppLabel(packageName),
+                    appLabel = resolveAppLabel(applicationContext, packageName),
                     previewText = combined,
                     eventId = eventId,
                 )

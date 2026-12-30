@@ -216,4 +216,46 @@ void main() {
       expect(txs, hasLength(1));
     },
   );
+
+  test(
+    'sync membaca filterPromo terbaru dari native: promo lolos saat false tapi OTP tetap ditolak',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            switch (call.method) {
+              case 'drainBufferedEvents':
+                final copy = List<Map<String, Object?>>.from(bufferedEvents);
+                bufferedEvents.clear();
+                return copy;
+              case 'getFilterPromoEnabled':
+                return false;
+              default:
+                return true;
+            }
+          });
+
+      bufferedEvents.addAll([
+        {
+          'packageName': 'id.co.custombank.app',
+          'title': 'Bank Custom',
+          'text': 'Cashback hingga Rp 25.000, klaim sekarang!',
+          'postedAtMillis': 1735390200000,
+        },
+        {
+          'packageName': 'id.co.custombank.app',
+          'title': 'Bank Custom',
+          'text': 'Kode OTP 123456 untuk transaksi Rp 25.000',
+          'postedAtMillis': 1735390260000,
+        },
+      ]);
+
+      final inserted = await syncService.syncBufferedNotifications();
+      expect(inserted, 1);
+
+      final pending = await db.pendingInboxDao.watchPendingItems().first;
+      expect(pending, hasLength(1));
+      expect(pending.first.amount, 25000);
+      expect(pending.first.sourceAppPackage, 'id.co.custombank.app');
+    },
+  );
 }

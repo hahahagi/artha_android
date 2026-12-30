@@ -247,4 +247,50 @@ void main() {
         .setMockMethodCallHandler(channel, null);
     expect(await service.clearPendingCaptureNotifications(), isFalse);
   });
+
+  test('hybrid notification methods memanggil MethodChannel dengan benar', () async {
+    final savedCustom = <String>[];
+    var filterPromo = true;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          switch (call.method) {
+            case 'getInstalledLauncherApps':
+              return [
+                {'packageName': 'id.co.alpha', 'appName': 'Alpha Bank'},
+                {'packageName': '', 'appName': 'Invalid'},
+                {'packageName': 'id.co.beta', 'appName': ''},
+              ];
+            case 'getCustomAllowedPackages':
+              return List<String>.from(savedCustom);
+            case 'setCustomAllowedPackages':
+              final args = call.arguments as Map?;
+              savedCustom
+                ..clear()
+                ..addAll((args?['packages'] as List<Object?>? ?? const []).cast<String>());
+              return true;
+            case 'getFilterPromoEnabled':
+              return filterPromo;
+            case 'setFilterPromoEnabled':
+              final args = call.arguments as Map?;
+              filterPromo = (args?['enabled'] as bool?) ?? true;
+              return true;
+            default:
+              return null;
+          }
+        });
+
+    final apps = await service.getInstalledLauncherApps();
+    expect(apps, hasLength(2));
+    expect(apps[0].packageName, 'id.co.alpha');
+    expect(apps[0].appName, 'Alpha Bank');
+    expect(apps[1].packageName, 'id.co.beta');
+    expect(apps[1].appName, 'id.co.beta');
+
+    expect(await service.setCustomAllowedPackages(['id.co.alpha']), isTrue);
+    expect(await service.getCustomAllowedPackages(), ['id.co.alpha']);
+
+    expect(await service.getFilterPromoEnabled(), isTrue);
+    expect(await service.setFilterPromoEnabled(false), isTrue);
+    expect(await service.getFilterPromoEnabled(), isFalse);
+  });
 }

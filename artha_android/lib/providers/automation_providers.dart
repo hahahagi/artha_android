@@ -145,6 +145,30 @@ class NotificationConfigNotifier
         .setPackageWallet(packageName, walletId);
     state = AsyncData(next);
   }
+
+  Future<void> setCustomPackages(
+    Set<String> packages, {
+    Map<String, String>? appLabels,
+  }) async {
+    final next = await ref
+        .read(notificationBridgeServiceProvider)
+        .setCustomPackages(packages, appLabels: appLabels);
+    state = AsyncData(next);
+  }
+
+  Future<void> removeCustomPackage(String packageName) async {
+    final next = await ref
+        .read(notificationBridgeServiceProvider)
+        .removeCustomPackage(packageName);
+    state = AsyncData(next);
+  }
+
+  Future<void> setFilterPromoEnabled(bool enabled) async {
+    final next = await ref
+        .read(notificationBridgeServiceProvider)
+        .setPromoFilterEnabled(enabled);
+    state = AsyncData(next);
+  }
 }
 
 final notificationConfigProvider =

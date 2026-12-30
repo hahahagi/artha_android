@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -56,6 +57,39 @@ class NotificationBridgeHandler(
                 if (saved) {
                     requestListenerRebind()
                 }
+                result.success(saved)
+            }
+
+            "getInstalledLauncherApps" -> {
+                result.success(queryInstalledLauncherApps())
+            }
+
+            "getCustomAllowedPackages" -> {
+                val packages = ArthaNotificationListener.getCustomAllowedPackages(context)
+                    .toList()
+                    .sorted()
+                result.success(packages)
+            }
+
+            "setCustomAllowedPackages" -> {
+                val rawPackages = call.argument<List<*>>("packages") ?: emptyList<Any?>()
+                val packages = rawPackages.filterIsInstance<String>()
+                val saved = ArthaNotificationListener.setCustomAllowedPackages(context, packages)
+                Log.d(TAG, "setCustomAllowedPackages count=${packages.size} saved=$saved")
+                if (saved) {
+                    requestListenerRebind()
+                }
+                result.success(saved)
+            }
+
+            "getFilterPromoEnabled" -> {
+                result.success(ArthaNotificationListener.getFilterPromoEnabled(context))
+            }
+
+            "setFilterPromoEnabled" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: true
+                val saved = ArthaNotificationListener.setFilterPromoEnabled(context, enabled)
+                Log.d(TAG, "setFilterPromoEnabled enabled=$enabled saved=$saved")
                 result.success(saved)
             }
 
@@ -148,6 +182,41 @@ class NotificationBridgeHandler(
         } catch (e: Exception) {
             Log.e(TAG, "requestRebind failed", e)
         }
+    }
+
+    private fun queryInstalledLauncherApps(): List<Map<String, String>> {
+        val intent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+        }
+        val pm = context.packageManager
+        val resolveInfos = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0L))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(intent, 0)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "queryInstalledLauncherApps failed", e)
+            return emptyList()
+        }
+
+        val appsByPackage = linkedMapOf<String, String>()
+        for (info in resolveInfos) {
+            val pkg = info.activityInfo?.packageName?.trim().orEmpty()
+            if (pkg.isEmpty() || pkg == context.packageName) continue
+            if (appsByPackage.containsKey(pkg)) continue
+            val label = try {
+                info.loadLabel(pm).toString().trim()
+            } catch (_: Exception) {
+                pkg
+            }.ifEmpty { pkg }
+            appsByPackage[pkg] = label
+        }
+
+        return appsByPackage.entries
+            .sortedWith(compareBy({ it.value.lowercase() }, { it.key }))
+            .map { mapOf("packageName" to it.key, "appName" to it.value) }
     }
 
     private fun openSettings(intent: Intent): Boolean {

@@ -128,7 +128,68 @@ class _NotificationCaptureScreenState
     }
   }
 
-  void _runSampleTest() {
+  Future<void> _toggleFilterPromo(bool enabled) async {
+    try {
+      await ref
+          .read(notificationConfigProvider.notifier)
+          .setFilterPromoEnabled(enabled);
+      if (_hasTestedSample && mounted) {
+        _runSampleTest(filterPromo: enabled);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      showArthaToast(
+        context,
+        'Gagal menyimpan pengaturan saring promo: ${formatUserError(e)}',
+        type: ArthaToastType.error,
+      );
+    }
+  }
+
+  Future<void> _removeCustomPackage(String packageName) async {
+    try {
+      await ref
+          .read(notificationConfigProvider.notifier)
+          .removeCustomPackage(packageName);
+    } catch (e) {
+      if (!mounted) return;
+      showArthaToast(
+        context,
+        'Gagal menghapus aplikasi custom: ${formatUserError(e)}',
+        type: ArthaToastType.error,
+      );
+    }
+  }
+
+  Future<void> _openCustomAppPicker(NotificationCaptureConfig config) async {
+    final result = await showModalBottomSheet<_CustomAppSelection>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => _CustomAppPickerSheet(
+        initialSelected: config.customPackages,
+        initialLabels: config.customAppLabels,
+        loadApps: () => ref
+            .read(notificationBridgeServiceProvider)
+            .getInstalledLauncherApps(),
+      ),
+    );
+    if (result == null || !mounted) return;
+    try {
+      await ref
+          .read(notificationConfigProvider.notifier)
+          .setCustomPackages(result.packages, appLabels: result.labels);
+    } catch (e) {
+      if (!mounted) return;
+      showArthaToast(
+        context,
+        'Gagal menyimpan aplikasi custom: ${formatUserError(e)}',
+        type: ArthaToastType.error,
+      );
+    }
+  }
+
+  void _runSampleTest({bool? filterPromo}) {
     final text = _sampleController.text.trim();
     if (text.isEmpty) {
       setState(() {
@@ -137,11 +198,16 @@ class _NotificationCaptureScreenState
       });
       return;
     }
+    final usePromoFilter =
+        filterPromo ??
+        ref.read(notificationConfigProvider).value?.filterPromoEnabled ??
+        true;
     setState(() {
       _hasTestedSample = true;
       _sampleResult = NotificationParserEngine.parseSampleText(
         text,
         postedAtMillis: DateTime.now().millisecondsSinceEpoch,
+        filterPromo: usePromoFilter,
       );
     });
   }
@@ -183,6 +249,11 @@ class _NotificationCaptureScreenState
               onOpenAppDetails: _openAppDetails,
             ),
             const SizedBox(height: 16),
+            _PromoFilterBlock(
+              enabled: config.filterPromoEnabled,
+              onChanged: _toggleFilterPromo,
+            ),
+            const SizedBox(height: 16),
             _SectionLabel(label: 'Aplikasi Sumber'),
             const SizedBox(height: 8),
             _SourceAppsBlock(
@@ -190,6 +261,16 @@ class _NotificationCaptureScreenState
               config: config,
               wallets: wallets,
               onToggle: _togglePackage,
+              onWalletChanged: _selectWallet,
+            ),
+            const SizedBox(height: 16),
+            _SectionLabel(label: 'Aplikasi lainnya (Custom)'),
+            const SizedBox(height: 8),
+            _CustomAppsBlock(
+              config: config,
+              wallets: wallets,
+              onAddPressed: () => _openCustomAppPicker(config),
+              onRemove: _removeCustomPackage,
               onWalletChanged: _selectWallet,
             ),
             const SizedBox(height: 16),
@@ -353,6 +434,457 @@ class _PermissionStatusBlock extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _PromoFilterBlock extends StatelessWidget {
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  const _PromoFilterBlock({required this.enabled, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.arthaColors;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: tokens.card,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: tokens.borderSubtle),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Saring notifikasi promo',
+                  style: textTheme.titleSmall,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Abaikan promo, cashback, dan diskon biar antrean nggak penuh. Kode OTP tetap selalu ditolak.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Switch(
+            key: const Key('notif_filter_promo_switch'),
+            value: enabled,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CustomAppsBlock extends StatelessWidget {
+  final NotificationCaptureConfig config;
+  final List<WalletWithBalance> wallets;
+  final VoidCallback onAddPressed;
+  final Future<void> Function(String packageName) onRemove;
+  final Future<void> Function(String packageName, int? walletId)
+  onWalletChanged;
+
+  const _CustomAppsBlock({
+    required this.config,
+    required this.wallets,
+    required this.onAddPressed,
+    required this.onRemove,
+    required this.onWalletChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.arthaColors;
+    final textTheme = Theme.of(context).textTheme;
+    final activeWalletIds = wallets.map((w) => w.wallet.id).toSet();
+    final customList = config.customPackages.toList()
+      ..sort(
+        (a, b) => config
+            .displayNameFor(a)
+            .toLowerCase()
+            .compareTo(config.displayNameFor(b).toLowerCase()),
+      );
+
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.card,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: tokens.borderSubtle),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (customList.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text(
+                'Kamu bisa pilih aplikasi bank atau e-wallet lain yang terpasang di HP.',
+                style: textTheme.bodyMedium?.copyWith(
+                  color: tokens.textSecondary,
+                ),
+              ),
+            )
+          else
+            for (var i = 0; i < customList.length; i++) ...[
+              if (i > 0) Divider(height: 1, color: tokens.borderSubtle),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                config.displayNameFor(customList[i]),
+                                style: textTheme.titleSmall,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                customList[i],
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: tokens.textSecondary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          key: Key('notif_custom_remove_${customList[i]}'),
+                          tooltip: 'Hapus',
+                          onPressed: () => onRemove(customList[i]),
+                          icon: Icon(
+                            Icons.delete_outline,
+                            color: tokens.expense,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    DropdownButtonFormField<int?>(
+                      key: Key('notif_custom_wallet_${customList[i]}'),
+                      isExpanded: true,
+                      initialValue:
+                          activeWalletIds.contains(
+                            config.packageWalletMap[customList[i]],
+                          )
+                          ? config.packageWalletMap[customList[i]]
+                          : null,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: tokens.input,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      items: [
+                        const DropdownMenuItem<int?>(
+                          value: null,
+                          child: Text(
+                            'Tanpa dompet otomatis',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        for (final item in wallets)
+                          DropdownMenuItem<int?>(
+                            value: item.wallet.id,
+                            child: _WalletOptionRow(item: item),
+                          ),
+                      ],
+                      selectedItemBuilder: (context) => [
+                        const Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Tanpa dompet otomatis',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        for (final item in wallets)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: _WalletOptionRow(item: item),
+                          ),
+                      ],
+                      onChanged: (walletId) =>
+                          onWalletChanged(customList[i], walletId),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: OutlinedButton.icon(
+              key: const Key('notif_add_custom_app_button'),
+              onPressed: onAddPressed,
+              icon: const Icon(Icons.add),
+              label: const Text('Tambah Aplikasi'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                shape: const StadiumBorder(),
+                side: BorderSide(color: tokens.borderSubtle),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CustomAppSelection {
+  final Set<String> packages;
+  final Map<String, String> labels;
+
+  const _CustomAppSelection({required this.packages, required this.labels});
+}
+
+class _CustomAppPickerSheet extends StatefulWidget {
+  final Set<String> initialSelected;
+  final Map<String, String> initialLabels;
+  final Future<List<InstalledLauncherApp>> Function() loadApps;
+
+  const _CustomAppPickerSheet({
+    required this.initialSelected,
+    required this.initialLabels,
+    required this.loadApps,
+  });
+
+  @override
+  State<_CustomAppPickerSheet> createState() => _CustomAppPickerSheetState();
+}
+
+class _CustomAppPickerSheetState extends State<_CustomAppPickerSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  late final Set<String> _selected;
+  late final Map<String, String> _labels;
+  List<InstalledLauncherApp> _apps = const [];
+  bool _loading = true;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = Set<String>.from(widget.initialSelected);
+    _labels = Map<String, String>.from(widget.initialLabels);
+    _fetchApps();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchApps() async {
+    final loaded = await widget.loadApps();
+    if (!mounted) return;
+    final presetPackages = supportedFinancialApps
+        .map((a) => a.packageName)
+        .toSet();
+    final filtered = loaded
+        .where(
+          (app) =>
+              !presetPackages.contains(app.packageName) ||
+              _selected.contains(app.packageName),
+        )
+        .toList();
+    setState(() {
+      _apps = filtered;
+      _loading = false;
+    });
+  }
+
+  void _toggleApp(InstalledLauncherApp app, bool checked) {
+    setState(() {
+      if (checked) {
+        _selected.add(app.packageName);
+        _labels[app.packageName] = app.appName;
+      } else {
+        _selected.remove(app.packageName);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.arthaColors;
+    final textTheme = Theme.of(context).textTheme;
+    final media = MediaQuery.of(context);
+    final normalizedQuery = _query.trim().toLowerCase();
+    final visibleApps = normalizedQuery.isEmpty
+        ? _apps
+        : _apps
+              .where(
+                (app) =>
+                    app.appName.toLowerCase().contains(normalizedQuery) ||
+                    app.packageName.toLowerCase().contains(normalizedQuery),
+              )
+              .toList();
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: Container(
+        constraints: BoxConstraints(maxHeight: media.size.height * 0.8),
+        decoration: BoxDecoration(
+          color: tokens.card,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          border: Border.all(color: tokens.borderSubtle),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Pilih aplikasi',
+                        style: textTheme.titleMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Batal'),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextField(
+                  key: const Key('custom_app_search_input'),
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _query = value),
+                  decoration: InputDecoration(
+                    hintText: 'Cari nama aplikasi',
+                    prefixIcon: const Icon(Icons.search),
+                    filled: true,
+                    fillColor: tokens.input,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: _loading
+                    ? const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    : visibleApps.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          _apps.isEmpty
+                              ? 'Tidak ada aplikasi terpasang yang bisa ditampilkan.'
+                              : 'Aplikasi tidak ditemukan.',
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: tokens.textSecondary,
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: visibleApps.length,
+                        separatorBuilder: (_, _) =>
+                            Divider(height: 1, color: tokens.borderSubtle),
+                        itemBuilder: (context, index) {
+                          final app = visibleApps[index];
+                          final isChecked = _selected.contains(app.packageName);
+                          return CheckboxListTile(
+                            key: Key('custom_app_item_${app.packageName}'),
+                            value: isChecked,
+                            onChanged: (value) =>
+                                _toggleApp(app, value ?? false),
+                            title: Text(
+                              app.appName,
+                              style: textTheme.titleSmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: Text(
+                              app.packageName,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: tokens.textSecondary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            controlAffinity: ListTileControlAffinity.trailing,
+                          );
+                        },
+                      ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: FilledButton(
+                  key: const Key('custom_app_save_button'),
+                  onPressed: () {
+                    Navigator.of(context).pop(
+                      _CustomAppSelection(
+                        packages: _selected,
+                        labels: _labels,
+                      ),
+                    );
+                  },
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text('Simpan (${_selected.length})'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -255,4 +255,95 @@ void main() {
       }
     },
   );
+
+  testWidgets(
+    'toggle saring promo dan pemilih aplikasi custom bekerja tanpa overflow pada 360x800 skala 1.6x',
+    (tester) async {
+      final savedCustomCalls = <List<String>>[];
+      var filterPromo = true;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            switch (call.method) {
+              case 'isPermissionGranted':
+              case 'isPostNotificationGranted':
+                return true;
+              case 'getFilterPromoEnabled':
+                return filterPromo;
+              case 'setFilterPromoEnabled':
+                final args = call.arguments as Map?;
+                filterPromo = (args?['enabled'] as bool?) ?? true;
+                return true;
+              case 'getInstalledLauncherApps':
+                return [
+                  {'packageName': 'id.co.custombank.app', 'appName': 'Bank Nusantara'},
+                  {'packageName': 'id.co.otherwallet', 'appName': 'Dompet Kita'},
+                  {'packageName': 'com.gojek.app', 'appName': 'Gojek'},
+                ];
+              case 'setCustomAllowedPackages':
+                final args = call.arguments as Map?;
+                savedCustomCalls.add(
+                  (args?['packages'] as List<Object?>? ?? const []).cast<String>(),
+                );
+                return true;
+              default:
+                return true;
+            }
+          });
+
+      final db = _openInMemoryTestDb();
+      try {
+        await pumpCaptureScreen(tester, db: db, theme: AppTheme.light());
+        expect(find.text('Saring notifikasi promo'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // Toggle promo filter off.
+        await tester.tap(find.byKey(const Key('notif_filter_promo_switch')));
+        await tester.pumpAndSettle();
+        expect(filterPromo, isFalse);
+
+        // Scroll to Custom Apps section and open picker.
+        final listScrollable = find.byType(Scrollable).first;
+        final addBtn = find.byKey(const Key('notif_add_custom_app_button'));
+        await tester.scrollUntilVisible(addBtn, 300, scrollable: listScrollable);
+        await tester.pumpAndSettle();
+        await tester.tap(addBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Pilih aplikasi'), findsOneWidget);
+        expect(find.text('Bank Nusantara'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.enterText(
+          find.byKey(const Key('custom_app_search_input')),
+          'Nusantara',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Dompet Kita'), findsNothing);
+
+        await tester.tap(
+          find.byKey(const Key('custom_app_item_id.co.custombank.app')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('custom_app_save_button')));
+        await tester.pumpAndSettle();
+
+        expect(savedCustomCalls, isNotEmpty);
+        expect(savedCustomCalls.last, contains('id.co.custombank.app'));
+        expect(find.text('Bank Nusantara'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // Remove custom app.
+        await tester.tap(
+          find.byKey(const Key('notif_custom_remove_id.co.custombank.app')),
+        );
+        await tester.pumpAndSettle();
+        expect(savedCustomCalls.last, isEmpty);
+        expect(tester.takeException(), isNull);
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 1));
+        await tester.runAsync(db.close);
+      }
+    },
+  );
 }

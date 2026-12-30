@@ -10,18 +10,18 @@ class NotificationParserEngine {
   static String displayNameForPackage(String packageName) =>
       resolveFinancialAppName(packageName);
 
-  static const List<String> _rejectKeywords = [
-    'otp',
+  static final RegExp _otpWordRegex = RegExp(r'\botp\b', caseSensitive: false);
+
+  static const List<String> _securityKeywords = [
     'kode verifikasi',
+    'verification code',
+    'kode rahasia',
+    'jangan bagikan',
     'jangan berikan',
-    'cashback',
-    'diskon',
-    'voucher',
-    'promo',
-    'klaim',
-    'menangkan',
-    'undian',
-    'gratis ongkir',
+    'pin transaksi',
+  ];
+
+  static const List<String> _failedKeywords = [
     'gagal',
     'dibatalkan',
     'kadaluarsa',
@@ -31,15 +31,56 @@ class NotificationParserEngine {
     'belum dibayar',
   ];
 
-  static const List<String> _secondaryCutKeywords = [
-    'sisa saldo',
-    'saldo akhir',
-    'saldo tersisa',
-    'saldo saat ini',
-    'saldo anda',
-    'saldo:',
-    'balance:',
-    'biaya admin',
+  static const List<String> _promoKeywords = [
+    'promo',
+    'cashback',
+    'diskon',
+    'voucher',
+    'kupon',
+    'bonus',
+    'hadiah',
+    'klaim sekarang',
+    'klaim',
+    'serbu',
+    'spesial untukmu',
+    's.d.',
+    'hingga rp',
+    'hemat hingga',
+    'kode promo',
+    'menangkan',
+    'undian',
+    'gratis ongkir',
+  ];
+
+  static const List<String> _strongTransactionPhrases = [
+    'pembayaran berhasil',
+    'transaksi berhasil',
+    'transfer berhasil',
+    'pembelian berhasil',
+    'berhasil dibayar',
+    'dana masuk',
+    'uang masuk',
+    'berhasil diterima',
+    'qris berhasil',
+    'debit berhasil',
+    'kredit berhasil',
+  ];
+
+  static final RegExp _strongTransactionRegex = RegExp(
+    r'\b(?:pembayaran|transaksi|transfer|pembelian|qris|debit|kredit)\b(?:(?!\.\s|[!?]).){0,60}\b(?:berhasil|sukses)\b',
+    caseSensitive: false,
+  );
+
+  static final List<RegExp> _secondaryCutPatterns = [
+    RegExp(r'sisa\s+saldo', caseSensitive: false),
+    RegExp(r'saldo\s+akhir', caseSensitive: false),
+    RegExp(r'saldo\s+tersisa', caseSensitive: false),
+    RegExp(r'saldo\s+saat\s+ini', caseSensitive: false),
+    RegExp(r'saldo\s+anda', caseSensitive: false),
+    RegExp(r'biaya\s+admin', caseSensitive: false),
+    RegExp(r'\bsaldo\b', caseSensitive: false),
+    RegExp(r'\bbalance\b', caseSensitive: false),
+    RegExp(r'\bsisa\b', caseSensitive: false),
   ];
 
   static final List<RegExp> _incomeSenderPatterns = [
@@ -62,6 +103,7 @@ class NotificationParserEngine {
 
   static const List<String> _expensePhrases = [
     'transfer keluar',
+    'transfer ke',
     'berhasil dikirim',
     'berhasil ditransfer',
     'pembayaran berhasil',
@@ -76,6 +118,7 @@ class NotificationParserEngine {
     'kredit',
     'received',
     'credited',
+    'refund',
     'top up',
     'topup',
     'isi saldo',
@@ -84,6 +127,7 @@ class NotificationParserEngine {
   static const List<String> _expenseWords = [
     'pembayaran',
     'bayar',
+    'qris',
     'pembelian',
     'beli',
     'dikirim',
@@ -92,6 +136,7 @@ class NotificationParserEngine {
     'transfer',
     'tarik',
     'debit',
+    'tagihan',
     'paid',
     'payment',
     'debited',
@@ -108,25 +153,41 @@ class NotificationParserEngine {
   static final RegExp _separatorsRegex = RegExp(r'[.,]');
   static final RegExp _whitespaceRegex = RegExp(r'\s+');
 
-  static ParsedNotificationResult? parse(RawNotificationEvent event) {
+  static ParsedNotificationResult? parse(
+    RawNotificationEvent event, {
+    bool filterPromo = true,
+  }) {
     final rawText = event.combinedText.trim();
     if (rawText.isEmpty) return null;
 
-    // Stage 1: Reject promo / OTP / failed / unpaid bills.
     final lower = rawText.toLowerCase();
-    for (final keyword in _rejectKeywords) {
+
+    // Stage 1: Absolute OTP / security filter (always active).
+    if (_otpWordRegex.hasMatch(lower)) return null;
+    for (final keyword in _securityKeywords) {
       if (lower.contains(keyword)) return null;
     }
 
-    // Stage 2: Isolate primary amount (strip balance/admin fee tail first).
+    // Stage 2: Always reject failed / cancelled / unpaid reminders.
+    for (final keyword in _failedKeywords) {
+      if (lower.contains(keyword)) return null;
+    }
+
+    // Stage 3: Contextual promo / cashback filter (only when filterPromo is true).
+    if (filterPromo && !_hasStrongTransactionSignal(lower)) {
+      for (final keyword in _promoKeywords) {
+        if (lower.contains(keyword)) return null;
+      }
+    }
+
+    // Stage 4: Isolate primary amount with Rp/IDR (strip balance/admin tail first).
     final amount = _extractPrimaryAmount(rawText);
     if (amount == null || amount <= 0) return null;
 
-    // Stage 3: Classify direction by phrase priority, then single keywords.
+    // Stage 5: Classify direction (default to expense so valid custom alerts are kept).
     final type = _classifyDirection(lower);
-    if (type == null) return null;
 
-    // Stage 4: Build dedup key and neatly truncated note.
+    // Stage 6: Build dedup key and neatly truncated note.
     final dedupKey = buildDedupKey(
       packageName: event.packageName,
       type: type,
@@ -149,6 +210,7 @@ class NotificationParserEngine {
     String text, {
     String packageName = 'manual.test',
     int postedAtMillis = 0,
+    bool filterPromo = true,
   }) {
     return parse(
       RawNotificationEvent(
@@ -157,6 +219,7 @@ class NotificationParserEngine {
         text: text,
         postedAtMillis: postedAtMillis,
       ),
+      filterPromo: filterPromo,
     );
   }
 
@@ -170,17 +233,25 @@ class NotificationParserEngine {
     return 'notif:$packageName:$type:$amount:$bucket';
   }
 
+  static bool _hasStrongTransactionSignal(String lower) {
+    for (final phrase in _strongTransactionPhrases) {
+      if (lower.contains(phrase)) return true;
+    }
+    return _strongTransactionRegex.hasMatch(lower);
+  }
+
   static int? _extractPrimaryAmount(String rawText) {
-    final lower = rawText.toLowerCase();
     var cutIndex = rawText.length;
-    for (final marker in _secondaryCutKeywords) {
-      final idx = lower.indexOf(marker);
-      if (idx != -1 && idx < cutIndex) {
-        cutIndex = idx;
+    for (final pattern in _secondaryCutPatterns) {
+      final match = pattern.firstMatch(rawText);
+      if (match != null && match.start < cutIndex) {
+        cutIndex = match.start;
       }
     }
     final primarySegment = rawText.substring(0, cutIndex);
-    final match = _amountRegex.firstMatch(primarySegment);
+    final match =
+        _amountRegex.firstMatch(primarySegment) ??
+        _amountRegex.firstMatch(rawText);
     if (match == null) return null;
 
     var numeric = match.group(1)?.trim() ?? '';
@@ -192,7 +263,7 @@ class NotificationParserEngine {
     return parsed;
   }
 
-  static String? _classifyDirection(String lower) {
+  static String _classifyDirection(String lower) {
     final cleaned = lower.replaceAll('terima kasih', ' ');
     for (final pattern in _incomeSenderPatterns) {
       if (pattern.hasMatch(cleaned)) return 'income';
@@ -207,8 +278,7 @@ class NotificationParserEngine {
     final matchesIncome = _containsAnyWord(cleaned, _incomeWords);
     final matchesExpense = _containsAnyWord(cleaned, _expenseWords);
     if (matchesIncome && !matchesExpense) return 'income';
-    if (matchesExpense && !matchesIncome) return 'expense';
-    return null;
+    return 'expense';
   }
 
   static bool _containsAnyWord(String lower, List<String> words) {
